@@ -1,7 +1,7 @@
 ---
 id: T02
 title: Importador do comp
-status: review
+status: done
 wave: 0
 branch: task/T02-comp-import
 depends_on: [T01, T03]
