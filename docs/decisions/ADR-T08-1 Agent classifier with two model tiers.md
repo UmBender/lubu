@@ -45,8 +45,10 @@ uma solução AC com código do dono, e 272 só têm o enunciado.
   - **forte** para os sem código de AC e como escalada quando o simples
     erra o formato duas vezes ou dá menos de 0,6 de confiança na melhor
     primária de assunto.
-  Os modelos padrão são escolhidos por um piloto registrado no *Log* da
-  T08 e anotados aqui antes do aceite.
+  Os modelos padrão saíram do piloto registrado no *Log* da T08
+  (2026-11-26): **simples `gemini-4-neon-low`** (30/30 saídas válidas de
+  primeira) e **forte `gemini-4-neon-high`** (10/10 válidas, 82% de
+  concordância com as tags dos judges).
 - **Lotes.** O `agy -p` gasta cerca de 10 700 tokens de entrada fixos por
   chamada, mais a lista da taxonomia. Uma chamada classifica até 10
   problemas no modelo simples e até 4 no forte; cada item é validado,

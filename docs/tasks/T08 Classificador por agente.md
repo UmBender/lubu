@@ -250,3 +250,45 @@ As duas execuções ficam em `agent_run`; os rótulos gravados são os da
   desenho que gasta menos tokens) e à tabela `agent_run_item`. As
   fixtures de enunciado guardam a estrutura das páginas com o texto
   trocado por um texto inventado (ADR-0003).
+- 2026-11-26 — Testes: duas correções em commits próprios, sem afrouxar
+  nada. (1) A tupla das tags do teste de entrada não passava no
+  typecheck. (2) O teste do limite de uso conferia os rótulos do
+  `cses:1072` depois da segunda execução, que é a que os grava; a mesma
+  asserção passou para logo depois da primeira.
+- 2026-11-26 — Comportamento: um problema sem código de AC tem o
+  enunciado lido **antes** das chamadas ao agente, para que um problema
+  sem código e sem enunciado seja pulado de cara e nunca conte como
+  pendente quando o limite de uso para a fila. O enunciado não entra no
+  hash da entrada (ele não é guardado e muda a cada leitura).
+- 2026-11-26 — Bug achado no piloto: os ids de modelo do `agy` já trazem o
+  nível (`gemini-3.8-flash-medium`), e o runner mandava também
+  `--effort low`, que o `agy` recusa como conflito. O teste do runner
+  usava `fake-model-low` com `--effort`, que o `agy` real recusaria;
+  ele passou a usar `fake-model` (commit `test` próprio). Correção: o
+  `--effort` só vai para ids sem nível. Teste:
+  `tests/regressions/T08-effort-conflict.test.ts` › "agy runner given a
+  model id with an effort level leaves out --effort", vermelho antes do
+  `fix(T08)`.
+- 2026-11-26 — Qualidade: teste novo "classify given a statement that
+  cannot be read skips the problem" (o ramo do erro de rede no CLI).
+  Limiar novo de `src/agents/**` no valor atingido (linhas 96,
+  statements 95, funções 100, branches 80): faltam casos estranhos do
+  envelope do `agy` e `?? null`.
+- 2026-11-26 — AC-10, piloto (cópia do banco com 30 problemas: 11 CF, 7
+  AtCoder, 6 CSES, 3 gempro e 3 `local:`; 25 com código de AC e 5 só com
+  o enunciado). Nível simples nos 30, forte em 10 (os 5 sem código e os
+  5 mais difíceis com código):
+
+  | Modelo | Nível | Válidas de primeira | Tags do judge cobertas | Tempo |
+  |---|---|---|---|---|
+  | gemini-3.8-flash-low | simples | 28/30 | 27/41 (66%) | 62 s |
+  | gemini-3.8-flash-medium | simples | 30/30 | 27/43 (63%) | 383 s |
+  | gemini-4-neon-low | simples | 30/30 | 28/43 (65%) | 118 s |
+  | gemini-4-neon-high | forte | 10/10 | 14/17 (82%) | 390 s |
+  | claude-sonnet-5-5-high | forte | 9/10 | 10/17 (59%) | 60 s |
+
+  Cerca de 22 mil tokens de entrada por lote. Os três candidatos ao
+  simples dão rótulos quase iguais; o `flash-low` não chega aos 95% de
+  saídas válidas. O Claude é conservador (confiança média 0,59). O dono
+  conferiu a comparação lado a lado e escolheu **`gemini-4-neon-low`**
+  (simples) e **`gemini-4-neon-high`** (forte), que viraram os padrões.

@@ -12,10 +12,10 @@ import { validateLabelling } from "./validate.ts";
 // `lubu classify` (T08, ADR-T08-1): batches of problems per agent call,
 // each item validated, cached and escalated on its own.
 
-/** Until the pilot (T08, AC-10) picks them. */
+/** Chosen by the model pilot (T08 Log, ADR-T08-1); config.yaml can change them. */
 export const DEFAULT_CLASSIFY_MODELS = {
-  simple: "gemini-3.8-flash-low",
-  strong: "claude-sonnet-5-5-high",
+  simple: "gemini-4-neon-low",
+  strong: "gemini-4-neon-high",
 } as const;
 
 export const DEFAULT_BATCH = { simple: 10, strong: 4 } as const;
