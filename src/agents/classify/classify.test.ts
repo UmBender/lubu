@@ -396,6 +396,7 @@ describe("classify problems", () => {
 
     // Act
     const first = await classify(ctx, limited, { batch: { simple: 1, strong: 1 } });
+    const labelledAfterFirst = await labelsOf(ctx, "cses:1072");
     const rest = fakeRunner();
     const second = await classify(ctx, rest, { batch: { simple: 1, strong: 1 } });
 
@@ -405,7 +406,7 @@ describe("classify problems", () => {
       "cf:2171B",
       "cses:1072",
     ]);
-    expect(await labelsOf(ctx, "cses:1072")).toEqual([]);
+    expect(labelledAfterFirst).toEqual([]);
     expect(rest.calls.map((c) => c.ids)).toEqual([["cses:1072"], ["cf:2171B"]]);
     expect(second.stoppedByQuota).toBe(false);
   });
