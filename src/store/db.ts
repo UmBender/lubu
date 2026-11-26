@@ -25,7 +25,7 @@ export async function migrateToLatest(
   db: Kysely<Database>,
   migrations: Record<string, Migration> = MIGRATIONS,
 ): Promise<string[]> {
-  const { error, results } = await createMigrator(db, migrations).migrateToLatest();
+  const { error, results = [] } = await createMigrator(db, migrations).migrateToLatest();
   if (error !== undefined) throw new Error("database migration failed", { cause: error });
-  return (results ?? []).filter((r) => r.status === "Success").map((r) => r.migrationName);
+  return results.filter((r) => r.status === "Success").map((r) => r.migrationName);
 }

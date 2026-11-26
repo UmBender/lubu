@@ -2,7 +2,6 @@ import type { RawTaxonomy } from "./schema.ts";
 import { normalizeTag } from "./tags.ts";
 import {
   LEVELS,
-  MAPPING_SOURCES,
   type BuildResult,
   type Dimension,
   type MappingSource,
@@ -17,18 +16,18 @@ export { normalizeTag } from "./tags.ts";
 export function buildTaxonomy(raw: RawTaxonomy): BuildResult {
   const errors = validateTaxonomy(raw);
   if (errors.length > 0) return { ok: false, errors };
-  const mappings = Object.fromEntries(
-    MAPPING_SOURCES.map((source) => [
-      source,
-      new Map(Object.entries(raw.mappings[source]).map(([tag, ids]) => [normalizeTag(tag), ids])),
-    ]),
-  ) as Taxonomy["mappings"];
+  const mapping = (source: MappingSource) =>
+    new Map(Object.entries(raw.mappings[source]).map(([tag, ids]) => [normalizeTag(tag), ids]));
   return {
     ok: true,
     taxonomy: {
       version: raw.version,
       nodes: new Map(flatten(raw).map((node) => [node.id, node])),
-      mappings,
+      mappings: {
+        codeforces: mapping("codeforces"),
+        cses: mapping("cses"),
+        atcoder: mapping("atcoder"),
+      },
     },
   };
 }
@@ -48,7 +47,8 @@ export function renderTree(taxonomy: Taxonomy, dimension: Dimension): string {
   for (const node of taxonomy.nodes.values()) {
     if (node.dimension !== dimension) continue;
     const depth = node.level === null ? 0 : LEVELS.indexOf(node.level);
-    const note = node.deprecated ? ` (obsoleto, use ${node.replacedBy ?? "?"})` : "";
+    // A valid taxonomy has replaced_by exactly on deprecated nodes.
+    const note = node.replacedBy === null ? "" : ` (obsoleto, use ${node.replacedBy})`;
     text += `${"  ".repeat(depth)}${node.id}  ${node.name}${note}\n`;
   }
   return text;

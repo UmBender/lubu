@@ -36,8 +36,7 @@ export function buildProgram(io: Output): Command {
         .choices(DIMENSIONS)
         .default("subject"),
     )
-    .configureOutput({ writeOut: (text) => io.out(text), writeErr: (text) => io.err(text) })
-    .exitOverride()
+    // Output and exitOverride are inherited from the parent command.
     .action((options: { dimension: Dimension }) => {
       io.out(renderTree(loadTaxonomy(), options.dimension));
     });

@@ -29,7 +29,8 @@ export function flatten(raw: RawTaxonomy): TaxonomyNode[] {
   const walk = (nodes: readonly RawSubject[], parent: string | null, depth: number): void => {
     for (const node of nodes) {
       // Deeper than a variation is an error (see validateTaxonomy); keep the last level.
-      out.push(toNode(node, "subject", LEVELS[Math.min(depth, LEVELS.length) - 1] ?? null, parent));
+      const level = LEVELS[Math.min(depth, LEVELS.length) - 1] as Level;
+      out.push(toNode(node, "subject", level, parent));
       walk(node.children ?? [], node.id, depth + 1);
     }
   };

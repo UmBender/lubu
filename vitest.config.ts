@@ -18,6 +18,8 @@ export default defineConfig({
       thresholds: {
         "src/core/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
         "src/cli/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
+        "src/store/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
+        "src/taxonomy/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
       },
     },
   },
