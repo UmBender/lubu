@@ -57,11 +57,11 @@ O nível vem da profundidade em `children`:
 
 1. **Área**: grandes blocos (Grafos, Programação dinâmica, Strings…).
 2. **Tópico**: um assunto que se estuda junto (Caminhos mínimos, DP em
-   intervalos).
-3. **Técnica**: um algoritmo ou método concreto (Dijkstra, DP com bitmask
-   sobre subconjuntos).
-4. **Variação**: um caso particular ou uma extensão da técnica (0-1 BFS,
-   DP de perfil quebrado, rerooting).
+   intervalos, DP com bitmask).
+3. **Técnica**: um algoritmo ou método concreto (Dijkstra, SOS DP,
+   rerooting, convex hull trick).
+4. **Variação**: um caso particular ou uma extensão da técnica (0-1 BFS
+   sob Dijkstra, árvore Li Chao sob convex hull trick).
 
 Um rótulo pode ficar em qualquer nível: na dúvida, use o nível mais
 específico de que você tem certeza.
