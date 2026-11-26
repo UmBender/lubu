@@ -1,0 +1,275 @@
+# lubu — tutor local de programação competitiva
+
+Uma base das questões que eu já fiz, um tracker de tentativas (inclusive
+WA/TLE/MLE/RE), um avaliador das minhas soluções feito por agentes de IA e
+um propositor de plano de estudos que se ajusta à minha performance em
+contests. Tudo roda local, a interface é o CLI `lubu`, e os agentes são o
+Claude Code (`claude -p`) e o Antigravity CLI (`agy -p`).
+
+Stack (ADR-0001): TypeScript estrito no Node 22, pnpm, commander,
+better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
+
+## Onde as coisas ficam
+
+- `docs/`: vault do Obsidian com tasks, decisões (ADRs), arquitetura,
+  propostas e modelos de nota. Comece por `docs/Home.md`.
+  - `docs/tasks/`: uma nota por task (`T<n> <Título>.md`). A nota é a fonte
+    da verdade do status.
+  - `docs/decisions/`: ADRs, append-only (ver *Decisões*).
+  - `docs/architecture/`: inventários, modelo de dados, diagramas.
+  - `docs/proposals/`: perguntas abertas para o dono decidir.
+  - `docs/templates/`: modelos de Task, ADR, Feature, Proposal e Tutorial.
+- `src/core/`: relógio (`clock.ts`) e RNG com seed (`rng.ts`). **Só aqui**
+  entram `Date.now`, `new Date()`, `performance.now` e `Math.random`.
+- `src/ingest/`: importação do `~/comp` e de outras fontes locais.
+- `src/judges/`: APIs e scraping (Codeforces, AtCoder, CSES, gempro…).
+  Toda rede passa por aqui, atrás de interfaces que os testes trocam por
+  fixtures gravadas.
+- `src/store/`: SQLite (better-sqlite3 + Kysely, migrações versionadas) e o
+  armazém de código por hash de conteúdo.
+- `src/taxonomy/`: taxonomia de tópicos, ideias e armadilhas, e os
+  mapeamentos das tags dos judges.
+- `src/agents/`: runner do `claude -p`/`agy -p`, schemas zod e cache.
+- `src/skills/`: modelo de habilidade por nó da taxonomia.
+- `src/plan/`: plano de estudos e recomendações.
+- `src/cli/`: o comando `lubu` (`program.ts` monta a árvore de comandos;
+  `main.ts` só liga `process.argv`, o relógio e o RNG reais).
+- `bin/lubu.js`: o executável; roda `src/cli/main.ts` pelo tsx.
+- `tests/`: testes globais (pureza, `.only`/`.skip`, rede, CLI) e
+  `tests/fixtures/` (respostas de API e HTML gravados).
+- `tests/regressions/`: um arquivo por bug corrigido (ver *Testes de
+  regressão*).
+- `.lubu/` (ignorado pelo git): dados locais quando o `lubu` roda dentro do
+  repositório em desenvolvimento.
+
+## O comando `lubu`
+
+- `pnpm install` e depois `pnpm install:cli`: cria o link
+  `~/.local/bin/lubu → bin/lubu.js` (outra pasta com `LUBU_BIN_DIR=<dir>`).
+  Depois disso, `lubu` roda de qualquer pasta e sempre usa o código do
+  checkout atual, sem build.
+- Alternativa: `pnpm link --global` (exige `pnpm setup` com o `PNPM_HOME`
+  no PATH).
+- Sem instalar: `pnpm lubu -- <args>` ou `node bin/lubu.js <args>`.
+- `lubu --version` (ou `-v`) imprime a versão do `package.json`.
+
+## Skills de agente
+
+- **`implement-task`** (`/implement-task T03`): implementa uma task de
+  `docs/tasks/` seguindo este fluxo, um commit por passo.
+- **`batch-tasks`**: roda várias tasks sem ninguém no teclado (ex.: à noite).
+  1. `/batch-tasks plan T03 T02 …`, com o dono presente: resolve as
+     decisões, aprova os comandos e grava `.batch/` (ignorado pelo git).
+  2. No terminal: `.claude/skills/batch-tasks/batch.sh check` e
+     `tmux new -d -s lubu-batch '.claude/skills/batch-tasks/batch.sh run'`.
+  3. De manhã: `batch.sh report` e `/batch-tasks triage`. As tasks param em
+     `review`; o merge é feito depois, como sempre.
+
+## Idioma
+
+- Código, identificadores, nomes de teste e mensagens de commit: inglês.
+- Notas do vault (`docs/`): português.
+
+## Regras deste projeto
+
+- **Núcleo determinístico.** Importação, banco, taxonomia, métricas,
+  modelo de habilidade e plano são funções testadas **sem rede e sem
+  agente**. Tempo e aleatoriedade são injetados (`Clock`, `Rng`).
+- **Agentes só devolvem JSON validado por schema** (zod, convertido em JSON
+  Schema para o prompt). Saída inválida é rejeitada, nunca "consertada" no
+  chute. Todo dado vindo de agente é guardado com o **agente, o modelo, a
+  versão do prompt e a data** (ADR-0002).
+- **Rede só em `src/judges/`** (e no runner dos agentes), com cache em
+  disco, limite de requisições, timeout e repetição com espera. Uma fonte
+  que falha não derruba as outras.
+- **Segredos** (logins, tokens) só por variável de ambiente ou keyring.
+  Nunca no git, em fixtures, em logs ou em mensagens de erro.
+- **Dados de terceiros** (ADR-0003): o código dos colegas nunca entra no
+  banco nem nas fixtures; de um enunciado, guarda-se só o link e um resumo.
+- **O `~/comp` é só leitura.** Nenhum comando do `lubu` escreve nele.
+
+## Fluxo de uma task (SDD + TDD)
+
+O spec é escrito antes do código, e os testes são escritos e commitados
+**antes** do código que os faz passar.
+
+Status: `todo` → `ready` → `in-progress` → `review` → `done`
+(ou `rolled-back`). Uma task fica `ready` quando todas as `depends_on`
+estão `done`.
+
+Cada passo é um commit:
+
+1. **Branch**: `git switch -c task/<ID>-<slug> main`.
+2. **Spec** (`docs`): cada critério `AC-n` da nota nomeia o(s) teste(s) que
+   o provam. Decisões novas de arquitetura viram ADRs. O status vai para
+   `in-progress`.
+3. **Testes** (`test`): um ou mais testes para cada `AC-n`. Rode-os e
+   confirme que falham **pelo motivo certo** (comportamento ausente, não
+   erro de digitação). Este commit é vermelho de propósito.
+4. **Modelos** (`feat`): tipos, schemas zod, interfaces e assinaturas. Os
+   corpos podem lançar `new Error("todo")`. O typecheck passa; os testes de
+   comportamento ainda falham.
+5. **Comportamento** (`feat`): implemente até todos os testes passarem.
+6. **Qualidade** (`refactor`/`chore`): `pnpm check` e `pnpm coverage`
+   verdes. Refatore sem mudar comportamento e remova todo `todo` deixado no
+   passo 4.
+7. **Docs** (`docs`): marque os subtasks e preencha o *Log* da nota. O status
+   vai para `review`, e os ADRs são atualizados.
+
+Pule um passo só se ele não produzir nada (ex.: task sem modelos novos) e
+diga o porquê no *Log* da nota.
+
+Depois do review, o merge na `main` é `git merge --no-ff`, seguido de um
+commit `docs: integrate <ID>` que põe o status em `done`.
+
+Regras:
+
+- `main` está sempre verde. Commits vermelhos só existem em branches de task
+  (passos 3–4).
+- Precisou de algo fora do spec? Pare e corrija a nota da task antes.
+- Ao terminar, informe a branch, os commits (`git log --oneline main..`), o
+  resultado de `pnpm check` e qualquer desvio do spec.
+
+## Testes
+
+### Camadas
+
+| Camada | Ferramenta | Onde | Para quê |
+|--------|------------|------|----------|
+| Unitário | Vitest | `src/**/*.test.ts`, ao lado do código | funções puras: parsers de commit e de layout, mapeamentos, métricas, plano |
+| Propriedade | fast-check | `src/**/*.prop.test.ts` | invariantes sobre muitas entradas (idempotência do importador, ida e volta de parsers, monotonicidade de métricas) |
+| Integração | Vitest | `src/**/*.test.ts` | banco SQLite em memória com as migrações reais; repositório git de fixture criado no teste; parsers contra fixtures gravadas |
+| CLI | Vitest + `child_process` | `tests/*.test.ts` | o comando `lubu` de verdade, em pasta temporária |
+| Regressão | Vitest | `tests/regressions/` | um arquivo por bug corrigido, para sempre |
+
+### Regras para escrever testes
+
+- Nome no formato `<sujeito> <condição> <resultado esperado>`, por exemplo
+  `it("commit parser given a contest message extracts site and contest")`.
+  Estrutura Arrange–Act–Assert.
+- **Determinismo.** Toda aleatoriedade vem do `Rng` com seed de `src/core/`,
+  e todo tempo vem do `Clock` injetado. Nos testes, use seed fixa e
+  `fixedClock`/`manualClock`. Um teste que passa às vezes é um bug: corrija
+  a causa, não tente de novo.
+- **Pureza verificada.** `tests/purity.test.ts` falha se `Math.random`,
+  `Date.now`, `performance.now` ou `new Date()` aparecerem em `src/` fora de
+  `src/core/`.
+- **Propriedades.** Todo parser, mapeamento e cálculo com invariante tem um
+  teste de propriedade (ex.: importar duas vezes não duplica nada; a
+  estimativa de habilidade não cai com um AC a mais).
+- **Nada de rede nos testes.** Respostas de API e HTML ficam gravados em
+  `tests/fixtures/` (sem dados pessoais de terceiros e sem segredos).
+  `tests/network.test.ts` falha se um teste chamar `fetch`, abrir socket ou
+  citar uma URL real. Os agentes também não rodam nos testes: o runner
+  recebe um executável falso.
+- **Nada do mundo real nos testes.** Nunca ler o `~/comp`, o `$HOME` ou o
+  banco real: crie repositórios e bancos em pasta temporária.
+- Teste pelo comportamento público, não por detalhes internos.
+- **Nunca enfraqueça um teste para ele passar.** Isso inclui trocar o valor
+  esperado, afrouxar uma asserção, apagar um caso, adicionar `.skip` ou
+  reduzir o número de casos de propriedade. Se o teste estiver errado,
+  explique no *Log* da task e corrija em commit próprio, antes da mudança
+  de código.
+- `.only` e `.skip` nunca são commitados: `pnpm check` falha com eles
+  (`tests/focused.test.ts` e `allowOnly: false`).
+
+### Testes de regressão
+
+Todo bug corrigido ganha um teste de regressão escrito **antes** da
+correção. Isso vale para bugs achados ao usar o `lubu`, por um teste de
+propriedade, em revisão ou durante outra task. Um bug sem task ganha uma
+nota nova em `docs/tasks/` (para ter um `<ID>`) e a branch `fix/<slug>`.
+
+1. **Reproduza.** Anote o comando, os argumentos e o dado de entrada (a
+   mensagem de commit, o caminho do arquivo, a resposta da API, o HTML).
+2. **Reduza ao mínimo.**
+   - Falha de propriedade: use o contraexemplo reduzido que o fast-check
+     imprime.
+   - Bug em parser ou mapeamento: guarde o **caso literal** (a mensagem, o
+     caminho, o trecho de JSON ou HTML), não só a seed.
+3. **Escreva o teste.** Crie `tests/regressions/<ID>-<slug>.test.ts` com
+   `describe("regression <ID> <slug>")`. O arquivo começa com um comentário
+   que descreve o bug em uma frase e diz o que deveria acontecer. Os dados
+   ficam inline no teste.
+4. **Confirme que falha** pelo motivo do bug e commite vermelho:
+   `test(<ID>): add regression test for <bug>`.
+5. **Corrija** no passo de comportamento: `fix(<ID>): <correção>`.
+6. **Registre** no *Log* da task: o bug, a causa e o nome do teste.
+
+Testes de regressão **nunca são apagados nem afrouxados**. Se uma mudança de
+formato quebrar os dados de um deles, migre os dados e mantenha o teste.
+
+### Quality gates
+
+`pnpm check` é o comando único. Ele roda, em ordem:
+
+| Gate | Comando | Precisa |
+|------|---------|---------|
+| Tipos | `tsc --noEmit` | zero erros, `strict` ligado |
+| Lint | `eslint . --max-warnings 0` | zero avisos |
+| Formato | `prettier --check .` | sem diff (Markdown é formatado à mão) |
+| Testes | `vitest run` | tudo passa, incluindo propriedade e regressões; falha com `.only`/`.skip` |
+| Build | `tsc -p tsconfig.build.json` | compila para `dist/` |
+
+Fora do `check`:
+
+- `pnpm coverage` usa limiares por pasta no `vitest.config.ts` (bloco
+  `test.coverage.thresholds`). A cobertura só sobe: quando subir, atualize
+  o limiar; baixar exige um ADR. Toda pasta nova de `src/` com código ganha
+  o seu limiar na task que a cria.
+- `pnpm test:fuzz` roda os testes de propriedade com muito mais casos
+  (`FC_NUM_RUNS=20000`) e uma seed nova a cada execução; no `check` e na
+  `coverage` a seed é fixa (`tests/setup.ts`). Para reproduzir uma falha,
+  use `FC_SEED=<seed>`.
+
+### Definition of Done
+
+- [ ] Todo `AC-n` tem pelo menos um teste passando.
+- [ ] Todo bug corrigido tem um teste em `tests/regressions/`, commitado
+      vermelho antes da correção.
+- [ ] Todo parser ou cálculo novo com invariante tem seu teste de
+      propriedade.
+- [ ] Nenhum teste usa rede, o `~/comp` real ou um agente real.
+- [ ] `pnpm check` verde no último commit da branch.
+- [ ] `pnpm coverage` verde, e a cobertura não caiu.
+- [ ] Decisões novas de arquitetura registradas como ADRs.
+- [ ] Um commit por passo, seguindo *Commits*.
+- [ ] Nota da task com status `review` e *Log* preenchido.
+
+## Commits
+
+Conventional Commits, com o id da task como escopo e um commit por passo do
+fluxo:
+
+```
+<type>(<ID>): <resumo no imperativo, até 72 caracteres>
+
+<opcional: o quê e por quê, quebrado em 72>
+
+Refs: docs/tasks/<ID> <Título>.md
+```
+
+- Tipos: `docs` (spec, docs), `test` (testes, regressão), `feat` (modelos,
+  comportamento), `fix` (correção de bug), `refactor`/`chore` (qualidade),
+  `revert` (rollback).
+- Branches: `task/<ID>-<slug>` e `fix/<slug>`. Integre na `main` com
+  `git merge --no-ff`.
+- **Autoria: os commits são só do usuário (o git user configurado).** Nunca
+  adicione `Co-Authored-By`, "Generated with" ou qualquer menção a IA ou
+  agente em commits, branches, PRs ou docs. Não use `--author` nem trailers.
+- Nunca reescreva o histórico da `main`: sem force-push e sem squash.
+
+## Decisões
+
+Decisões de arquitetura são ADRs em `docs/decisions/`, feitos a partir de
+`docs/templates/ADR.md`. O conjunto é um log **append-only**:
+
+- Um ADR `accepted` nunca tem *Context*, *Decision* ou *Consequences*
+  reescritos. Só mudam o `status` e os campos `superseded_by`/`reverted_by`.
+- Mudar uma decisão é escrever um ADR novo com `amends`, `supersedes` ou
+  `reverts` apontando para o antigo. Um rollback é um ADR `kind: rollback`
+  junto com um commit `revert(...)`.
+- Ids: `ADR-NNNN` para as decisões de fundação, `ADR-<task>-<n>` para as
+  que nascem dentro de uma task.
+- Status: `proposed` → `accepted` → (`superseded` | `reverted`).
+- Uma dependência nova (pacote npm) exige um ADR.
