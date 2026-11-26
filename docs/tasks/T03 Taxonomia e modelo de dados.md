@@ -1,7 +1,7 @@
 ---
 id: T03
 title: Taxonomia e modelo de dados
-status: review
+status: done
 wave: 0
 branch: task/T03-taxonomy-data-model
 depends_on: []
@@ -195,4 +195,8 @@ importador.
 
   Só documentação: o banco não mudou, e as regras são aplicadas por quem
   grava rótulos (T04, T08, `lubu fix`).
+- 2026-11-26 — Integrada na `main` com aprovação do dono. A taxonomia foi
+  aceita como está (249 nós, `bitmasks` → `bit-manipulation`, `hashing` →
+  hash de strings e hash aleatório). A fonte de tags do AtCoder fica para
+  a T04 decidir.
 
