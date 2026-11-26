@@ -1,5 +1,6 @@
 import { CommanderError } from "commander";
 import { systemClock } from "../core/clock.ts";
+import { fetchGet, realSleep } from "../judges/fetch.ts";
 import { buildProgram } from "./program.ts";
 
 // Entry point of the `lubu` command (bin/lubu.js). Real time, randomness and
@@ -9,7 +10,13 @@ const program = buildProgram(
     out: (text) => process.stdout.write(text),
     err: (text) => process.stderr.write(text),
   },
-  { clock: systemClock, env: process.env, cwd: process.cwd() },
+  {
+    clock: systemClock,
+    env: process.env,
+    cwd: process.cwd(),
+    judgeGet: fetchGet,
+    sleep: realSleep,
+  },
 );
 
 try {

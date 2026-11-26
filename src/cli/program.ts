@@ -11,6 +11,8 @@ import {
   OVERRIDES_PATH,
 } from "../ingest/config.ts";
 import { renderReport, renderSummary } from "../ingest/report.ts";
+import type { HttpGet, Sleep } from "../judges/http.ts";
+import { SOURCES, type SourceId } from "../judges/sync.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
@@ -32,11 +34,14 @@ export interface Output {
   err(text: string): void;
 }
 
-/** Time, environment and working folder, wired by main.ts and pinned by tests. */
+/** Time, environment, working folder and network, wired by main.ts and pinned by tests. */
 export interface ProgramDeps {
   clock: Clock;
   env: Env;
   cwd: string;
+  /** The raw GET of the judge clients (fetch in main.ts, fixtures in tests). */
+  judgeGet: HttpGet;
+  sleep: Sleep;
 }
 
 export interface ImportCompOptions {
@@ -88,6 +93,33 @@ export async function importCompCommand(
   }
 }
 
+export interface SyncJudgesOptions {
+  only?: SourceId[];
+  cfHandle?: string;
+  atcoderHandle?: string;
+  refresh?: boolean;
+  report?: boolean;
+}
+
+/** `lubu sync judges`: judge metadata, provisional problems, my submissions and tags. */
+export async function syncJudgesCommand(
+  io: Output,
+  deps: ProgramDeps,
+  options: SyncJudgesOptions,
+): Promise<void> {
+  void io;
+  void deps;
+  void options;
+  return Promise.reject(new Error("todo"));
+}
+
+/** "cses,atcoder" → the source ids, rejecting unknown ones. */
+export function parseSources(value: string): SourceId[] {
+  void value;
+  void SOURCES;
+  throw new Error("todo");
+}
+
 /** The `lubu` command tree. Commands are added here as tasks land. */
 export function buildProgram(io: Output, deps: ProgramDeps): Command {
   const program = new Command("lubu")
@@ -123,6 +155,23 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
         await importCompCommand(io, deps, options);
       } catch (error) {
         // Everything the import throws is an Error (ours, node's, git's).
+        command.error((error as Error).message);
+      }
+    });
+
+  const syncCmd = program.command("sync").description("bring data in from the judges");
+  syncCmd
+    .command("judges")
+    .description("judge metadata, provisional problems, my old submissions and judge tags")
+    .option("--only <sources>", `comma-separated sources (${SOURCES.join(", ")})`, parseSources)
+    .option("--cf-handle <handle>", "Codeforces handle (default: config.yaml)")
+    .option("--atcoder-handle <handle>", "AtCoder handle (default: config.yaml)")
+    .option("--refresh", "ignore the cache")
+    .option("-r, --report", "list the provisional problems left unresolved")
+    .action(async (options: SyncJudgesOptions, command: Command) => {
+      try {
+        await syncJudgesCommand(io, deps, options);
+      } catch (error) {
         command.error((error as Error).message);
       }
     });
