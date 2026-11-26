@@ -491,4 +491,33 @@ describe("lubu program", () => {
     expect(badLimit.code).not.toBe(0);
     expect(badTier.code).not.toBe(0);
   });
+
+  it("classify given a statement that cannot be read skips the problem", async () => {
+    // Arrange
+    const home = tempDir();
+    const db = openDatabase(join(home, "lubu.db"));
+    await migrateToLatest(db);
+    await db
+      .insertInto("problem")
+      .values({
+        id: "cf:9999Z",
+        site: "cf",
+        code: "9999Z",
+        name: "Nowhere",
+        created_at: "x",
+        updated_at: "x",
+      })
+      .execute();
+    await db.destroy();
+    const models: string[] = [];
+    const deps = { ...DEPS, env: { LUBU_HOME: home }, runner: labellingRunner(models) };
+
+    // Act
+    const result = await runAsync(["classify", "--report"], deps);
+
+    // Assert
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("cf:9999Z skipped: no AC code and no statement");
+    expect(models).toEqual([]);
+  });
 });
