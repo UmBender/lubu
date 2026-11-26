@@ -28,6 +28,29 @@ Exemplo: "contar subarrays com soma k" seria rotulado assim:
   (secondary);
 - armadilha `pit-overflow` (secondary).
 
+## Tamanho (versão 1)
+
+249 nós: 205 assuntos, 24 ideias e 20 armadilhas. Os assuntos se dividem
+assim:
+
+| Área | Tópicos | Técnicas | Variações | Nós |
+|---|---:|---:|---:|---:|
+| Fundamentos (`basics`) | 8 | 15 | 4 | 28 |
+| Gulosos (`greedy`) | 2 | 5 | 0 | 8 |
+| Programação dinâmica (`dp`) | 9 | 17 | 3 | 30 |
+| Grafos (`graphs`) | 8 | 13 | 8 | 30 |
+| Árvores (`trees`) | 3 | 7 | 2 | 13 |
+| Estruturas de dados (`data-structures`) | 5 | 13 | 7 | 26 |
+| Strings (`strings`) | 4 | 7 | 1 | 13 |
+| Matemática (`math`) | 6 | 17 | 11 | 35 |
+| Geometria (`geometry`) | 4 | 5 | 3 | 13 |
+| Técnicas gerais (`general-techniques`) | 4 | 4 | 0 | 9 |
+
+Um tópico pode não ter filhos quando ele mesmo já é específico (DP em
+dígitos, Caminhos eulerianos, Construtivos). Uma técnica que só existia
+como cópia do tópico foi removida: em "DP em intervalos", os filhos são
+as técnicas "Fusão de intervalos" e "Remoção em intervalos".
+
 ## Hierarquia dos assuntos
 
 O nível vem da profundidade em `children`:

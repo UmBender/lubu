@@ -1,7 +1,7 @@
 ---
 id: T03
 title: Taxonomia e modelo de dados
-status: in-progress
+status: review
 wave: 0
 branch: task/T03-taxonomy-data-model
 depends_on: []
@@ -131,15 +131,17 @@ importador.
   `pnpm-lock.yaml` (dependência `yaml`, ADR-T03-1)
 - `docs/architecture/Taxonomia.md`, `docs/architecture/Modelo de dados.md`
 - `docs/decisions/ADR-T03-1 …`, `docs/decisions/ADR-T03-2 …`
+- `AGENTS.md` (o mapa de pastas ganhou `data/` e o comando `lubu taxonomy`;
+  ver *Log*)
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T03): specify taxonomy and data model acceptance criteria`
-- [ ] tests — `test(T03): add failing tests for taxonomy and data model`
-- [ ] models — `feat(T03): add taxonomy and database types`
-- [ ] behaviour — `feat(T03): implement taxonomy, its validator and the initial migration`
-- [ ] quality — `chore(T03): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T03): record taxonomy and data model log`
+- [x] spec — `docs(T03): specify taxonomy and data model acceptance criteria`
+- [x] tests — `test(T03): add failing tests for taxonomy and data model`
+- [x] models — `feat(T03): add taxonomy and database types`
+- [x] behaviour — `feat(T03): implement taxonomy, its validator and the initial migration`
+- [x] quality — `chore(T03): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T03): record taxonomy and data model log`
 
 ## Notas para o batch
 
@@ -151,4 +153,36 @@ importador.
   banco depois.
 
 ## Log
+
+- 2026-11-26 — **AtCoder sem tags.** A API do AtCoder Problems não expõe
+  tags de tópico, só dificuldade e o tipo do contest; as listas de tags que
+  existem são de sites comunitários, que não consegui confirmar. A seção
+  `atcoder` dos mapeamentos começa vazia (ADR-T03-1), e a T04 decide entre
+  uma fonte comunitária e o classificador (T08).
+- 2026-11-26 — **Tamanho da taxonomia.** O primeiro rascunho tinha 343
+  nós, acima dos 150–250 pedidos. Enxugado para 249:
+  - tirei as técnicas que só repetiam o tópico (as variações subiram para
+    técnicas);
+  - cortei variações raras ou que se sobrepunham a outro nó;
+  - fundi ideias e armadilhas repetidas.
+
+  Ficaram 205 assuntos (10 áreas, 53 tópicos, 103 técnicas e 39
+  variações), 24 ideias e 20 armadilhas. A mensagem do commit `2e807cc`
+  diz "206 subjects"; o certo é 205. O commit não foi reescrito.
+- 2026-11-26 — **Tipos das colunas de domínio.** Ficaram como `string` nos
+  tipos do Kysely, com os domínios checados pelo banco (`CHECK`) e
+  expostos como enums zod em `src/store/schema.ts` para validar entradas.
+  Assim os testes conseguem inserir valores inválidos de propósito sem
+  cast. Isso segue o ADR-T03-2.
+- 2026-11-26 — **Fora do plano em *Files owned*:** `AGENTS.md`, para pôr
+  `data/` no mapa de pastas e documentar `lubu taxonomy`. Os
+  `src/taxonomy/index.ts` e `src/store/index.ts` vazios da fundação foram
+  removidos, substituídos pelos módulos reais.
+- 2026-11-26 — **Qualidade.** O `pnpm check` pegou um cast inválido que os
+  testes não pegavam (o Vitest não checa tipos). A cobertura pediu testes
+  dos ramos de erro do leitor e do banco
+  (`src/taxonomy/load.test.ts`, `src/store/db.test.ts`), escritos no passo
+  de qualidade. Limiares novos: `src/store/**` e `src/taxonomy/**` a 100%.
+- 2026-11-26 — Gates: `pnpm check` verde (15 arquivos, 64 testes),
+  `pnpm coverage` 100% em tudo, `pnpm test:fuzz` verde.
 
