@@ -157,7 +157,7 @@ describe("classify input", () => {
     for (const [node, detail] of [
       ["brute-force", "codeforces:brute force"],
       ["math", "codeforces:math, number theory"],
-    ]) {
+    ] as const) {
       await ctx.db
         .insertInto("problem_label")
         .values({
