@@ -34,6 +34,9 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
 - `src/plan/`: plano de estudos e recomendações.
 - `src/cli/`: o comando `lubu` (`program.ts` monta a árvore de comandos;
   `main.ts` só liga `process.argv`, o relógio e o RNG reais).
+- `data/`: dados versionados que o código lê. Por enquanto:
+  - `taxonomy.yaml`, a taxonomia (ADR-T03-1, `docs/architecture/Taxonomia.md`);
+  - `taxonomy-ids.txt`, a lista append-only dos ids publicados.
 - `bin/lubu.js`: o executável; roda `src/cli/main.ts` pelo tsx.
 - `tests/`: testes globais (pureza, `.only`/`.skip`, rede, CLI) e
   `tests/fixtures/` (respostas de API e HTML gravados).
@@ -52,6 +55,8 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   no PATH).
 - Sem instalar: `pnpm lubu -- <args>` ou `node bin/lubu.js <args>`.
 - `lubu --version` (ou `-v`) imprime a versão do `package.json`.
+- `lubu taxonomy [--dimension subject|idea|pitfall]` imprime a taxonomia
+  como árvore.
 
 ## Skills de agente
 

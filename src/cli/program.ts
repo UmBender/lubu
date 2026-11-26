@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
-import { Command } from "commander";
+import { Command, Option } from "commander";
 import { z } from "zod";
+import { loadTaxonomy } from "../taxonomy/load.ts";
+import { DIMENSIONS, renderTree, type Dimension } from "../taxonomy/taxonomy.ts";
 
 const PackageJson = z.object({ version: z.string().min(1) });
 
@@ -20,9 +22,24 @@ export interface Output {
 
 /** The `lubu` command tree. Commands are added here as tasks land. */
 export function buildProgram(io: Output): Command {
-  return new Command("lubu")
+  const program = new Command("lubu")
     .description("Local competitive programming tutor")
     .version(packageVersion(), "-v, --version", "print the lubu version")
     .configureOutput({ writeOut: (text) => io.out(text), writeErr: (text) => io.err(text) })
     .exitOverride();
+
+  program
+    .command("taxonomy")
+    .description("print the topic taxonomy as a tree")
+    .addOption(
+      new Option("-d, --dimension <dimension>", "which dimension to print")
+        .choices(DIMENSIONS)
+        .default("subject"),
+    )
+    // Output and exitOverride are inherited from the parent command.
+    .action((options: { dimension: Dimension }) => {
+      io.out(renderTree(loadTaxonomy(), options.dimension));
+    });
+
+  return program;
 }

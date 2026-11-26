@@ -1,0 +1,933 @@
+# Taxonomia de tópicos do lubu (ADR-T03-1, docs/architecture/Taxonomia.md).
+#
+# - subjects: área → tópico → técnica → variação (nível = profundidade).
+# - ideas: ideias e observações (prefixo idea-).
+# - pitfalls: implementação e armadilhas (prefixo pit-).
+#
+# Um id nunca muda nem some: mover um nó mantém o id; um nó sem sentido
+# ganha `deprecated: true` e `replaced_by: <id>`. Todo id novo entra no fim
+# de data/taxonomy-ids.txt, e `version` sobe a cada mudança de nós.
+# Cobertura inicial: Codeforces até ~2400, AtCoder até ARC, ICPC regional
+# e latino-americano.
+
+version: 1
+
+subjects:
+  # ---------------------------------------------------------------------
+  - id: basics
+    name: Fundamentos
+    description: Implementação direta, força bruta, ordenação, busca e as técnicas elementares que aparecem em quase todo problema.
+    children:
+      - id: implementation
+        name: Implementação
+        description: Fazer exatamente o que o enunciado pede, com cuidado nos detalhes.
+        children:
+          - id: simulation
+            name: Simulação
+            description: Reproduzir o processo descrito passo a passo, inclusive em grades.
+          - id: casework
+            name: Análise de casos
+            description: Separar a entrada em casos e tratar cada um à parte.
+          - id: expression-parsing
+            name: Parsing de expressões
+            description: Ler e avaliar expressões ou gramáticas (descida recursiva, pilha de operadores).
+      - id: brute-force
+        name: Força bruta
+        description: Enumerar candidatos e testar cada um, quando as restrições permitem.
+        children:
+          - id: complete-search
+            name: Busca completa
+            description: Testar todas as possibilidades de forma sistemática (incluindo permutações).
+            children:
+              - id: subset-enumeration
+                name: Enumeração de subconjuntos
+                description: Percorrer todos os 2^n subconjuntos com uma máscara de bits.
+          - id: backtracking
+            name: Backtracking
+            description: Construir a solução escolha a escolha, desfazendo ao voltar e podando ramos ruins.
+          - id: meet-in-the-middle
+            name: Meet in the middle
+            description: Dividir a busca em duas metades, enumerar cada uma e combinar (2·2^(n/2)).
+      - id: sorting-searching
+        name: Ordenação e busca
+        description: Ordenar para impor estrutura e buscar em dados ordenados.
+        children:
+          - id: sorting
+            name: Ordenação
+            description: Ordenar por um critério (às vezes com comparador próprio) e explorar a ordem.
+            children:
+              - id: coordinate-compression
+                name: Compressão de coordenadas
+                description: Trocar valores grandes pelos seus postos na ordem.
+          - id: binary-search
+            name: Busca binária
+            description: Achar a fronteira de um predicado monótono em O(log n) passos, em inteiros ou reais.
+          - id: ternary-search
+            name: Busca ternária
+            description: Achar o extremo de uma função unimodal.
+      - id: prefix-techniques
+        name: Somas de prefixo e diferenças
+        description: Pré-computar acumulados para responder somas de intervalo e aplicar atualizações em bloco.
+        children:
+          - id: prefix-sums
+            name: Somas de prefixo
+            description: p[i] = a[1] + … + a[i]; soma de [l, r] = p[r] − p[l−1].
+            children:
+              - id: prefix-sums-2d
+                name: Somas de prefixo 2D
+                description: Soma de sub-retângulos por inclusão-exclusão.
+          - id: difference-array
+            name: Vetor de diferenças
+            description: Somar v a um intervalo inteiro com duas marcações e um prefixo no fim.
+      - id: two-pointers-window
+        name: Dois ponteiros e janela deslizante
+        description: Mover dois índices de forma monótona sobre a sequência.
+        children:
+          - id: two-pointers
+            name: Dois ponteiros
+            description: Avançar dois índices que só andam para frente, em O(n) no total.
+          - id: sliding-window
+            name: Janela deslizante
+            description: Manter uma agregação da janela de tamanho fixo ou variável.
+            children:
+              - id: sliding-window-two-stacks
+                name: Fila com duas pilhas
+                description: Agregar uma operação associativa qualquer na janela com duas pilhas.
+      - id: bit-manipulation
+        name: Manipulação de bits
+        description: Operações bit a bit, máscaras e propriedades do XOR.
+        children:
+          - id: bitwise-operations
+            name: Operações bit a bit
+            description: AND, OR, XOR, shifts, popcount e truques com o bit menos significativo.
+          - id: bitset-speedup
+            name: Bitset
+            description: Acelerar por 64 operações em lote com std::bitset (inclui somas de subconjuntos).
+      - id: constructive
+        name: Construtivos
+        description: Exibir um objeto (permutação, grafo, grade) que satisfaz as condições, por padrão ou indução.
+      - id: interactive
+        name: Interativos
+        description: Fazer perguntas a um juiz, às vezes adaptativo, gastando o mínimo de perguntas.
+
+  # ---------------------------------------------------------------------
+  - id: greedy
+    name: Gulosos
+    description: Tomar a melhor escolha local e provar que ela leva ao ótimo.
+    children:
+      - id: greedy-sorting
+        name: Guloso com ordenação
+        description: Ordenar por um critério certo e decidir em uma passada.
+        children:
+          - id: greedy-exchange-order
+            name: Ordem por troca
+            description: Achar a ordem ótima comparando pares adjacentes.
+          - id: interval-scheduling
+            name: Escalonamento de intervalos
+            description: Escolher intervalos compatíveis ou cobri-los com pontos, ordenando pelo fim.
+          - id: deadline-scheduling
+            name: Tarefas com prazo
+            description: Agendar tarefas com prazos e lucros, com heap.
+      - id: greedy-structure
+        name: Guloso com estrutura
+        description: Escolhas gulosas mantidas por heap, set ou fila.
+        children:
+          - id: greedy-priority-queue
+            name: Guloso com fila de prioridade
+            description: Sempre processar o melhor candidato disponível.
+          - id: regret-greedy
+            name: Guloso com arrependimento
+            description: Escolher e permitir desfazer depois, guardando o custo de voltar atrás.
+
+  # ---------------------------------------------------------------------
+  - id: dp
+    name: Programação dinâmica
+    description: Decompor em subproblemas sobrepostos, definir estados e transições.
+    children:
+      - id: dp-classic
+        name: DP clássica
+        description: Os problemas-padrão que ensinam a pensar em estados.
+        children:
+          - id: knapsack
+            name: Mochila
+            description: Escolher itens com peso e valor sob uma capacidade.
+            children:
+              - id: knapsack-01
+                name: Mochila 0/1
+                description: Cada item usado no máximo uma vez.
+              - id: knapsack-unbounded
+                name: Mochila ilimitada
+                description: Itens reutilizáveis; inclui troco de moedas (contagem e mínimo).
+          - id: lis
+            name: Maior subsequência crescente
+            description: LIS em O(n log n) com busca binária, e suas variações.
+          - id: lcs-edit-distance
+            name: LCS e distância de edição
+            description: DP sobre dois prefixos para alinhar duas sequências.
+          - id: grid-dp
+            name: DP em grade
+            description: Caminhos e contagens em matriz com movimentos restritos.
+          - id: push-pull-dp
+            name: DP para frente e para trás
+            description: Escrever as transições puxando (pull) ou empurrando (push) valores.
+      - id: dp-interval
+        name: DP em intervalos
+        description: Estado dp[l][r] sobre um intervalo, resolvido a partir de intervalos menores.
+        children:
+          - id: interval-dp-merge
+            name: Fusão de intervalos
+            description: Escolher onde dividir ou a última fusão (cadeia de matrizes, juntar pilhas).
+          - id: interval-dp-removal
+            name: Remoção em intervalos
+            description: Remover elementos das pontas ou do meio (jogos de remoção, apagar blocos, palíndromos).
+      - id: dp-bitmask
+        name: DP com bitmask
+        description: O estado inclui um subconjunto representado por máscara, para n até ~20.
+        children:
+          - id: tsp-dp
+            name: DP sobre subconjuntos
+            description: dp[máscara][último] e afins (caixeiro viajante, atribuição), com submáscaras em O(3^n).
+          - id: sos-dp
+            name: Soma sobre subconjuntos (SOS)
+            description: Agregar sobre todos os subconjuntos em O(n·2^n).
+          - id: broken-profile-dp
+            name: DP de perfil quebrado
+            description: Preencher uma grade célula a célula guardando a fronteira como máscara (ladrilhos).
+      - id: dp-digit
+        name: DP em dígitos
+        description: Contar números até N com uma propriedade, com estado de posição, limite e dígitos postos.
+      - id: dp-tree
+        name: DP em árvore
+        description: dp[v] a partir dos dp dos filhos, num DFS.
+        children:
+          - id: rerooting
+            name: Rerooting
+            description: Resposta para todas as raízes com duas passadas (para baixo e para cima).
+          - id: tree-knapsack
+            name: Mochila em árvore
+            description: Juntar dp de filhos por tamanho, em O(n^2) no total.
+      - id: dp-dag
+        name: DP em DAG
+        description: Caminho mais longo, contagem de caminhos e afins em ordem topológica.
+      - id: dp-counting
+        name: DP de contagem
+        description: Contar sequências, permutações ou partições com estados, quase sempre módulo um primo.
+      - id: dp-probability
+        name: DP de probabilidade e esperança
+        description: E[estado] ou P[estado] em função dos estados seguintes, às vezes com equações.
+      - id: dp-optimization
+        name: Otimizações de DP
+        description: Acelerar transições de uma DP já correta.
+        children:
+          - id: monotonic-queue-dp
+            name: DP com fila monotônica
+            description: Mínimo de uma janela de estados com deque.
+          - id: data-structure-dp
+            name: DP com estrutura de dados
+            description: Transições consultadas em somas de prefixo, BIT ou segtree.
+          - id: convex-hull-trick
+            name: Convex hull trick
+            description: Transições do tipo min(m·x + b) mantidas como envoltória de retas (deque se monótono).
+            children:
+              - id: li-chao-tree
+                name: Árvore Li Chao
+                description: Inserir retas e consultar o mínimo em qualquer ordem, em O(log n).
+          - id: divide-and-conquer-dp
+            name: DP com divisão e conquista
+            description: Ponto ótimo monótono permite calcular uma camada em O(n log n).
+          - id: aliens-trick
+            name: Truque dos aliens
+            description: Trocar a restrição "exatamente k" por uma penalidade λ e buscar λ (WQS).
+
+  # ---------------------------------------------------------------------
+  - id: graphs
+    name: Grafos
+    description: Vértices, arestas e os algoritmos sobre eles.
+    children:
+      - id: graph-traversal
+        name: Busca em grafos
+        description: Percorrer o grafo para descobrir estrutura e distâncias.
+        children:
+          - id: bfs
+            name: BFS
+            description: Busca em largura; distâncias em grafos sem peso.
+            children:
+              - id: grid-bfs
+                name: BFS em grade
+                description: Grade como grafo implícito de vizinhança.
+              - id: multi-source-bfs
+                name: BFS de várias fontes
+                description: Todas as fontes na fila inicial; distância à fonte mais próxima.
+              - id: state-space-bfs
+                name: BFS em espaço de estados
+                description: Vértices são estados (posição + chave, máscara, paridade).
+          - id: dfs
+            name: DFS
+            description: Busca em profundidade; base de componentes, ciclos e ordens.
+            children:
+              - id: connected-components
+                name: Componentes conexas
+                description: Rotular e contar componentes.
+              - id: cycle-detection
+                name: Detecção de ciclos
+                description: Achar ou exibir um ciclo em grafo dirigido ou não dirigido.
+          - id: bipartite-check
+            name: Grafo bipartido
+            description: Testar 2-coloração e usar as duas partes.
+      - id: shortest-paths
+        name: Caminhos mínimos
+        description: Menor distância entre vértices com pesos.
+        children:
+          - id: dijkstra
+            name: Dijkstra
+            description: Pesos não negativos, com heap, em O(m log n).
+            children:
+              - id: bfs-01
+                name: 0-1 BFS
+                description: Pesos 0 e 1, com deque, em O(n + m).
+              - id: dijkstra-state-graph
+                name: Dijkstra em grafo de estados
+                description: Vértice expandido com estado extra (cupons usados, camada, paridade).
+          - id: bellman-ford
+            name: Bellman-Ford
+            description: Pesos negativos e detecção de ciclo negativo, em O(n·m).
+          - id: floyd-warshall
+            name: Floyd-Warshall
+            description: Todos os pares em O(n^3).
+      - id: minimum-spanning-tree
+        name: Árvore geradora mínima
+        description: Conectar todos os vértices com custo mínimo (Kruskal com DSU, ou Prim).
+      - id: dag
+        name: DAGs e ordem topológica
+        description: Ordenação topológica (Kahn ou DFS) e detecção de ciclo em grafos dirigidos.
+      - id: connectivity
+        name: Conectividade
+        description: Componentes fortemente conexas, pontes e articulações.
+        children:
+          - id: scc
+            name: Componentes fortemente conexas
+            description: Tarjan ou Kosaraju, e o DAG das componentes.
+          - id: bridges-articulation
+            name: Pontes e articulações
+            description: Arestas e vértices cuja remoção desconecta o grafo (low-link), e a árvore de pontes.
+          - id: two-sat
+            name: 2-SAT
+            description: Satisfazer cláusulas de duas variáveis via SCC no grafo de implicações.
+      - id: euler-paths
+        name: Caminhos eulerianos
+        description: Passar por toda aresta exatamente uma vez (Hierholzer, em O(m)).
+      - id: flows
+        name: Fluxos e emparelhamentos
+        description: Fluxo máximo, corte mínimo e emparelhamento.
+        children:
+          - id: max-flow
+            name: Fluxo máximo
+            description: Dinic ou Edmonds-Karp.
+            children:
+              - id: min-cut
+                name: Corte mínimo
+                description: Modelar escolhas como corte mínimo (projeto e seleção).
+          - id: min-cost-flow
+            name: Fluxo de custo mínimo
+            description: Fluxo máximo de menor custo (caminhos aumentantes com Bellman-Ford ou potenciais).
+          - id: bipartite-matching
+            name: Emparelhamento bipartido
+            description: Kuhn ou Hopcroft-Karp; cobertura por vértices pelo teorema de König.
+      - id: functional-graphs
+        name: Grafos funcionais
+        description: Cada vértice tem uma aresta de saída; cada componente é um ciclo com árvores penduradas.
+        children:
+          - id: binary-lifting-successor
+            name: K-ésimo sucessor
+            description: Pular k passos com tabela de potências de 2.
+
+  # ---------------------------------------------------------------------
+  - id: trees
+    name: Árvores
+    description: Algoritmos próprios de grafos acíclicos e conexos.
+    children:
+      - id: tree-basics
+        name: Fundamentos de árvores
+        description: Percursos, tamanhos de subárvore, diâmetro e centro.
+        children:
+          - id: tree-traversal
+            name: Percurso em árvore
+            description: DFS com pai, profundidade e tamanho de subárvore.
+            children:
+              - id: euler-tour
+                name: Euler tour
+                description: Achatar subárvores em intervalos [tin, tout] para usar estruturas de intervalo.
+          - id: tree-diameter
+            name: Diâmetro e centro
+            description: Maior caminho (duas BFS) e o centro da árvore.
+          - id: tree-isomorphism
+            name: Isomorfismo de árvores
+            description: Comparar árvores por forma canônica ou hashing.
+      - id: lca
+        name: Menor ancestral comum
+        description: LCA e consultas sobre caminhos entre dois vértices.
+        children:
+          - id: binary-lifting
+            name: Binary lifting
+            description: Ancestrais em potências de 2; LCA e agregados no caminho em O(log n).
+      - id: tree-paths
+        name: Decomposições e caminhos
+        description: Responder consultas sobre caminhos e subárvores.
+        children:
+          - id: heavy-light-decomposition
+            name: Heavy-light decomposition
+            description: Partir a árvore em cadeias para consultas em caminhos com segtree.
+          - id: centroid-decomposition
+            name: Decomposição em centroides
+            description: Dividir pela centroide recursivamente; caminhos passam por um centroide.
+            children:
+              - id: fixed-length-paths
+                name: Caminhos de tamanho fixo
+                description: Contar caminhos com k arestas (ou entre k1 e k2).
+          - id: small-to-large
+            name: Small to large
+            description: Juntar estruturas dos filhos sempre na maior, em O(n log n) total.
+
+  # ---------------------------------------------------------------------
+  - id: data-structures
+    name: Estruturas de dados
+    description: Organizar dados para responder consultas e atualizações rápido.
+    children:
+      - id: basic-structures
+        name: Estruturas básicas
+        description: As estruturas da STL e seus usos clássicos.
+        children:
+          - id: stack
+            name: Pilha
+            description: LIFO; parênteses, desfazer operações.
+            children:
+              - id: monotonic-stack
+                name: Pilha monotônica
+                description: Próximo maior/menor elemento, maior retângulo em histograma.
+          - id: queue-deque
+            name: Fila e deque
+            description: FIFO e fila de duas pontas.
+            children:
+              - id: monotonic-queue
+                name: Fila monotônica
+                description: Mínimo ou máximo de uma janela em O(1) amortizado.
+          - id: heap
+            name: Heap
+            description: Fila de prioridade; inclui a mediana dinâmica com dois heaps.
+          - id: ordered-set
+            name: Conjuntos ordenados
+            description: set, multiset e map; lower_bound e vizinhos.
+            children:
+              - id: order-statistics-tree
+                name: Árvore de estatística de ordem
+                description: k-ésimo elemento e posto em O(log n) (pb_ds ou BIT).
+          - id: hash-map
+            name: Tabela hash
+            description: unordered_map e contagem por chave.
+      - id: range-queries
+        name: Consultas em intervalos
+        description: Agregados sobre intervalos de um vetor, com ou sem atualização, online ou offline.
+        children:
+          - id: sparse-table
+            name: Sparse table
+            description: Mínimo de intervalo estático em O(1) após O(n log n).
+          - id: fenwick-tree
+            name: Fenwick tree (BIT)
+            description: Somas de prefixo com atualização pontual em O(log n).
+          - id: segment-tree
+            name: Segment tree
+            description: Agregado associativo em intervalos com atualização, em O(log n).
+            children:
+              - id: lazy-propagation
+                name: Propagação preguiçosa
+                description: Atualizações em intervalo adiadas até serem necessárias.
+              - id: segment-tree-descent
+                name: Descida na segtree
+                description: Achar a primeira posição que satisfaz algo descendo a árvore.
+          - id: sqrt-decomposition
+            name: Decomposição em raiz
+            description: Blocos de tamanho √n com resumo por bloco.
+            children:
+              - id: mo-algorithm
+                name: Algoritmo de Mo
+                description: Ordenar consultas offline para mover a janela pouco.
+      - id: dsu
+        name: Union-Find (DSU)
+        description: Conjuntos disjuntos com união por tamanho e compressão de caminho.
+        children:
+          - id: dsu-rollback
+            name: DSU com rollback
+            description: Desfazer uniões (sem compressão), para divisão e conquista no tempo.
+          - id: dsu-weighted
+            name: DSU com potencial
+            description: Guardar diferenças até a raiz (paridade, distâncias relativas).
+      - id: balanced-trees
+        name: Árvores balanceadas
+        description: Árvores de busca com split e merge.
+        children:
+          - id: treap
+            name: Treap
+            description: Árvore cartesiana aleatória com split e merge.
+            children:
+              - id: implicit-treap
+                name: Treap implícita
+                description: Chave implícita pela posição; inverter e mover blocos de um vetor.
+      - id: tries
+        name: Trie
+        description: Árvore de prefixos para inserir e buscar strings.
+        children:
+          - id: binary-trie-xor
+            name: Trie binária para XOR
+            description: Maior XOR com um conjunto, bit a bit do mais significativo.
+
+  # ---------------------------------------------------------------------
+  - id: strings
+    name: Strings
+    description: Algoritmos sobre cadeias de caracteres.
+    children:
+      - id: string-matching
+        name: Busca de padrões
+        description: Achar ocorrências de padrões em textos.
+        children:
+          - id: kmp
+            name: KMP e função de prefixo
+            description: Maior borda de cada prefixo; ocorrências em O(n + m).
+          - id: z-function
+            name: Função Z
+            description: Maior prefixo comum com cada sufixo.
+          - id: string-hashing
+            name: Hashing de strings
+            description: Hash polinomial para comparar substrings em O(1) (e LCP com busca binária).
+          - id: aho-corasick
+            name: Aho-Corasick
+            description: Vários padrões ao mesmo tempo com autômato de falhas.
+      - id: palindromes
+        name: Palíndromos
+        description: Estruturas e algoritmos para palíndromos.
+        children:
+          - id: manacher
+            name: Manacher
+            description: Maior palíndromo centrado em cada posição, em O(n).
+      - id: suffix-structures
+        name: Estruturas de sufixo
+        description: Representações de todos os sufixos ou substrings.
+        children:
+          - id: suffix-array
+            name: Suffix array
+            description: Sufixos ordenados, em O(n log n).
+            children:
+              - id: lcp-array
+                name: Vetor LCP
+                description: LCP entre sufixos vizinhos (Kasai); substrings distintas.
+          - id: suffix-automaton
+            name: Autômato de sufixos
+            description: Autômato mínimo de todas as substrings.
+      - id: bracket-sequences
+        name: Sequências de parênteses
+        description: Balanceamento por saldo de prefixo e suas contagens.
+
+  # ---------------------------------------------------------------------
+  - id: math
+    name: Matemática
+    description: Teoria dos números, combinatória, probabilidade, jogos e álgebra.
+    children:
+      - id: number-theory
+        name: Teoria dos números
+        description: Divisibilidade, primos e aritmética modular.
+        children:
+          - id: gcd-lcm
+            name: MDC e MMC
+            description: Euclides e propriedades do mdc.
+            children:
+              - id: extended-euclid
+                name: Euclides estendido
+                description: Coeficientes de Bézout; equações diofantinas lineares.
+          - id: prime-sieve
+            name: Crivo de primos
+            description: Crivo de Eratóstenes (e o linear).
+            children:
+              - id: smallest-prime-factor
+                name: Menor fator primo
+                description: Crivo que guarda o menor primo de cada número; fatoração rápida.
+          - id: factorization
+            name: Fatoração
+            description: Decompor em primos por tentativa até √n.
+            children:
+              - id: divisor-enumeration
+                name: Enumeração de divisores
+                description: Listar divisores; quantidade e soma de divisores.
+          - id: modular-arithmetic
+            name: Aritmética modular
+            description: Somas e produtos módulo m.
+            children:
+              - id: fast-exponentiation
+                name: Exponenciação rápida
+                description: a^b mod m por quadrados sucessivos.
+              - id: modular-inverse
+                name: Inverso modular
+                description: Por Fermat ou Euclides estendido; fatoriais inversos.
+          - id: chinese-remainder
+            name: Teorema chinês do resto
+            description: Combinar congruências com módulos diferentes.
+          - id: multiplicative-functions
+            name: Funções multiplicativas
+            description: φ, μ, σ e afins.
+            children:
+              - id: euler-totient
+                name: Função totiente
+                description: φ(n) e o teorema de Euler.
+              - id: mobius-inversion
+                name: Inversão de Möbius
+                description: Contar pares com mdc dado e somas sobre divisores.
+          - id: harmonic-lemma
+            name: Blocos de ⌊n/i⌋
+            description: ⌊n/i⌋ assume O(√n) valores; somas por blocos e o limite harmônico n log n.
+      - id: combinatorics
+        name: Combinatória
+        description: Contagem de objetos.
+        children:
+          - id: binomial-coefficients
+            name: Coeficientes binomiais
+            description: C(n, k) com fatoriais modulares ou triângulo de Pascal.
+          - id: stars-and-bars
+            name: Estrelas e barras
+            description: Distribuir objetos iguais em caixas.
+          - id: inclusion-exclusion
+            name: Inclusão-exclusão
+            description: Contar pela soma alternada sobre interseções.
+          - id: catalan-numbers
+            name: Números de Catalan
+            description: Parênteses, caminhos que não cruzam a diagonal, árvores binárias.
+      - id: probability
+        name: Probabilidade e esperança
+        description: Probabilidades, valor esperado e frações módulo primo.
+        children:
+          - id: expected-value
+            name: Valor esperado
+            description: Esperança de variáveis discretas.
+            children:
+              - id: linearity-of-expectation
+                name: Linearidade da esperança
+                description: Esperança da soma é a soma das esperanças, mesmo com dependência.
+      - id: game-theory
+        name: Teoria dos jogos
+        description: Jogos de dois jogadores com informação completa.
+        children:
+          - id: win-lose-states
+            name: Estados de vitória e derrota
+            description: Classificar posições como ganhadoras ou perdedoras por DP.
+          - id: sprague-grundy
+            name: Sprague-Grundy
+            description: Valores de Grundy e soma de jogos.
+            children:
+              - id: nim
+                name: Nim
+                description: XOR dos montes decide o vencedor.
+              - id: grundy-pattern
+                name: Padrão de Grundy
+                description: Calcular valores pequenos por força bruta e achar o padrão.
+      - id: linear-algebra
+        name: Álgebra linear
+        description: Matrizes e sistemas lineares.
+        children:
+          - id: matrix-exponentiation
+            name: Exponenciação de matrizes
+            description: Recorrências lineares e contagem de caminhos de tamanho k.
+          - id: gaussian-elimination
+            name: Eliminação gaussiana
+            description: Resolver sistemas lineares e calcular determinantes.
+            children:
+              - id: xor-basis
+                name: Base XOR
+                description: Base linear sobre GF(2); maior XOR de subconjunto.
+      - id: polynomials
+        name: Polinômios e convolução
+        description: Multiplicação rápida de polinômios.
+        children:
+          - id: fft
+            name: FFT e NTT
+            description: Convolução em O(n log n), com complexos ou módulo primo; contagem de pares por soma.
+
+  # ---------------------------------------------------------------------
+  - id: geometry
+    name: Geometria
+    description: Geometria computacional no plano.
+    children:
+      - id: geometry-primitives
+        name: Primitivas geométricas
+        description: Vetores, produto vetorial e testes básicos.
+        children:
+          - id: cross-product
+            name: Produto vetorial
+            description: Orientação de três pontos e áreas com sinal.
+            children:
+              - id: segment-intersection
+                name: Interseção de segmentos
+                description: Testar e calcular a interseção de segmentos.
+              - id: point-in-polygon
+                name: Ponto em polígono
+                description: Dentro, fora ou na borda (raio ou ângulos).
+          - id: polygon-area
+            name: Área de polígono
+            description: Fórmula do laço (shoelace).
+            children:
+              - id: pick-theorem
+                name: Teorema de Pick
+                description: Pontos inteiros no interior e na borda de um polígono reticulado.
+      - id: convex-hull
+        name: Fecho convexo
+        description: Menor polígono convexo que contém os pontos.
+        children:
+          - id: monotone-chain
+            name: Cadeia monótona
+            description: Fecho convexo em O(n log n) (Andrew).
+      - id: sweep-line
+        name: Linha de varredura
+        description: Processar eventos ordenados por uma coordenada.
+        children:
+          - id: sweep-events
+            name: Varredura por eventos
+            description: Eventos de início e fim mantidos numa estrutura (par mais próximo, união de retângulos).
+      - id: geometry-transforms
+        name: Transformações e coordenadas
+        description: Trocar de sistema de coordenadas para simplificar.
+        children:
+          - id: manhattan-rotation
+            name: Rotação de 45°
+            description: (x, y) → (x+y, x−y) troca distância de Manhattan por Chebyshev.
+
+  # ---------------------------------------------------------------------
+  - id: general-techniques
+    name: Técnicas gerais
+    description: Métodos que atravessam áreas.
+    children:
+      - id: divide-conquer
+        name: Divisão e conquista
+        description: Dividir em partes, resolver e combinar.
+        children:
+          - id: inversion-counting
+            name: Contagem de inversões
+            description: Inversões com merge sort ou BIT.
+      - id: randomization
+        name: Aleatorização
+        description: Algoritmos que usam sorteio para ter boa esperança ou evitar o pior caso.
+        children:
+          - id: random-hashing
+            name: Hash aleatório de conjuntos
+            description: Atribuir valores aleatórios e somar ou fazer XOR para comparar multiconjuntos.
+      - id: offline-processing
+        name: Processamento offline
+        description: Ler tudo antes e responder em outra ordem.
+        children:
+          - id: reverse-processing
+            name: Processar ao contrário
+            description: Inverter a ordem dos eventos (remoções viram uniões no DSU).
+          - id: divide-conquer-on-time
+            name: Divisão e conquista no tempo
+            description: Segtree sobre o tempo com DSU com rollback (conectividade dinâmica).
+      - id: sqrt-heuristics
+        name: Heurísticas de raiz
+        description: Tratar elementos pequenos e grandes de jeitos diferentes, com limiar √n.
+
+ideas:
+  - id: idea-exchange-argument
+    name: Argumento de troca
+    description: Mostrar que trocar dois elementos adjacentes fora da ordem nunca melhora a resposta.
+  - id: idea-monotonicity
+    name: Monotonicidade e busca na resposta
+    description: Se vale para x, vale para x+1; trocar "qual o ótimo?" por "dá com x?" e buscar x, ou usar dois ponteiros.
+  - id: idea-invariant
+    name: Invariante
+    description: Uma quantidade que as operações não mudam decide o que é alcançável.
+  - id: idea-monovariant
+    name: Monovariante
+    description: Uma quantidade que só cresce (ou só cai) prova que o processo termina ou limita os passos.
+  - id: idea-contribution
+    name: Contribuição de cada elemento
+    description: Somar quanto cada elemento contribui para todas as respostas, em vez de enumerar as respostas.
+  - id: idea-reverse-thinking
+    name: Pensar ao contrário
+    description: Resolver do fim para o começo, ou desfazer operações em vez de fazê-las.
+  - id: idea-complement-counting
+    name: Contar o complemento
+    description: Contar o total menos os casos ruins.
+  - id: idea-fix-one-end
+    name: Fixar uma ponta
+    description: Fixar o extremo direito (ou um elemento especial) e contar ou otimizar o resto.
+  - id: idea-fix-a-parameter
+    name: Fixar um parâmetro
+    description: Enumerar um valor da resposta (o máximo, o mdc, o tamanho) e resolver o resto com ele fixo.
+  - id: idea-prefix-difference
+    name: Diferença de prefixos
+    description: Ver uma propriedade de intervalo como relação entre dois prefixos.
+  - id: idea-small-cases
+    name: Testar casos pequenos
+    description: Resolver n pequenos à mão ou por força bruta para achar o padrão.
+  - id: idea-parity
+    name: Paridade
+    description: O par ou ímpar de algo decide a resposta ou corta casos.
+  - id: idea-pigeonhole
+    name: Casa dos pombos
+    description: Mais objetos que caixas forçam uma repetição; limita a resposta ou a busca.
+  - id: idea-bounded-answer
+    name: Resposta pequena
+    description: Provar que a resposta é limitada (≤ 2, ≤ log n) e testar cada valor possível.
+  - id: idea-constraints-hint
+    name: Restrições como dica
+    description: Ler o tamanho de n para adivinhar a complexidade esperada (n ≤ 20 sugere 2^n).
+  - id: idea-model-as-graph
+    name: Modelar como grafo
+    description: Transformar estados e transições em vértices e arestas.
+  - id: idea-state-reduction
+    name: Reduzir o estado
+    description: Descobrir o que realmente importa do passado para encolher o estado da DP.
+  - id: idea-sort-first
+    name: Ordenar primeiro
+    description: Ordenar a entrada impõe uma estrutura que torna o problema mais simples.
+  - id: idea-reformulate
+    name: Reformular o problema
+    description: Trocar o objeto (prefixos, diferenças, coordenadas, complemento) por um equivalente mais fácil.
+  - id: idea-bit-by-bit
+    name: Decidir bit a bit
+    description: Fixar a resposta do bit mais significativo para o menos, de forma gulosa; bits são independentes.
+  - id: idea-amortized-analysis
+    name: Análise amortizada
+    description: Cada elemento entra e sai uma vez; o total é linear apesar dos laços.
+  - id: idea-extremal-principle
+    name: Princípio extremal
+    description: Olhar o maior, o menor ou o primeiro elemento revela a estrutura.
+  - id: idea-independent-dimensions
+    name: Dimensões independentes
+    description: Separar o problema em partes que não interagem (x e y, componentes, simetrias).
+  - id: idea-cycle-period
+    name: Achar o período
+    description: O processo se repete; simular até o ciclo e pular o resto.
+
+pitfalls:
+  - id: pit-overflow
+    name: Overflow de inteiro
+    description: int estoura acima de ~2·10^9; 1 << 40 sem LL; size() − 1 sem sinal com vetor vazio.
+  - id: pit-modular-arithmetic
+    name: Erros de módulo
+    description: Resto negativo em C++, multiplicar antes de reduzir, esquecer o mod numa subtração.
+  - id: pit-integer-division
+    name: Divisão inteira e arredondamento
+    description: Teto, piso com negativos e divisão truncada para zero.
+  - id: pit-precision
+    name: Precisão de ponto flutuante
+    description: Comparar com epsilon, preferir inteiros e frações, cuidar da impressão.
+  - id: pit-multitest-reset
+    name: Multitest sem limpar
+    description: Estado global sobrando entre casos, ou limpar O(N máximo) por caso e estourar o tempo.
+  - id: pit-fast-io
+    name: Entrada e saída lentas
+    description: Sem sync_with_stdio(false), ou endl que força flush a cada linha.
+  - id: pit-edge-cases
+    name: Casos de borda
+    description: n = 1, entrada vazia, todos iguais, valores no limite.
+  - id: pit-off-by-one
+    name: Off-by-one
+    description: Limites de intervalo, índices 0 ou 1, fechado ou aberto.
+  - id: pit-wrong-complexity
+    name: Complexidade errada
+    description: Estimativa de operações acima do limite de tempo.
+  - id: pit-high-constant
+    name: Constante alta
+    description: Complexidade certa mas lenta (map em vez de vetor, alocações, cache ruim).
+  - id: pit-recursion-depth
+    name: Recursão profunda
+    description: DFS recursiva em caminho de 10^6 vértices estoura a pilha.
+  - id: pit-memory-limit
+    name: Memória demais
+    description: Vetores grandes, vector<vector> aninhado ou tabelas de DP que estouram o limite.
+  - id: pit-undefined-behavior
+    name: Comportamento indefinido
+    description: Variável não inicializada, acesso fora do vetor, retorno faltando, iterador invalidado.
+  - id: pit-comparator
+    name: Comparador inválido
+    description: Comparador que não é ordem fraca estrita (usar <=) quebra o sort.
+  - id: pit-binary-search-bounds
+    name: Limites da busca binária
+    description: Laço infinito, intervalo inicial errado ou predicado não monótono.
+  - id: pit-dp-initialization
+    name: Inicialização e infinito
+    description: Caso base errado, "não calculado" confundido com valor válido, INF pequeno ou INF + INF estourando.
+  - id: pit-hash-hacking
+    name: Hash atacável
+    description: unordered_map com hash padrão é hackeado no Codeforces; usar hash com semente aleatória.
+  - id: pit-graph-shape
+    name: Grafo fora do esperado
+    description: Grafo desconexo, arestas múltiplas ou laços que o código não trata.
+  - id: pit-statement-format
+    name: Enunciado e formato
+    description: Indexação ou limites mal lidos; formato de saída (YES/Yes, separadores, casas decimais).
+  - id: pit-interactive-flush
+    name: Flush em interativos
+    description: Esquecer o flush depois de cada pergunta.
+
+mappings:
+  # As 37 tags do Codeforces. Lista vazia: tag conhecida, sem assunto.
+  codeforces:
+    "*special": []
+    2-sat: [two-sat]
+    binary search: [binary-search]
+    bitmasks: [bit-manipulation]
+    brute force: [brute-force]
+    chinese remainder theorem: [chinese-remainder]
+    combinatorics: [combinatorics]
+    constructive algorithms: [constructive]
+    data structures: [data-structures]
+    dfs and similar: [graph-traversal]
+    divide and conquer: [divide-conquer]
+    dp: [dp]
+    dsu: [dsu]
+    expression parsing: [expression-parsing]
+    fft: [fft]
+    flows: [flows]
+    games: [game-theory]
+    geometry: [geometry]
+    graph matchings: [bipartite-matching]
+    graphs: [graphs]
+    greedy: [greedy]
+    hashing: [string-hashing, random-hashing]
+    implementation: [implementation]
+    interactive: [interactive]
+    math: [math]
+    matrices: [linear-algebra]
+    meet-in-the-middle: [meet-in-the-middle]
+    number theory: [number-theory]
+    probabilities: [probability]
+    schedules: [interval-scheduling, deadline-scheduling]
+    shortest paths: [shortest-paths]
+    sortings: [sorting]
+    string suffix structures: [suffix-structures]
+    strings: [strings]
+    ternary search: [ternary-search]
+    trees: [trees]
+    two pointers: [two-pointers]
+
+  # As 18 categorias do problem set do CSES.
+  cses:
+    Introductory Problems: [basics]
+    Sorting and Searching: [sorting-searching]
+    Sliding Window Problems: [sliding-window]
+    Dynamic Programming: [dp]
+    Graph Algorithms: [graphs]
+    Range Queries: [range-queries]
+    Tree Algorithms: [trees]
+    Mathematics: [math]
+    String Algorithms: [strings]
+    Geometry: [geometry]
+    Advanced Techniques: [general-techniques]
+    Interactive Problems: [interactive]
+    Bitwise Operations: [bit-manipulation]
+    Construction Problems: [constructive]
+    Advanced Graph Problems: [graphs]
+    Counting Problems: [combinatorics]
+    Additional Problems I: []
+    Additional Problems II: []
+
+  # O AtCoder Problems não expõe tags de tópico (ADR-T03-1); a T04 avalia
+  # fontes comunitárias. Até lá, os problemas do AtCoder vão para o
+  # classificador.
+  atcoder: {}
