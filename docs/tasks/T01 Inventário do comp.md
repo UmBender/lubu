@@ -1,7 +1,7 @@
 ---
 id: T01
 title: Inventário do comp
-status: review
+status: done
 wave: 0
 branch: task/T01-comp-inventory
 depends_on: []
