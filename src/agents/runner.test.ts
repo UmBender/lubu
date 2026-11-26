@@ -18,7 +18,7 @@ function runner(env: Record<string, string>) {
 }
 
 const CALL: AgentCall<z.infer<typeof Answer>> = {
-  model: "fake-model-low",
+  model: "fake-model",
   effort: "low",
   prompt: "What is 2+3?",
   schema: Answer,
@@ -47,7 +47,7 @@ describe("agy runner", () => {
     expect(seen.args).toEqual(
       expect.arrayContaining([
         "--model",
-        "fake-model-low",
+        "fake-model",
         "--effort",
         "low",
         "--output-format",
