@@ -1,7 +1,7 @@
 ---
 id: T08
 title: Classificador por agente
-status: todo
+status: in-progress
 wave: 0
 branch: task/T08-agent-classifier
 depends_on: [T03, T04, T05]
@@ -86,6 +86,23 @@ inválida, nunca consertada):
 - nenhum nó repetido; nenhuma primária ancestral de outra primária;
 - confiança em (0, 1].
 
+### Lotes
+
+Medido em 2026-11-26: uma chamada mínima ao `agy -p` gasta cerca de
+10 700 tokens de entrada só com o prompt de sistema do agente (igual com
+`--disable-slash-commands` e `--mode plan`), e a lista dos nós de assunto
+e ideia soma uns 4 000. Para pagar esse custo fixo uma vez por lote, e não
+por problema:
+
+- uma chamada classifica até 10 problemas no modelo simples e até 4 no
+  forte (configurável);
+- a resposta traz um resultado por problema, e cada um é validado,
+  gravado, guardado em cache e escalado **sozinho**: um item inválido não
+  derruba os outros do lote;
+- `agent_run` registra a chamada (o hash da entrada do lote), e a tabela
+  nova `agent_run_item` (migração `0003`) liga cada problema à chamada,
+  com o hash da entrada do problema e o resultado do item.
+
 ### Escalada para o modelo forte
 
 1. Problema com AC e código → modelo simples.
@@ -138,12 +155,17 @@ As duas execuções ficam em `agent_run`; os rótulos gravados são os da
   não fica em disco depois da execução.
   *Test:* `src/judges/statements.test.ts`; `src/agents/classify/classify.test.ts`
   › "classify never writes a statement to disk or database".
-- **AC-5** — A classificação grava `agent_run` (agente, modelo, prompt e
-  versão, hash, status, saída, datas) e os rótulos (`source = 'agent'`,
-  `agent_run_id`, papel, confiança, versão da taxonomia). Rodar de novo
-  não chama o agente (cache); `--force` ou uma versão nova do prompt
+- **AC-5** — A classificação manda os problemas em lotes (10 no simples,
+  4 no forte) e grava `agent_run` por chamada (agente, modelo, prompt e
+  versão, hash do lote, status, saída, datas), `agent_run_item` por
+  problema (hash da entrada, status do item) e os rótulos
+  (`source = 'agent'`, `agent_run_id`, papel, confiança, versão da
+  taxonomia), substituindo os rótulos de agente anteriores do mesmo
+  prompt. Um item inválido não afeta os outros do lote. Rodar de novo não
+  chama o agente (cache por item); `--force` ou uma versão nova do prompt
   chamam.
-  *Test:* `src/agents/classify/classify.test.ts`.
+  *Test:* `src/agents/classify/classify.test.ts`;
+  `src/store/migrations.test.ts` (a migração `0003`).
 - **AC-6** — Confiança baixa ou duas saídas inválidas no modelo simples
   escalam para o forte; as duas execuções ficam registradas e valem os
   rótulos da última `ok`.
@@ -190,6 +212,9 @@ As duas execuções ficam em `agent_run`; os rótulos gravados são os da
 - `src/judges/statements.ts` e teste; `tests/fixtures/judges/statements/**`
 - `tests/fixtures/fake-agy.mjs`
 - `src/store/config.ts` e teste
+- `src/store/migrations/0003-agent-run-item.ts`, `src/store/migrations/index.ts`,
+  `src/store/schema.ts`, `src/store/migrations.test.ts`, `src/store/db.test.ts`
+- `docs/architecture/Modelo de dados.md` (a tabela `agent_run_item`)
 - `src/cli/program.ts`, `src/cli/main.ts`, `src/cli/program.test.ts`
 - `vitest.config.ts` (limiar de `src/agents/**`)
 - `AGENTS.md` (o comando `lubu classify`)
@@ -218,3 +243,10 @@ As duas execuções ficam em `agent_run`; os rótulos gravados são os da
 
 - 2026-11-26 — Nota escrita com as decisões do dono, antes da integração
   da T05. A branch nasce da `main` depois que a T05 estiver `done`.
+- 2026-11-26 — Spec ajustada antes dos testes: o formato do
+  `agy -p --output-format json` foi visto numa chamada mínima
+  (`status`, `structured_output`, `usage`); o custo fixo de cerca de
+  10 700 tokens de entrada por chamada levou aos lotes (o dono pediu o
+  desenho que gasta menos tokens) e à tabela `agent_run_item`. As
+  fixtures de enunciado guardam a estrutura das páginas com o texto
+  trocado por um texto inventado (ADR-0003).
