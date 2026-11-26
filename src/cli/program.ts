@@ -1,8 +1,18 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { Command, Option } from "commander";
 import { z } from "zod";
 import type { Clock } from "../core/clock.ts";
-import type { Env } from "../store/data-dir.ts";
+import { importComp } from "../ingest/comp-import.ts";
+import {
+  IMPORT_RULES_PATH,
+  loadImportRules,
+  loadOverrides,
+  OVERRIDES_PATH,
+} from "../ingest/config.ts";
+import { renderReport, renderSummary } from "../ingest/report.ts";
+import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
+import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import { DIMENSIONS, renderTree, type Dimension } from "../taxonomy/taxonomy.ts";
 
@@ -38,15 +48,44 @@ export interface ImportCompOptions {
 }
 
 /** `lubu import comp`: imports ~/comp into the data folder and prints the report. */
-export function importCompCommand(
+export async function importCompCommand(
   io: Output,
   deps: ProgramDeps,
   options: ImportCompOptions,
 ): Promise<void> {
-  void io;
-  void deps;
-  void options;
-  return Promise.reject(new Error("todo"));
+  const { env, cwd, clock } = deps;
+  // The rules first, so a bad file fails before git runs.
+  const rules = loadImportRules(
+    options.rules === undefined ? IMPORT_RULES_PATH : resolve(cwd, options.rules),
+  );
+  const overrides = loadOverrides(
+    options.overrides === undefined ? OVERRIDES_PATH : resolve(cwd, options.overrides),
+  );
+  const home = env["HOME"] ?? "";
+  let repo: string;
+  if (options.path === undefined) repo = join(home, "comp");
+  else if (options.path.startsWith("~/")) repo = join(home, options.path.slice(2));
+  else repo = resolve(cwd, options.path);
+
+  const dataDir = resolveDataDir(env, cwd);
+  mkdirSync(dataDir, { recursive: true });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    const report = await importComp({
+      repo,
+      ref: options.ref,
+      env,
+      rules,
+      overrides,
+      db,
+      dataDir,
+      clock,
+    });
+    io.out(`${options.report === true ? renderReport(report) : renderSummary(report)}\n`);
+  } finally {
+    await db.destroy();
+  }
 }
 
 /** The `lubu` command tree. Commands are added here as tasks land. */

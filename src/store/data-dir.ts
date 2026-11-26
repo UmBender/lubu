@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 
 /** Environment variables, as `process.env` gives them. */
 export type Env = Readonly<Record<string, string | undefined>>;
@@ -8,9 +8,13 @@ export type Env = Readonly<Record<string, string | undefined>>;
  * else `$XDG_DATA_HOME/lubu` when absolute, else `$HOME/.local/share/lubu`.
  */
 export function resolveDataDir(env: Env, cwd: string): string {
-  void env;
-  void cwd;
-  throw new Error("todo");
+  const lubuHome = env["LUBU_HOME"];
+  if (lubuHome) return resolve(cwd, lubuHome);
+  const xdg = env["XDG_DATA_HOME"];
+  if (xdg && isAbsolute(xdg)) return join(xdg, "lubu");
+  const home = env["HOME"];
+  if (home) return join(home, ".local", "share", "lubu");
+  throw new Error("cannot find the data folder: set LUBU_HOME, XDG_DATA_HOME or HOME");
 }
 
 export interface DataPaths {
