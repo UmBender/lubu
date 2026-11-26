@@ -1,7 +1,7 @@
 ---
 id: ADR-T02-1
 title: Comp import pipeline
-status: proposed
+status: accepted
 kind: decision
 date: 2026-11-26
 task: T02

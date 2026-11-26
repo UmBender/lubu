@@ -307,3 +307,22 @@ para D.
   `LUBU_HOME=.lubu node bin/lubu.js import comp --path ~/comp --report`,
   colar o resumo aqui e comparar com o inventário (cerca de 1 120
   importadas). ADR-T02-1 continua `proposed`.
+- 2026-11-26 — AC-14, execução real feita na sessão interativa:
+  `LUBU_HOME=.lubu node bin/lubu.js import comp --path ~/comp --report`
+  no `685b0e0` (HEAD). **1 100 soluções importadas** (A 335, B 455, C 296,
+  D 14; exact 335, heuristic 751, unknown 14). Por site: cf 451, atcoder
+  314, cses 192, gempro 66, usaco 21, codechef 13, kattis 10, dmoj 7,
+  spoj 7, qoj 2, teamscode 2, uva 1, desconhecido 14. **368 excluídos**:
+  commits em massa 131 (`a7b51390` 67, `0d3ced03` 49, `a909100f` 9,
+  `991c2b2e` 6), raízes 128 (`refs/` 42, `algols/` 41, `icpc_prep/` 23,
+  `gempro/seletiva/` 10, `kotlin/` 10, `advent_of_code/` 2), arquivos 58
+  (`combined.cpp` 38, `expander.py` 15, `base.cpp` 3, `template.cpp` 2),
+  sem saída 30, auxiliares 19, override 2. 5 318 arquivos não são código.
+  Ambíguos: 310 soluções em 208 pastas (C e D). Os 14 D são
+  `contest/virtual/5` (5, tipo do commit não bate com a pasta),
+  `dp_study/frog1` e `frog1push`, e 7 `questions/` sem site reconhecido.
+  O inventário previa cerca de 1 120; a diferença vem dos 30 sem saída
+  (ADR-T02-3, decidido depois do inventário). Nenhuma categoria nova sem
+  regra, então a condição de bloqueio não se aplica. Segunda execução: 0
+  novas, 1 100 inalteradas. O `~/comp` ficou igual (mesmo `git status`
+  antes e depois). ADR-T02-1 vai para `accepted`.
