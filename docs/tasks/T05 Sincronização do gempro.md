@@ -1,7 +1,7 @@
 ---
 id: T05
 title: Sincronização do gempro
-status: in-progress
+status: review
 wave: 0
 branch: task/T05-gempro-sync
 depends_on: [T02, T04]
@@ -165,12 +165,12 @@ então não há scraping de HTML ([[ADR-T05-1 Gempro through its JSON API]]).
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T05): specify gempro sync acceptance criteria`
-- [ ] tests — `test(T05): add failing tests for gempro sync`
-- [ ] models — `feat(T05): add gempro client, schemas and request options`
-- [ ] behaviour — `feat(T05): implement the gempro source of sync judges`
-- [ ] quality — `chore(T05): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T05): record gempro sync log`
+- [x] spec — `docs(T05): specify gempro sync acceptance criteria`
+- [x] tests — `test(T05): add failing tests for gempro sync`
+- [x] models — `feat(T05): add gempro client, schemas and request options`
+- [x] behaviour — `feat(T05): implement the gempro source of sync judges`
+- [x] quality — `chore(T05): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T05): record gempro sync log`
 
 ## Notas para o batch
 
@@ -187,3 +187,44 @@ então não há scraping de HTML ([[ADR-T05-1 Gempro through its JSON API]]).
   sessão, fora do repositório). Dos 66 provisórios `gempro`, 55 têm
   contest, lista ou título no site; 11 são de contests de 2024 que não
   existem mais.
+- 2026-11-26 — Testes: os testes da T04 que listam todas as fontes
+  padrão (`sync fills name, url and difficulty of known problems`, `sync
+  given a failing source records the failure and runs the others`, `sync
+  run twice adds nothing the second time` e o do CLI que conta as
+  requisições e as pastas do cache) passaram a esperar também o `gempro`,
+  porque ele virou uma fonte padrão. Nenhuma asserção foi afrouxada: as
+  listas cresceram, e o "run twice" agora também prova a idempotência
+  das submissões do gempro.
+- 2026-11-26 — Fixtures: recortes das respostas reais (6 contests com o
+  detalhe, a lista `tqs-bfs`, 59 problemas e 10 das minhas submissões,
+  com AC, WA, RE, CE e TLE, dentro e fora de contest). A resposta do
+  login é inventada (a real tem o meu e-mail), com o token
+  `fixture-token`. Nenhum enunciado: o catálogo só tem slug e título.
+- 2026-11-26 — Comportamento: todos os testes passaram com o código do
+  passo 5. Detalhes que os testes não fixam:
+  - os detalhes de todos os contests são buscados (26 requisições na
+    primeira execução, 1 s entre elas, depois do cache de 24 h);
+  - contests e listas só são criados quando um problema do banco aponta
+    para eles;
+  - um problema que está num contest e numa lista fica com o contest.
+- 2026-11-26 — Qualidade: o erro do login não leva `cause` de propósito
+  (o pedido tinha a senha, e um erro de rede pode descrevê-lo); a regra
+  `preserve-caught-error` foi desligada só nessa linha, com o motivo.
+  Testes novos para os ramos que faltavam: resposta que não é JSON,
+  título de contest com dois matches no site e o erro do
+  `lubu sync gempro`. Cobertura de `src/judges/**`: linhas 99,7,
+  statements 98,2, funções 100, branches 84,4 (limiares mantidos).
+- 2026-11-26 — AC-11, execução real (`LUBU_HOME=.lubu`, credenciais de
+  `~/.config/lubu/gempro.env`, `lubu sync gempro --report`):
+  - 56 problemas criados, 69 tentativas (47 AC, 18 WA, 2 RE, 1 CE,
+    1 TLE), 9 participações ao vivo, 43 tentativas ligadas a elas;
+  - 55 dos 66 provisórios `gempro` resolvidos; os 11 pendentes são
+    "gempro contest 5" (6) e "contest6_div-1" (5), contests de 2024 que
+    não existem no site atual;
+  - os 56 problemas do gempro não têm rótulos (o site não tem tags) e
+    vão para o classificador; no total, 642 problemas precisam dele;
+  - segunda execução (do cache): nada novo; `lubu import comp` depois:
+    0 novas, 1 100 inalteradas; o `~/comp` ficou igual;
+  - a senha e o token não aparecem em nenhum arquivo de `.lubu/`.
+- 2026-11-26 — Gates: `pnpm check` verde (45 arquivos, 248 testes, build
+  ok), `pnpm coverage` verde, `pnpm test:fuzz` verde.

@@ -67,7 +67,7 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `$XDG_DATA_HOME/lubu`, senão `~/.local/share/lubu`). Rodar de novo não
   duplica nada; `--report` lista as exclusões e as pastas ambíguas com a
   sugestão de override.
-- `lubu sync judges [--only codeforces,atcoder,cses] [--cf-handle <h>]
+- `lubu sync judges [--only codeforces,atcoder,cses,gempro] [--cf-handle <h>]
   [--atcoder-handle <h>] [--refresh] [--report]` consulta o Codeforces, o
   AtCoder Problems e o CSES (ADR-T04-1): preenche os metadados dos
   problemas, resolve os provisórios `local:` de match único (ADR-T04-2),
@@ -75,6 +75,13 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   como rótulos. Os handles ficam em `<dados>/config.yaml`
   (`handles: {codeforces: …, atcoder: …}`); as respostas, em
   `<dados>/cache/` (24 h para catálogos, 1 h para os meus dados).
+- A fonte `gempro` (ADR-T05-1) lê a API JSON do Gempro Judge: contests,
+  listas e problemas são públicos; as minhas submissões pedem
+  `LUBU_GEMPRO_USER` e `LUBU_GEMPRO_PASSWORD` (ou `LUBU_GEMPRO_TOKEN`) no
+  ambiente, guardados fora do repositório (ex.: `~/.config/lubu/gempro.env`,
+  modo 600, carregado com `set -a; . ~/.config/lubu/gempro.env; set +a`).
+  `lubu sync gempro [--refresh] [--report]` é o atalho para
+  `lubu sync judges --only gempro`.
 
 ## Skills de agente
 
