@@ -28,6 +28,16 @@ Exemplo: "contar subarrays com soma k" seria rotulado assim:
   (secondary);
 - armadilha `pit-overflow` (secondary).
 
+## Vários rótulos por problema
+
+Um problema pode ter vários rótulos em cada dimensão. As regras estão no
+[[ADR-T03-3 Several labels per problem]]:
+
+- rotula-se o nó mais específico, e os ancestrais contam implicitamente;
+- cada fonte grava até 3 primárias por dimensão; as secundárias são livres;
+- tags de judge entram sempre como secundárias;
+- quando as fontes discordam, vale `manual` > `agent` > `judge-tag`.
+
 ## Tamanho (versão 1)
 
 249 nós: 205 assuntos, 24 ideias e 20 armadilhas. Os assuntos se dividem

@@ -5,7 +5,7 @@ status: review
 wave: 0
 branch: task/T03-taxonomy-data-model
 depends_on: []
-adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-T01-1, ADR-T03-1, ADR-T03-2]
+adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-T01-1, ADR-T03-1, ADR-T03-2, ADR-T03-3]
 feature:
 tutorial:
 tags: [task]
@@ -130,7 +130,7 @@ importador.
 - `vitest.config.ts` (limiares das pastas novas), `package.json` e
   `pnpm-lock.yaml` (dependência `yaml`, ADR-T03-1)
 - `docs/architecture/Taxonomia.md`, `docs/architecture/Modelo de dados.md`
-- `docs/decisions/ADR-T03-1 …`, `docs/decisions/ADR-T03-2 …`
+- `docs/decisions/ADR-T03-1 …`, `docs/decisions/ADR-T03-2 …`, `docs/decisions/ADR-T03-3 …`
 - `AGENTS.md` (o mapa de pastas ganhou `data/` e o comando `lubu taxonomy`;
   ver *Log*)
 
@@ -185,4 +185,14 @@ importador.
   de qualidade. Limiares novos: `src/store/**` e `src/taxonomy/**` a 100%.
 - 2026-11-26 — Gates: `pnpm check` verde (15 arquivos, 64 testes),
   `pnpm coverage` 100% em tudo, `pnpm test:fuzz` verde.
+- 2026-11-26 — Na revisão, o dono perguntou como fica um problema com mais
+  de um tópico. As regras de uso dos rótulos viraram o
+  [[ADR-T03-3 Several labels per problem]], aceito pelo dono:
+  - até 3 primárias por dimensão e por fonte;
+  - tags de judge sempre secundárias;
+  - precedência `manual` > `agent` > `judge-tag` no conjunto efetivo;
+  - crédito do modelo de habilidade pesado por papel e confiança.
+
+  Só documentação: o banco não mudou, e as regras são aplicadas por quem
+  grava rótulos (T04, T08, `lubu fix`).
 
