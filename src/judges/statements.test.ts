@@ -27,7 +27,7 @@ describe("judge statements", () => {
     expect(urls.map((u) => (u === null ? null : (fixtureFor(u) ?? new URL(u).pathname)))).toEqual([
       "statements/codeforces-2171A.html",
       "/gym/106796/problem/A",
-      "/problemset/problem/2171/C1",
+      "/contest/2171/problem/C1",
       "/contests/abc363/tasks/abc363_c",
       "statements/cses-1072.html",
       "statements/gempro-gats-10.json",

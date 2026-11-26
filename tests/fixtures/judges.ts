@@ -67,7 +67,7 @@ export function fixtureFor(url: string): string | null {
     case "api.judge.gempro.group/api/v1/auth/login":
       return "gempro/login.json";
     // Statement pages (T08): real structure, made-up text (ADR-0003).
-    case "codeforces.com/problemset/problem/2171/A":
+    case "codeforces.com/contest/2171/problem/A":
       return "statements/codeforces-2171A.html";
     case "atcoder.jp/contests/abc363/tasks/abc363_c":
       return "statements/atcoder-abc363_c.html";
