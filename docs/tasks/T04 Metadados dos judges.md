@@ -1,0 +1,250 @@
+---
+id: T04
+title: Metadados dos judges
+status: in-progress
+wave: 0
+branch: task/T04-judge-metadata
+depends_on: [T02, T03]
+adrs: [ADR-0002, ADR-0003, ADR-T02-2, ADR-T03-2, ADR-T03-3, ADR-T04-1, ADR-T04-2]
+feature:
+tutorial:
+tags: [task]
+---
+
+# T04 Metadados dos judges
+
+## Goal
+
+Existe o comando `lubu sync judges`. Ele consulta o Codeforces, o
+AtCoder Problems (kenkoooo) e o CSES e:
+
+- preenche nome, url, contest e dificuldade dos problemas do banco;
+- resolve os problemas provisórios `local:` da T02 quando há um único
+  problema real que bate ([[ADR-T02-2 Provisional problems for comp solutions]]);
+- importa as minhas submissões antigas como tentativas sem código
+  (origens `cf-api` e `atcoder-api`) e as minhas participações no CF;
+- grava as tags dos judges como rótulos `judge-tag` da taxonomia;
+- mostra quantos problemas ficaram com rótulo, por site, e quantos ainda
+  precisam do classificador (T08).
+
+Toda a rede fica em `src/judges/`, com cache em disco, intervalo mínimo
+entre requisições por host, timeout e repetição com espera. Uma fonte que
+falha não derruba as outras.
+
+## Decisões do dono (2026-11-26)
+
+- **Handles:** Codeforces `bendr`, AtCoder `bender`. Ficam em
+  `<dados>/config.yaml` (fora do git), e as flags `--cf-handle` e
+  `--atcoder-handle` têm precedência.
+- **Provisórios:** só match único. `cf-round` (número do round →
+  `contest.list`, letra → problema), `cses-name` (nome exato na lista do
+  CSES) e `problem-name` no CF e no AtCoder quando o nome normalizado bate
+  com um único problema, dando preferência aos problemas em que eu
+  submeti. `contest-name`, `manual`, `codechef-contest` e `gempro` ficam
+  para o `lubu fix` e para a T05. As tentativas de um `cf-round` resolvido
+  sobem para `exact` (o método é sempre grau B).
+- **Histórico:** toda submissão vira tentativa, criando o problema se ele
+  não estiver no banco. O `user.rating` do CF vira participação ao vivo
+  com colocação e rating antes e depois.
+- **Execução:** tudo nesta sessão interativa, inclusive gravar as
+  fixtures das APIs reais e rodar o `sync` de verdade.
+
+## Spec
+
+### Módulos
+
+- `src/judges/http.ts` — `HttpGet` (a função que faz o GET; a real fica
+  em `src/judges/fetch.ts`), `politeClient` (intervalo mínimo por host
+  medido pelo `Clock`, timeout, até 3 repetições com espera dobrando a
+  partir de 2 s em erro de rede, 429 e 5xx; outro 4xx falha na hora) e
+  `cachedClient` (`<dados>/cache/<host>/<sha256 da url>.json` com url,
+  data e corpo; validade por url; `refresh` ignora o cache).
+- `src/judges/codeforces.ts`, `atcoder.ts`, `cses.ts` — clientes com
+  schemas zod; a lista do CSES é HTML lido com cheerio.
+- `src/judges/verdicts.ts` — veredicto do judge → `AC`…`UNKNOWN` ou
+  `null` (ainda julgando, ignorado).
+- `src/judges/names.ts` — normalização de nome, leitura do nome de um
+  contest do CF, match de `cf-round` e dificuldade do AtCoder.
+- `src/judges/sync.ts` — `syncJudges`, uma transação por fonte.
+- `src/judges/report.ts` — o relatório.
+- `src/store/config.ts` — `<dados>/config.yaml`.
+
+Política de rede e cache e o tratamento dos dados ficam no
+[[ADR-T04-1 Judge sync - network, cache and sources]]; a resolução dos
+provisórios e as tentativas dos judges, no
+[[ADR-T04-2 Resolving provisional problems and judge attempts]].
+
+### Critérios
+
+- **AC-1** — O cliente educado espera o intervalo mínimo do host entre
+  duas requisições, repete erro de rede, 429 e 5xx com espera dobrando,
+  desiste depois de 3 repetições e falha na hora num 404.
+  *Test:* `src/judges/http.test.ts` › "polite client given two calls to
+  the same host waits the minimum interval", "polite client given a 503
+  retries with doubling waits", "polite client given only failures gives
+  up after three retries", "polite client given a 404 fails without
+  retrying", "polite client passes the timeout to the getter".
+- **AC-2** — O cache devolve do disco uma resposta dentro da validade,
+  busca de novo uma vencida, ignora o disco com `refresh` e grava a url e
+  a data junto do corpo.
+  *Test:* `src/judges/http.test.ts` › "cached client within max age
+  reads the disk", "cached client past max age fetches again", "cached
+  client with refresh ignores the disk", "cached client stores url and
+  fetch date".
+- **AC-3** — O cliente do Codeforces lê as respostas gravadas de
+  `problemset.problems`, `contest.list`, `user.status`, `user.rating` e
+  `contest.standings`, e um `status: FAILED` vira erro com o comentário.
+  *Test:* `src/judges/codeforces.test.ts` › "codeforces client parses
+  the recorded problemset", "… contest list", "… user status", "… user
+  rating", "… gym contest from standings", "codeforces client given a
+  FAILED status throws its comment".
+- **AC-4** — O cliente do AtCoder Problems lê problemas, modelos de
+  dificuldade, contests e submissões, e pagina as submissões enquanto a
+  página vier cheia (500).
+  *Test:* `src/judges/atcoder.test.ts` › "atcoder client parses the
+  recorded problems, models and contests", "atcoder client pages
+  submissions until a short page".
+- **AC-5** — O parser da lista do CSES devolve código, nome e categoria
+  de cada tarefa, ignorando a seção de navegação.
+  *Test:* `src/judges/cses.test.ts` › "cses parser given the recorded
+  list returns code, name and category", "cses parser ignores the general
+  section".
+- **AC-6** — Os veredictos do CF e do AtCoder viram o enum do banco;
+  `TESTING`/`WJ` viram `null`; os sem equivalente viram `UNKNOWN` com a
+  mensagem original. Todo veredicto mapeado é do enum.
+  *Test:* `src/judges/verdicts.test.ts` › "cf verdict maps the known
+  verdicts", "atcoder verdict maps the known results", "verdicts still
+  judging map to null"; `src/judges/verdicts.prop.test.ts` › "any verdict
+  string maps to null or a database verdict".
+- **AC-7** — O match de `cf-round` acha o contest pelo número e pela
+  série (Codeforces, Educational, Global, outras séries com nome, e
+  nomes sem número como "good bye 2025"), tolera erros de digitação de
+  "educational", usa a divisão para separar Div. 1 e Div. 2 do mesmo
+  round, e devolve `null` com o motivo quando não há um único contest.
+  *Test:* `src/judges/names.test.ts` › "cf round match given …" (um caso
+  por forma vista no comp); `src/judges/names.prop.test.ts` › "cf contest
+  name parse reads back the generated series, number and division",
+  "normalize name is idempotent", "atcoder difficulty is positive and
+  monotonic".
+- **AC-8** — Os problemas do banco com site `cf`, `atcoder` e `cses`
+  ganham nome, url, contest, letra, dificuldade e `metadata_source`; os
+  contests são criados com nome, início e duração.
+  *Test:* `src/judges/sync.test.ts` › "sync fills name, url and
+  difficulty of known problems", "sync creates the contests of known
+  problems".
+- **AC-9** — Provisórios: um `cf-round`, `cses-name` ou `problem-name`
+  com um único match vira o problema real (criado se preciso), as
+  tentativas mudam de problema (uma duplicada por código é apagada), as
+  de `cf-round` sobem para `exact`, o alias é gravado e a pendência e o
+  problema `local:` somem. Sem match ou com mais de um, fica como está,
+  com o motivo no relatório. Os outros métodos não são tocados.
+  Reimportar o comp depois não recria o provisório.
+  *Test:* `src/judges/sync.test.ts` › "sync resolves a cf round
+  provisional and raises its attempts to exact", "sync resolves a cses
+  name provisional", "sync resolves a problem name provisional preferring
+  my submissions", "sync leaves an ambiguous problem name unresolved",
+  "sync merges an attempt whose code is already on the real problem",
+  "sync leaves contest-name and manual lookups untouched", "comp import
+  after a sync does not recreate a resolved provisional".
+- **AC-10** — Submissões viram tentativas (`cf-api`/`atcoder-api`) com
+  veredicto, mensagem, data exata, linguagem, tempo, memória, teste que
+  falhou e id externo; rodar de novo não duplica; um problema que não
+  está no banco é criado; os handles de colegas de time nunca são
+  gravados. Participações do CF: `user.rating` → `live` com colocação e
+  rating; submissões `VIRTUAL` → `virtual`; as tentativas apontam para a
+  participação.
+  *Test:* `src/judges/sync.test.ts` › "sync imports my cf submissions as
+  attempts", "sync imports my atcoder submissions as attempts", "sync run
+  twice adds nothing the second time", "sync creates the problem of a
+  submission outside the database", "sync never stores a teammate
+  handle", "sync records rated contests as live participations", "sync
+  links virtual submissions to a virtual participation".
+- **AC-11** — Tags do CF e categorias do CSES viram rótulos `judge-tag`,
+  `secondary`, confiança 1, com a versão da taxonomia e a tag em
+  `source_detail`; rodar de novo substitui sem duplicar; rótulos de outras
+  fontes ficam; tags fora do mapa aparecem no relatório.
+  *Test:* `src/judges/sync.test.ts` › "sync labels problems from judge
+  tags", "sync replaces its own labels on a second run", "sync keeps
+  labels of other sources", "sync reports unmapped tags".
+- **AC-12** — Uma fonte que falha aparece como falha no relatório e não
+  grava nada; as outras seguem. Sem handle, a parte do usuário é pulada
+  com aviso. Um contest de gym inacessível vira aviso, não falha.
+  *Test:* `src/judges/sync.test.ts` › "sync given a failing source
+  records the failure and runs the others", "sync without a handle skips
+  my submissions with a warning", "sync given an inaccessible gym contest
+  warns and names it by id".
+- **AC-13** — O relatório mostra, por site, problemas com e sem rótulo;
+  provisórios resolvidos e pendentes por método (com os motivos no modo
+  detalhado); tentativas e participações novas; fontes que falharam e
+  tags não mapeadas.
+  *Test:* `src/judges/report.test.ts` › "sync summary lists labels per
+  site and what needs the classifier", "sync report lists unresolved
+  provisionals with reasons", "sync summary lists failed sources".
+- **AC-14** — `<dados>/config.yaml` dá os handles; as flags têm
+  precedência; arquivo ausente é configuração vazia; arquivo inválido é
+  erro com o caminho.
+  *Test:* `src/store/config.test.ts` › "user config given no file is
+  empty", "user config reads the handles", "user config given an invalid
+  file throws with its path".
+- **AC-15** — `lubu sync judges [--only <fontes>] [--cf-handle h]
+  [--atcoder-handle h] [--refresh] [--report]` liga tudo, com o GET
+  injetado pelos testes e o `fetch` real só no `main.ts`.
+  *Test:* `src/cli/program.test.ts` › "sync judges command syncs into the
+  data dir and prints the summary", "sync judges with only cses skips the
+  other sources", "sync judges flags override the config handles".
+- **AC-16** — Execução real (`LUBU_HOME=.lubu`, depois do `import comp`)
+  com o resumo no *Log*. *Prova:* o *Log*.
+
+## Out of scope
+
+- CodeChef: não há API pública estável (a oficial foi descontinuada);
+  os 13 provisórios `codechef-contest` ficam pendentes.
+- Participações no AtCoder (o kenkoooo não dá o histórico de contests;
+  o `atcoder.jp` daria, numa task futura).
+- Juntar a tentativa `comp` (AC presumido) com o AC do judge do mesmo
+  código: as duas ficam, com origens diferentes; a T09 decide como
+  contar.
+- Match aproximado de nome, `contest-name` ("first contest") e os sites
+  sem API (USACO, Kattis, SPOJ…): `lubu fix`.
+- O scraper do gempro (T05) e o classificador (T08).
+- Mudar a taxonomia: tags não mapeadas (ex.: `communication`) só
+  aparecem no relatório.
+
+## Files owned
+
+- `src/judges/*.ts` e testes (o `src/judges/index.ts` vazio da fundação
+  sai)
+- `src/store/config.ts` e teste
+- `src/cli/program.ts`, `src/cli/main.ts`, `src/cli/program.test.ts`
+- `tests/fixtures/judges/**` (respostas gravadas, recortadas e sem dados
+  de terceiros) e `tests/fixtures/judges.ts` (o GET falso)
+- `vitest.config.ts` (limiar de `src/judges/**`; `src/judges/fetch.ts`
+  fora da cobertura, como o `main.ts`)
+- `AGENTS.md` (o comando `lubu sync judges`)
+- `docs/architecture/Modelo de dados.md` (o `config.yaml` e o cache)
+- `docs/decisions/ADR-T04-1 …`, `ADR-T04-2 …`
+
+## Subtasks (one commit each)
+
+- [ ] spec — `docs(T04): specify judge metadata acceptance criteria`
+- [ ] tests — `test(T04): add failing tests for judge sync`
+- [ ] models — `feat(T04): add judge clients, schemas and sync types`
+- [ ] behaviour — `feat(T04): implement lubu sync judges`
+- [ ] quality — `chore(T04): pass lint, format and coverage ratchet`
+- [ ] docs — `docs(T04): record judge metadata log`
+
+## Notas para o batch
+
+- **Tamanho:** L. O grosso é a resolução dos provisórios e as
+  submissões.
+- **Bloquear se:** uma API mudar de formato a ponto de os schemas
+  rejeitarem a resposta real.
+- **Fatia menor aceitável:** AC-1 a AC-8 e AC-11 sem as submissões.
+
+## Log
+
+- 2026-11-26 — Decisões do dono antes do código, registradas acima.
+  Respostas reais consultadas uma vez para o formato: `problemset` com
+  11 541 problemas (11 194 com rating), 930 submissões no CF (380 ao
+  vivo, 120 virtuais, 430 de prática; 76 em gym, 34 de time), 75
+  contests com rating, 494 submissões no AtCoder.
