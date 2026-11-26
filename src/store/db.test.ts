@@ -38,7 +38,7 @@ describe("database", () => {
     await db.destroy();
 
     // Assert
-    expect(first).toEqual(["0001-initial"]);
+    expect(first).toEqual(["0001-initial", "0002-problem-lookup"]);
     expect(second).toEqual([]);
   });
 

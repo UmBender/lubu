@@ -1,13 +1,46 @@
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { CommanderError } from "commander";
-import { describe, expect, it } from "vitest";
-import { buildProgram, packageVersion } from "./program.ts";
+import { afterEach, describe, expect, it } from "vitest";
+import { buildProgram, packageVersion, type ProgramDeps } from "./program.ts";
+import { createCompFixture, hermeticGitEnv } from "../../tests/fixtures/comp-repo.ts";
 import { read } from "../../tests/source-files.ts";
+import { fixedClock } from "../core/clock.ts";
+
+const DEPS: ProgramDeps = { clock: fixedClock(Date.UTC(2026, 10, 26)), env: {}, cwd: "/" };
+const dirs: string[] = [];
+
+function tempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), "lubu-cli-"));
+  dirs.push(dir);
+  return dir;
+}
+
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
 
 function run(args: string[]): { out: string; err: string; code: number } {
   const io = { out: "", err: "" };
-  const program = buildProgram({ out: (t) => (io.out += t), err: (t) => (io.err += t) });
+  const program = buildProgram({ out: (t) => (io.out += t), err: (t) => (io.err += t) }, DEPS);
   try {
     program.parse(args, { from: "user" });
+    return { ...io, code: 0 };
+  } catch (error) {
+    if (!(error instanceof CommanderError)) throw error;
+    return { ...io, code: error.exitCode };
+  }
+}
+
+async function runAsync(
+  args: string[],
+  deps: ProgramDeps,
+): Promise<{ out: string; err: string; code: number }> {
+  const io = { out: "", err: "" };
+  const program = buildProgram({ out: (t) => (io.out += t), err: (t) => (io.err += t) }, deps);
+  try {
+    await program.parseAsync(args, { from: "user" });
     return { ...io, code: 0 };
   } catch (error) {
     if (!(error instanceof CommanderError)) throw error;
@@ -70,5 +103,72 @@ describe("lubu program", () => {
     expect(nonEmpty(ideas.out).length).toBeGreaterThan(0);
     expect(bad.code).not.toBe(0);
     expect(bad.err).toContain("subject, idea, pitfall");
+  });
+
+  it("import comp command imports into the data dir and prints the summary", async () => {
+    // Arrange: default rules, so the fixture's mass commit is imported as unknown
+    const home = tempDir();
+    const repo = tempDir();
+    createCompFixture(repo);
+    const deps = { ...DEPS, env: { ...hermeticGitEnv(), LUBU_HOME: home } };
+
+    // Act
+    const first = await runAsync(["import", "comp", "--path", repo], deps);
+    const second = await runAsync(["import", "comp", "--path", repo, "--report"], deps);
+
+    // Assert
+    expect(first.err).toBe("");
+    expect(first.code).toBe(0);
+    expect(first.out).toContain(
+      "solutions: 29 imported (29 new, 0 unchanged, 0 moved, 0 already present)",
+    );
+    expect(existsSync(join(home, "lubu.db"))).toBe(true);
+    expect(readdirSync(join(home, "code")).length).toBeGreaterThan(0);
+    expect(second.code).toBe(0);
+    expect(second.out).toContain("(0 new, 29 unchanged, 0 moved, 0 already present)");
+    expect(second.out).toContain("ambiguous folders");
+  });
+
+  it("import comp given an overrides file resolves it against the working folder", async () => {
+    // Arrange
+    const home = tempDir();
+    const deps = { ...DEPS, cwd: home, env: { ...hermeticGitEnv(), LUBU_HOME: home } };
+
+    // Act
+    const result = await runAsync(
+      ["import", "comp", "--path", home, "--overrides", "o.yaml"],
+      deps,
+    );
+
+    // Assert
+    expect(result.code).not.toBe(0);
+    expect(result.err).toContain(join(home, "o.yaml"));
+  });
+
+  it("import comp given a folder that is not a git repository exits non-zero", async () => {
+    // Arrange
+    const home = tempDir();
+    const empty = tempDir();
+    const deps = {
+      ...DEPS,
+      env: { ...hermeticGitEnv(), HOME: home, LUBU_HOME: join(home, "data") },
+    };
+
+    // Act
+    const explicit = await runAsync(["import", "comp", "--path", empty], deps);
+    const tilde = await runAsync(["import", "comp", "--path", "~/nope"], deps);
+    const byDefault = await runAsync(["import", "comp"], deps);
+    const badRules = await runAsync(
+      ["import", "comp", "--path", empty, "--rules", join(empty, "x.yaml")],
+      deps,
+    );
+
+    // Assert
+    expect(explicit.code).not.toBe(0);
+    expect(explicit.err).toContain(`not a git repository: ${empty}`);
+    expect(tilde.err).toContain(`not a git repository: ${join(home, "nope")}`);
+    expect(byDefault.err).toContain(`not a git repository: ${join(home, "comp")}`);
+    expect(badRules.code).not.toBe(0);
+    expect(badRules.err).toContain("x.yaml");
   });
 });

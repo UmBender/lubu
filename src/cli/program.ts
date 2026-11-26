@@ -1,6 +1,18 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { Command, Option } from "commander";
 import { z } from "zod";
+import type { Clock } from "../core/clock.ts";
+import { importComp } from "../ingest/comp-import.ts";
+import {
+  IMPORT_RULES_PATH,
+  loadImportRules,
+  loadOverrides,
+  OVERRIDES_PATH,
+} from "../ingest/config.ts";
+import { renderReport, renderSummary } from "../ingest/report.ts";
+import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
+import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import { DIMENSIONS, renderTree, type Dimension } from "../taxonomy/taxonomy.ts";
 
@@ -20,8 +32,64 @@ export interface Output {
   err(text: string): void;
 }
 
+/** Time, environment and working folder, wired by main.ts and pinned by tests. */
+export interface ProgramDeps {
+  clock: Clock;
+  env: Env;
+  cwd: string;
+}
+
+export interface ImportCompOptions {
+  path?: string;
+  ref: string;
+  report?: boolean;
+  rules?: string;
+  overrides?: string;
+}
+
+/** `lubu import comp`: imports ~/comp into the data folder and prints the report. */
+export async function importCompCommand(
+  io: Output,
+  deps: ProgramDeps,
+  options: ImportCompOptions,
+): Promise<void> {
+  const { env, cwd, clock } = deps;
+  // The rules first, so a bad file fails before git runs.
+  const rules = loadImportRules(
+    options.rules === undefined ? IMPORT_RULES_PATH : resolve(cwd, options.rules),
+  );
+  const overrides = loadOverrides(
+    options.overrides === undefined ? OVERRIDES_PATH : resolve(cwd, options.overrides),
+  );
+  const home = env["HOME"] ?? "";
+  let repo: string;
+  if (options.path === undefined) repo = join(home, "comp");
+  else if (options.path.startsWith("~/")) repo = join(home, options.path.slice(2));
+  else repo = resolve(cwd, options.path);
+
+  const dataDir = resolveDataDir(env, cwd);
+  mkdirSync(dataDir, { recursive: true });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    const report = await importComp({
+      repo,
+      ref: options.ref,
+      env,
+      rules,
+      overrides,
+      db,
+      dataDir,
+      clock,
+    });
+    io.out(`${options.report === true ? renderReport(report) : renderSummary(report)}\n`);
+  } finally {
+    await db.destroy();
+  }
+}
+
 /** The `lubu` command tree. Commands are added here as tasks land. */
-export function buildProgram(io: Output): Command {
+export function buildProgram(io: Output, deps: ProgramDeps): Command {
   const program = new Command("lubu")
     .description("Local competitive programming tutor")
     .version(packageVersion(), "-v, --version", "print the lubu version")
@@ -39,6 +107,24 @@ export function buildProgram(io: Output): Command {
     // Output and exitOverride are inherited from the parent command.
     .action((options: { dimension: Dimension }) => {
       io.out(renderTree(loadTaxonomy(), options.dimension));
+    });
+
+  const importCmd = program.command("import").description("import past solutions and attempts");
+  importCmd
+    .command("comp")
+    .description("import the solutions of the ~/comp git repository (reads only the git history)")
+    .option("-p, --path <dir>", "the comp repository (default: ~/comp)")
+    .option("--ref <ref>", "the git ref to read", "HEAD")
+    .option("-r, --report", "list excluded files and ambiguous folders")
+    .option("--rules <file>", "import rules (default: data/comp-import.yaml)")
+    .option("--overrides <file>", "overrides (default: data/comp-overrides.yaml)")
+    .action(async (options: ImportCompOptions, command: Command) => {
+      try {
+        await importCompCommand(io, deps, options);
+      } catch (error) {
+        // Everything the import throws is an Error (ours, node's, git's).
+        command.error((error as Error).message);
+      }
     });
 
   return program;

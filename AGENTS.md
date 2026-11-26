@@ -36,7 +36,11 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `main.ts` só liga `process.argv`, o relógio e o RNG reais).
 - `data/`: dados versionados que o código lê. Por enquanto:
   - `taxonomy.yaml`, a taxonomia (ADR-T03-1, `docs/architecture/Taxonomia.md`);
-  - `taxonomy-ids.txt`, a lista append-only dos ids publicados.
+  - `taxonomy-ids.txt`, a lista append-only dos ids publicados;
+  - `comp-import.yaml`, as linguagens e as regras de exclusão do
+    `lubu import comp` (ADR-T02-1);
+  - `comp-overrides.yaml`, a identidade manual de soluções do comp (a base
+    do futuro `lubu fix`).
 - `bin/lubu.js`: o executável; roda `src/cli/main.ts` pelo tsx.
 - `tests/`: testes globais (pureza, `.only`/`.skip`, rede, CLI) e
   `tests/fixtures/` (respostas de API e HTML gravados).
@@ -57,6 +61,12 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
 - `lubu --version` (ou `-v`) imprime a versão do `package.json`.
 - `lubu taxonomy [--dimension subject|idea|pitfall]` imprime a taxonomia
   como árvore.
+- `lubu import comp [--path <dir>] [--ref <ref>] [--report] [--rules <file>]
+  [--overrides <file>]` importa as soluções do `~/comp` (só lê o git do
+  ref, `HEAD` por padrão) para o diretório de dados (`LUBU_HOME`, senão
+  `$XDG_DATA_HOME/lubu`, senão `~/.local/share/lubu`). Rodar de novo não
+  duplica nada; `--report` lista as exclusões e as pastas ambíguas com a
+  sugestão de override.
 
 ## Skills de agente
 

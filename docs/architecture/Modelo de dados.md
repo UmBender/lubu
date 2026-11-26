@@ -136,6 +136,8 @@ pelo código.
 | `evaluation` | a avaliação de uma tentativa por um agente | `(attempt_id, agent_run_id)` |
 | `skill_estimate` | a estimativa de habilidade num nó, num instante | `(node_id, model_version, computed_at)` |
 | `plan_item` | um item do plano de estudos, com a justificativa | — |
+| `problem_lookup` | a pendência de um problema provisório `local:` (fonte, site alvo, método, contest, divisão, letra, nome), migração `0002` ([[ADR-T02-2 Provisional problems for comp solutions]]) | `problem_id` |
+| `problem_alias` | um id antigo (em geral `local:`) e o problema real em que ele virou; a importação segue o alias | `alias` |
 
 ## Regras que o banco garante
 
@@ -154,6 +156,9 @@ pelo código.
   juntas.
 - `plan_item`: aponta para um problema, para um nó ou para os dois;
   `done` exige `completed_at`.
+- `problem_lookup`: só aceita um problema provisório (`local:`).
+- `problem_alias`: aponta para um problema existente e nunca para si
+  mesmo.
 
 ## Código das tentativas
 
