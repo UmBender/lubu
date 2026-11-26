@@ -276,4 +276,68 @@ describe("database migrations", () => {
     await expect(zero).rejects.toThrow(/CHECK/);
     await expect(big).rejects.toThrow(/CHECK/);
   });
+
+  it("problem lookup only accepts a provisional local problem", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProblem(db);
+    await db
+      .insertInto("problem")
+      .values({
+        id: "local:cf-round-1065-div-3-a",
+        site: "local",
+        code: "cf-round-1065-div-3-a",
+        idx: "A",
+        metadata_source: "comp",
+        created_at: NOW,
+        updated_at: NOW,
+      })
+      .execute();
+    const lookup = (problem_id: string) => ({
+      problem_id,
+      source: "comp",
+      site: "cf",
+      method: "cf-round",
+      contest_name: "codeforces round 1065 div.3",
+      division: "3",
+      idx: "A",
+      name: null,
+      created_at: NOW,
+    });
+
+    // Act
+    await db.insertInto("problem_lookup").values(lookup("local:cf-round-1065-div-3-a")).execute();
+    const real = db.insertInto("problem_lookup").values(lookup("cf:2154B")).execute();
+    const missing = db.insertInto("problem_lookup").values(lookup("local:nope")).execute();
+
+    // Assert
+    await expect(real).rejects.toThrow(/CHECK/);
+    await expect(missing).rejects.toThrow(/FOREIGN KEY/);
+  });
+
+  it("problem alias to a missing problem or to itself is rejected", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProblem(db);
+    const alias = (from: string, to: string) => ({
+      alias: from,
+      problem_id: to,
+      source: "cf-api",
+      created_at: NOW,
+    });
+
+    // Act
+    await db.insertInto("problem_alias").values(alias("local:cf-x-b", "cf:2154B")).execute();
+    const missing = db.insertInto("problem_alias").values(alias("local:y", "cf:1A")).execute();
+    const self = db.insertInto("problem_alias").values(alias("cf:2154B", "cf:2154B")).execute();
+    const twice = db
+      .insertInto("problem_alias")
+      .values(alias("local:cf-x-b", "cf:2154B"))
+      .execute();
+
+    // Assert
+    await expect(missing).rejects.toThrow(/FOREIGN KEY/);
+    await expect(self).rejects.toThrow(/CHECK/);
+    await expect(twice).rejects.toThrow(/UNIQUE|PRIMARY KEY/);
+  });
 });
