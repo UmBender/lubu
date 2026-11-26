@@ -86,6 +86,14 @@ export function matchCfRound(
     candidates =
       needed.length === 0 ? [] : parsed.filter((c) => needed.every((w) => c.words.includes(w)));
   }
+  if (wanted.keys.length === 0 && candidates.length > 1) {
+    // "good bye 2025" is "Good Bye 2025", not "Good Bye 2024: 2025 is NEAR".
+    const needed = new Set(wanted.words.filter((w) => !IGNORED_WORDS.has(w)));
+    const exact = candidates.filter(
+      (c) => new Set(c.words.filter((w) => !IGNORED_WORDS.has(w))).size === needed.size,
+    );
+    if (exact.length > 0) candidates = exact;
+  }
   if (candidates.length > 1 && division !== null) {
     candidates = candidates.filter((c) => c.division === division);
   }
