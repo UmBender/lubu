@@ -86,7 +86,11 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   Nunca no git, em fixtures, em logs ou em mensagens de erro.
 - **Dados de terceiros** (ADR-0003): o código dos colegas nunca entra no
   banco nem nas fixtures; de um enunciado, guarda-se só o link e um resumo.
-- **O `~/comp` é só leitura.** Nenhum comando do `lubu` escreve nele.
+- **O `~/comp` é só leitura**, com uma exceção (ADR-T11-1): o
+  `lubu commit` pode fazer `git add -- <arquivos que listou>` e
+  `git commit`, sempre com confirmação (ou `--yes`), nunca push, amend,
+  reset nem outra escrita. Nenhum outro comando escreve nele, e nenhum
+  teste o toca.
 
 ## Fluxo de uma task (SDD + TDD)
 

@@ -5,7 +5,7 @@ status: todo
 wave: 0
 branch: task/T11-comp-committer
 depends_on: [T02, T03, T06]
-adrs: [ADR-0002, ADR-0003, ADR-T01-1]
+adrs: [ADR-0002, ADR-0003, ADR-T01-1, ADR-T11-1]
 feature:
 tutorial:
 tags: [task]
@@ -120,8 +120,6 @@ Rascunho dos ACs, a fechar no passo de spec:
 - `src/ingest/committer.ts` e testes
 - `src/cli/commit.ts` e testes, mais o registro em `src/cli/program.ts`
 - `src/ingest/comp-import.ts` (só a leitura dos trailers, AC-7)
-- `docs/decisions/ADR-T11-1 …`
-- `AGENTS.md` (a regra "o `~/comp` é só leitura" muda)
 
 ## Subtasks (one commit each)
 
@@ -135,16 +133,11 @@ Rascunho dos ACs, a fechar no passo de spec:
 ## Notas para o batch
 
 - **Tamanho:** M. O grosso é a seleção de arquivos e a segurança no git.
-- **Bloquear se:** T02, T03 ou T06 não estiverem `done`, ou se o ADR-T11-1
-  não tiver sido aceito pelo dono.
+- **Bloquear se:** T02, T03 ou T06 não estiverem `done`.
 - **Fatia menor aceitável:** AC-1 a AC-5 (`lubu commit` sem banco); AC-6 e
   AC-7 depois.
-- **Decisão que precisa de ADR no passo de spec (ADR-T11-1):** hoje o
-  `AGENTS.md` e o ADR-0003 dizem que o `~/comp` é só leitura. O ADR-T11-1
-  emenda isso: **só** o `lubu commit` escreve no `~/comp`, e só com
-  `git add` dos arquivos que ele lista e `git commit`, sempre com
-  confirmação (ou `--yes`). O resto do lubu continua só lendo.
-  O `AGENTS.md` é atualizado no mesmo commit.
+- **Escrita no `~/comp`:** limitada pelo [[ADR-T11-1 Only lubu commit writes to comp]]
+  (aceito pelo dono em 2026-11-26).
 
 ## Log
 
@@ -152,3 +145,6 @@ Rascunho dos ACs, a fechar no passo de spec:
   com as decisões de formato, de integração e de ordem registradas
   acima. Id T11, porque T07 a T10 já estão reservados para o avaliador,
   o classificador, o modelo de habilidade e o plano.
+- 2026-11-26 — O dono aceitou o ADR-T11-1 antes da task começar. O ADR
+  e a regra do `AGENTS.md` já estão na `main`, e o passo de spec só os
+  referencia.
