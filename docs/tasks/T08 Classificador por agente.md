@@ -1,7 +1,7 @@
 ---
 id: T08
 title: Classificador por agente
-status: in-progress
+status: review
 wave: 0
 branch: task/T08-agent-classifier
 depends_on: [T03, T04, T05]
@@ -222,13 +222,13 @@ As duas execuções ficam em `agent_run`; os rótulos gravados são os da
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T08): specify agent classifier acceptance criteria`
-- [ ] tests — `test(T08): add failing tests for the agent classifier`
-- [ ] models — `feat(T08): add agent runner, classify schema and types`
-- [ ] behaviour — `feat(T08): implement lubu classify`
-- [ ] quality — `chore(T08): pass lint, format and coverage ratchet`
-- [ ] pilot — `docs(T08): record the model pilot and set the defaults`
-- [ ] docs — `docs(T08): record agent classifier log`
+- [x] spec — `docs(T08): specify agent classifier acceptance criteria`
+- [x] tests — `test(T08): add failing tests for the agent classifier`
+- [x] models — `feat(T08): add agent runner, classify schema and types`
+- [x] behaviour — `feat(T08): implement lubu classify`
+- [x] quality — `chore(T08): pass lint, format and coverage ratchet`
+- [x] pilot — `feat(T08): set the classify models chosen by the pilot` (código + *Log*)
+- [x] docs — `docs(T08): record agent classifier log`
 
 ## Notas para o batch
 
@@ -292,3 +292,38 @@ As duas execuções ficam em `agent_run`; os rótulos gravados são os da
   saídas válidas. O Claude é conservador (confiança média 0,59). O dono
   conferiu a comparação lado a lado e escolheu **`gemini-4-neon-low`**
   (simples) e **`gemini-4-neon-high`** (forte), que viraram os padrões.
+- 2026-11-26 — Bug achado na execução real: 7 problemas do CF (2142A–E e
+  2198A–B, dos contests "Kotlin Heroes: Practice 13/14") foram pulados
+  sem enunciado, porque `/problemset/problem/<contest>/<letra>`
+  redireciona para uma página vazia em contests fora do problem set. O
+  teste de `statementUrl` esperava esse caminho e passou a esperar
+  `/contest/<contest>/problem/<letra>` (commit `test` próprio). Teste:
+  `tests/regressions/T08-cf-statement-outside-problemset.test.ts` ›
+  "statement url of a codeforces problem is its contest page", vermelho
+  antes do `fix(T08)`.
+- 2026-11-26 — AC-11, execução real (`LUBU_HOME=.lubu`, em background,
+  20:46–23:06 UTC):
+  - 177 chamadas: 110 no simples (`gemini-4-neon-low`, cerca de 30 s
+    por lote de 10) e 67 no forte (`gemini-4-neon-high`, cerca de 65 s
+    por lote de 4); 2,68 M tokens de entrada; todas `ok`;
+  - 1 item inválido (de 1 358), resolvido na segunda tentativa; nenhuma
+    falha;
+  - 7 pulados sem enunciado (o bug acima); depois da correção, a segunda
+    execução pulou os 1 357 pelo cache e classificou os 7 em 2 chamadas
+    (15,7 mil tokens);
+  - resultado: **os 1 364 problemas têm rótulos de agente**, 3 209
+    primários e 1 878 secundários. Por site: atcoder 367, cf 585, cses
+    183, gempro 56, dmoj 7 e `local:` 166;
+  - primários mais comuns: `implementation` 304, `greedy` 232,
+    `idea-reformulate` 152, `constructive` 125, `idea-sort-first` 118,
+    `math` 97.
+- 2026-11-26 — Observações para depois:
+  - **nenhuma escalada por confiança baixa**: o modelo simples sempre deu
+    0,6 ou mais na melhor primária de assunto. O limiar de 0,6 não
+    separou nada; se a T09 mostrar rótulos ruins no nível simples, a
+    escalada precisa de outro critério (ex.: discordância com as tags do
+    judge);
+  - `implementation` como primária em 304 problemas é genérico demais
+    para o modelo de habilidade; vale olhar na T09 se deve contar menos.
+- 2026-11-26 — Gates: `pnpm check` verde (56 arquivos, 312 testes, build
+  ok), `pnpm coverage` verde, `pnpm test:fuzz` verde.

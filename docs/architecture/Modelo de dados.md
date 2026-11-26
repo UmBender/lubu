@@ -137,6 +137,7 @@ pelo código.
 | `skill_estimate` | a estimativa de habilidade num nó, num instante | `(node_id, model_version, computed_at)` |
 | `plan_item` | um item do plano de estudos, com a justificativa | — |
 | `problem_lookup` | a pendência de um problema provisório `local:` (fonte, site alvo, método, contest, divisão, letra, nome), migração `0002` ([[ADR-T02-2 Provisional problems for comp solutions]]) | `problem_id` |
+| `agent_run_item` | um problema de uma chamada em lote a um agente, com o hash da entrada do problema e o status do item; migração `0003`, sem chave estrangeira para `problem` (é histórico) ([[ADR-T08-1 Agent classifier with two model tiers]]) | `(agent_run_id, problem_id)` |
 | `problem_alias` | um id antigo (em geral `local:`) e o problema real em que ele virou; a importação segue o alias | `alias` |
 
 ## Regras que o banco garante
