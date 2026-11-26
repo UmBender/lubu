@@ -45,6 +45,9 @@ export interface AgyOptions {
   env?: Env;
 }
 
+/** Model ids that already name their effort level; agy refuses a second one. */
+const LEVELED = /-(?:low|medium|high|xhigh|max)$/;
+
 /** Messages of a usage limit (agy, and the Gemini and Claude errors it relays). */
 const QUOTA = /quota|resource[_ ]exhausted|rate[ -]?limit|usage limit|too many requests/i;
 
@@ -111,8 +114,7 @@ export function agyRunner(options: AgyOptions): AgentRunner {
           call.prompt,
           "--model",
           call.model,
-          "--effort",
-          call.effort,
+          ...(LEVELED.test(call.model) ? [] : ["--effort", call.effort]),
           "--output-format",
           "json",
           "--json-schema",
