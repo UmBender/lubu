@@ -1,0 +1,75 @@
+---
+title: Taxonomia
+task: "[[T03 Taxonomia e modelo de dados]]"
+adrs: [ADR-T03-1]
+tags: [architecture, taxonomy]
+---
+
+# Taxonomia
+
+A taxonomia vive em `data/taxonomy.yaml`; decisões em
+[[ADR-T03-1 Topic taxonomy in a versioned YAML file]]. Para ver a árvore
+sem abrir o YAML: `lubu taxonomy` (ou `--dimension idea|pitfall`).
+
+## Três dimensões
+
+Um problema recebe rótulos das três, cada um com papel (`primary` ou
+`secondary`) e confiança:
+
+| Dimensão | Seção | Pergunta que responde | Exemplo |
+|---|---|---|---|
+| Assunto | `subjects` | *o que* a solução usa | Grafos → Caminhos mínimos → Dijkstra → 0-1 BFS |
+| Ideia | `ideas` | *como* enxergar o problema | argumento de troca, fixar uma ponta, pensar ao contrário |
+| Armadilha | `pitfalls` | *onde* a implementação costuma errar | overflow, multitest sem limpar, precisão |
+
+Exemplo: "contar subarrays com soma k" seria rotulado assim:
+- assunto `prefix-sums` (primary) e `hash-map` (secondary);
+- ideia `idea-prefix-difference` (primary) e `idea-fix-one-end`
+  (secondary);
+- armadilha `pit-overflow` (secondary).
+
+## Hierarquia dos assuntos
+
+O nível vem da profundidade em `children`:
+
+1. **Área**: grandes blocos (Grafos, Programação dinâmica, Strings…).
+2. **Tópico**: um assunto que se estuda junto (Caminhos mínimos, DP em
+   intervalos).
+3. **Técnica**: um algoritmo ou método concreto (Dijkstra, DP com bitmask
+   sobre subconjuntos).
+4. **Variação**: um caso particular ou uma extensão da técnica (0-1 BFS,
+   DP de perfil quebrado, rerooting).
+
+Um rótulo pode ficar em qualquer nível: na dúvida, use o nível mais
+específico de que você tem certeza.
+
+## Regras dos ids
+
+- kebab-case ASCII e únicos em todas as dimensões; as ideias começam com
+  `idea-` e as armadilhas com `pit-`.
+- **Um id nunca muda nem some.** Mover um nó na árvore mantém o id. Um nó
+  que perde o sentido ganha `deprecated: true` e `replaced_by: <id>`.
+- Todo id publicado entra em `data/taxonomy-ids.txt` (append-only), e os
+  testes conferem a lista contra o YAML.
+
+## Como crescer a taxonomia
+
+1. Adicione o nó no lugar certo do YAML, com `name` e `description` (até
+   200 caracteres, em português).
+2. Acrescente o id ao fim de `data/taxonomy-ids.txt`.
+3. Suba `version` no topo do YAML.
+4. Se uma tag externa passou a ter um nó melhor, atualize `mappings`.
+5. `pnpm check`.
+
+## Mapeamentos
+
+`mappings.<fonte>.<tag>` dá a lista de nós que a tag sugere:
+
+- **Codeforces:** as 37 tags (`dp`, `graphs`, `two pointers`…).
+- **CSES:** as 18 categorias do problem set.
+- **AtCoder:** vazio. O AtCoder Problems não expõe tags de tópico (ver o
+  ADR).
+
+Lista vazia quer dizer "tag conhecida, sem informação de assunto" (por
+exemplo `*special` e "Additional Problems"). Uma tag que não está no mapa
+aparece como "não mapeada".

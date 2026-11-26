@@ -1,0 +1,168 @@
+---
+title: Modelo de dados
+task: "[[T03 Taxonomia e modelo de dados]]"
+adrs: [ADR-T03-2]
+tags: [architecture, store]
+---
+
+# Modelo de dados
+
+O banco é SQLite (`<dados>/lubu.db`). A migração inicial fica em
+`src/store/migrations/0001-initial.ts`, e os tipos do Kysely em
+`src/store/schema.ts`. Decisões em [[ADR-T03-2 SQLite data model]].
+
+## Entidades
+
+```mermaid
+erDiagram
+    contest ||--o{ problem : "tem"
+    contest ||--o{ participation : "tem"
+    problem ||--o{ attempt : "recebe"
+    participation |o--o{ attempt : "durante"
+    problem ||--o{ problem_label : "rotulado por"
+    agent_run |o--o{ problem_label : "gerou (se agente)"
+    attempt ||--o{ evaluation : "avaliada por"
+    agent_run ||--o{ evaluation : "gerou"
+    problem |o--o{ plan_item : "sugerido em"
+    attempt |o--o{ plan_item : "concluiu"
+    taxonomy_node ||--o{ problem_label : "id em data/taxonomy.yaml"
+    taxonomy_node ||--o{ skill_estimate : "id"
+    taxonomy_node |o--o{ plan_item : "id"
+
+    contest {
+        text id PK "site:código (cf:2154)"
+        text site
+        text name
+        text kind "contest | list | training"
+        text starts_at
+    }
+    problem {
+        text id PK "site:código (cf:2154B)"
+        text site
+        text code
+        text contest_id FK
+        text idx "letra no contest"
+        text name
+        integer difficulty
+        text difficulty_scale
+        text summary "resumo, nunca o enunciado"
+    }
+    participation {
+        integer id PK
+        text contest_id FK
+        text mode "live | virtual | practice"
+        integer rank
+        integer rating_before
+        integer rating_after
+        text source
+    }
+    attempt {
+        integer id PK
+        text problem_id FK
+        integer participation_id FK
+        text origin "comp | commit | submit | cf-api | ..."
+        text verdict "AC | WA | TLE | ..."
+        integer verdict_presumed
+        text submitted_at
+        text submitted_at_precision
+        text code_sha256
+        text code_path
+        text identity_confidence
+        text external_id
+    }
+    agent_run {
+        integer id PK
+        text agent "claude | agy"
+        text model
+        text prompt_id
+        integer prompt_version
+        text input_sha256
+        text status
+        text output_json
+        text started_at
+    }
+    problem_label {
+        integer id PK
+        text problem_id FK
+        text node_id "taxonomia"
+        text role "primary | secondary"
+        real confidence "(0, 1]"
+        text source "judge-tag | manual | agent"
+        integer agent_run_id FK
+        integer taxonomy_version
+    }
+    evaluation {
+        integer id PK
+        integer attempt_id FK
+        integer agent_run_id FK
+        text schema_id
+        integer schema_version
+        text result_json
+    }
+    skill_estimate {
+        integer id PK
+        text node_id "taxonomia"
+        integer model_version
+        text computed_at
+        real value
+        real uncertainty
+        integer evidence_count
+    }
+    plan_item {
+        integer id PK
+        text kind "upsolve | weak-topic | review | new-problem"
+        text problem_id FK
+        text node_id "taxonomia"
+        text reason "justificativa"
+        text status
+        integer completed_by_attempt_id FK
+    }
+```
+
+`taxonomy_node` não é uma tabela: representa os ids de
+`data/taxonomy.yaml` ([[Taxonomia]]), guardados como texto e validados
+pelo código.
+
+## Tabelas
+
+| Tabela | Uma linha é… | Chave natural / idempotência |
+|---|---|---|
+| `contest` | um contest, lista ou treino de um judge | `id` = `<site>:<código>` |
+| `problem` | um problema | `id` = `<site>:<código>`; `(site, code)` único |
+| `participation` | uma participação minha num contest (ao vivo, virtual ou treino) | `(contest_id, mode, started_at)` |
+| `attempt` | uma tentativa: submissão, solução do comp, registro do `lubu submit`/`lubu commit` | `(problem_id, code_sha256)` para `comp`/`commit`; `(origin, external_id)` para judges |
+| `agent_run` | uma chamada a `claude -p`/`agy -p` | cache por `(prompt_id, prompt_version, model, input_sha256)` |
+| `problem_label` | um nó da taxonomia atribuído a um problema | `(problem_id, node_id, source, agent_run_id)` |
+| `evaluation` | a avaliação de uma tentativa por um agente | `(attempt_id, agent_run_id)` |
+| `skill_estimate` | a estimativa de habilidade num nó, num instante | `(node_id, model_version, computed_at)` |
+| `plan_item` | um item do plano de estudos, com a justificativa | — |
+
+## Regras que o banco garante
+
+- Chaves estrangeiras ligadas em toda conexão.
+- `attempt`:
+  - veredicto em `AC`, `WA`, `TLE`, `MLE`, `RE`, `CE`, `PE` ou `UNKNOWN`;
+  - `code_sha256` (64 hex) e `code_path` ou existem juntos ou faltam
+    juntos;
+  - `submitted_at` e a precisão andam juntos.
+- `problem_label`:
+  - confiança em (0, 1];
+  - `agent_run_id` presente se, e só se, `source = 'agent'`.
+- `agent_run`: status `ok` exige `output_json`, e `output_json` é JSON
+  válido.
+- `problem`: `id = site || ':' || code`; dificuldade e escala andam
+  juntas.
+- `plan_item`: aponta para um problema, para um nó ou para os dois;
+  `done` exige `completed_at`.
+
+## Código das tentativas
+
+`<dados>/code/<aa>/<sha256>.<ext>`: `aa` são os dois primeiros
+caracteres do hash, e o hash é o SHA-256 do conteúdo em bytes. O
+`code_path` no banco é relativo ao diretório de dados. Um arquivo nunca é
+sobrescrito.
+
+## Diretório de dados
+
+`LUBU_HOME`, senão `$XDG_DATA_HOME/lubu`, senão `~/.local/share/lubu`.
+Dentro dele: `lubu.db`, `code/` e `cache/` (respostas das APIs com data).
