@@ -1,7 +1,7 @@
 ---
 id: T08
 title: Classificador por agente
-status: review
+status: done
 wave: 0
 branch: task/T08-agent-classifier
 depends_on: [T03, T04, T05]
