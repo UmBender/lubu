@@ -228,3 +228,5 @@ então não há scraping de HTML ([[ADR-T05-1 Gempro through its JSON API]]).
   - a senha e o token não aparecem em nenhum arquivo de `.lubu/`.
 - 2026-11-26 — Gates: `pnpm check` verde (45 arquivos, 248 testes, build
   ok), `pnpm coverage` verde, `pnpm test:fuzz` verde.
+- 2026-11-26 — Review: o dono aprovou e pediu o merge. ADR-T05-1 vai
+  para `accepted`.
