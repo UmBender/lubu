@@ -1,0 +1,308 @@
+import type { Generated } from "kysely";
+import { z } from "zod";
+
+// Row types of the SQLite database (ADR-T03-2, docs/architecture/Modelo de
+// dados.md). Domain columns are plain strings here: the database checks the
+// stable domains, and code validates input with the zod enums below.
+
+export const VERDICTS = ["AC", "WA", "TLE", "MLE", "RE", "CE", "PE", "UNKNOWN"] as const;
+export const Verdict = z.enum(VERDICTS);
+export type Verdict = z.infer<typeof Verdict>;
+
+export const ATTEMPT_ORIGINS = [
+  "comp",
+  "commit",
+  "submit",
+  "cf-api",
+  "atcoder-api",
+  "gempro",
+  "manual",
+] as const;
+export const AttemptOrigin = z.enum(ATTEMPT_ORIGINS);
+export type AttemptOrigin = z.infer<typeof AttemptOrigin>;
+
+export const TIME_PRECISIONS = ["exact", "day", "upper-bound"] as const;
+export const IDENTITY_CONFIDENCES = ["exact", "heuristic", "unknown"] as const;
+export const LABEL_ROLES = ["primary", "secondary"] as const;
+export const LABEL_SOURCES = ["judge-tag", "manual", "agent"] as const;
+export const AGENTS = ["claude", "agy"] as const;
+export const AGENT_RUN_STATUSES = ["ok", "invalid-output", "failed"] as const;
+export const PARTICIPATION_MODES = ["live", "virtual", "practice"] as const;
+export const CONTEST_KINDS = ["contest", "list", "training"] as const;
+export const PLAN_KINDS = ["upsolve", "weak-topic", "review", "new-problem"] as const;
+export const PLAN_STATUSES = ["pending", "done", "skipped", "expired"] as const;
+
+export interface ContestTable {
+  id: string;
+  site: string;
+  name: string;
+  url: string | null;
+  kind: Generated<string>;
+  starts_at: string | null;
+  duration_s: number | null;
+  metadata_source: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProblemTable {
+  id: string;
+  site: string;
+  code: string;
+  contest_id: string | null;
+  idx: string | null;
+  name: string | null;
+  url: string | null;
+  difficulty: number | null;
+  difficulty_scale: string | null;
+  summary: string | null;
+  metadata_source: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ParticipationTable {
+  id: Generated<number>;
+  contest_id: string;
+  mode: string;
+  started_at: string | null;
+  rank: number | null;
+  score: number | null;
+  penalty: number | null;
+  rating_before: number | null;
+  rating_after: number | null;
+  source: string;
+  external_id: string | null;
+  created_at: string;
+}
+
+export interface AttemptTable {
+  id: Generated<number>;
+  problem_id: string;
+  participation_id: number | null;
+  origin: string;
+  verdict: string;
+  verdict_presumed: Generated<number>;
+  submitted_at: string | null;
+  submitted_at_precision: string | null;
+  language: string | null;
+  code_sha256: string | null;
+  code_path: string | null;
+  failed_test: number | null;
+  time_ms: number | null;
+  memory_kb: number | null;
+  message: string | null;
+  external_id: string | null;
+  source_ref: string | null;
+  identity_confidence: Generated<string>;
+  created_at: string;
+}
+
+export interface AgentRunTable {
+  id: Generated<number>;
+  agent: string;
+  model: string;
+  prompt_id: string;
+  prompt_version: number;
+  input_sha256: string;
+  status: string;
+  output_json: string | null;
+  raw_output: string | null;
+  error: string | null;
+  started_at: string;
+  finished_at: string | null;
+}
+
+export interface ProblemLabelTable {
+  id: Generated<number>;
+  problem_id: string;
+  node_id: string;
+  role: string;
+  confidence: number;
+  source: string;
+  source_detail: string | null;
+  agent_run_id: number | null;
+  taxonomy_version: number;
+  created_at: string;
+}
+
+export interface EvaluationTable {
+  id: Generated<number>;
+  attempt_id: number;
+  agent_run_id: number;
+  schema_id: string;
+  schema_version: number;
+  result_json: string;
+  created_at: string;
+}
+
+export interface SkillEstimateTable {
+  id: Generated<number>;
+  node_id: string;
+  model_version: number;
+  computed_at: string;
+  value: number;
+  uncertainty: number | null;
+  evidence_count: number;
+  last_evidence_at: string | null;
+  taxonomy_version: number;
+}
+
+export interface PlanItemTable {
+  id: Generated<number>;
+  kind: string;
+  problem_id: string | null;
+  node_id: string | null;
+  reason: string;
+  priority: Generated<number>;
+  due_at: string | null;
+  status: Generated<string>;
+  generator_version: number;
+  created_at: string;
+  completed_at: string | null;
+  completed_by_attempt_id: number | null;
+}
+
+export interface Database {
+  contest: ContestTable;
+  problem: ProblemTable;
+  participation: ParticipationTable;
+  attempt: AttemptTable;
+  agent_run: AgentRunTable;
+  problem_label: ProblemLabelTable;
+  evaluation: EvaluationTable;
+  skill_estimate: SkillEstimateTable;
+  plan_item: PlanItemTable;
+}
+
+// Every column of every table, checked by the compiler against the
+// interfaces above (a missing or extra key is a type error) and by
+// src/store/migrations.test.ts against the real schema.
+const SPEC: { [T in keyof Database]: Record<keyof Database[T], true> } = {
+  contest: {
+    id: true,
+    site: true,
+    name: true,
+    url: true,
+    kind: true,
+    starts_at: true,
+    duration_s: true,
+    metadata_source: true,
+    created_at: true,
+    updated_at: true,
+  },
+  problem: {
+    id: true,
+    site: true,
+    code: true,
+    contest_id: true,
+    idx: true,
+    name: true,
+    url: true,
+    difficulty: true,
+    difficulty_scale: true,
+    summary: true,
+    metadata_source: true,
+    created_at: true,
+    updated_at: true,
+  },
+  participation: {
+    id: true,
+    contest_id: true,
+    mode: true,
+    started_at: true,
+    rank: true,
+    score: true,
+    penalty: true,
+    rating_before: true,
+    rating_after: true,
+    source: true,
+    external_id: true,
+    created_at: true,
+  },
+  attempt: {
+    id: true,
+    problem_id: true,
+    participation_id: true,
+    origin: true,
+    verdict: true,
+    verdict_presumed: true,
+    submitted_at: true,
+    submitted_at_precision: true,
+    language: true,
+    code_sha256: true,
+    code_path: true,
+    failed_test: true,
+    time_ms: true,
+    memory_kb: true,
+    message: true,
+    external_id: true,
+    source_ref: true,
+    identity_confidence: true,
+    created_at: true,
+  },
+  agent_run: {
+    id: true,
+    agent: true,
+    model: true,
+    prompt_id: true,
+    prompt_version: true,
+    input_sha256: true,
+    status: true,
+    output_json: true,
+    raw_output: true,
+    error: true,
+    started_at: true,
+    finished_at: true,
+  },
+  problem_label: {
+    id: true,
+    problem_id: true,
+    node_id: true,
+    role: true,
+    confidence: true,
+    source: true,
+    source_detail: true,
+    agent_run_id: true,
+    taxonomy_version: true,
+    created_at: true,
+  },
+  evaluation: {
+    id: true,
+    attempt_id: true,
+    agent_run_id: true,
+    schema_id: true,
+    schema_version: true,
+    result_json: true,
+    created_at: true,
+  },
+  skill_estimate: {
+    id: true,
+    node_id: true,
+    model_version: true,
+    computed_at: true,
+    value: true,
+    uncertainty: true,
+    evidence_count: true,
+    last_evidence_at: true,
+    taxonomy_version: true,
+  },
+  plan_item: {
+    id: true,
+    kind: true,
+    problem_id: true,
+    node_id: true,
+    reason: true,
+    priority: true,
+    due_at: true,
+    status: true,
+    generator_version: true,
+    created_at: true,
+    completed_at: true,
+    completed_by_attempt_id: true,
+  },
+};
+
+export const TABLE_COLUMNS = Object.fromEntries(
+  Object.entries(SPEC).map(([table, cols]) => [table, Object.keys(cols)]),
+) as { [T in keyof Database]: string[] };
