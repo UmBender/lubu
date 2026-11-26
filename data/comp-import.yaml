@@ -1,0 +1,69 @@
+# Rules of `lubu import comp` (ADR-T01-1, ADR-T02-1, ADR-T02-3).
+#
+# languages: the extensions that count as source code, in order of
+#   preference when a problem folder has more than one main file.
+# exclude: one rule per entry, with exactly one of
+#   root   - a path prefix from the top of the repository;
+#   dir    - a folder name anywhere in the path;
+#   file   - a file name anywhere;
+#   commit - a commit (7+ hex digits) whose files are all left out.
+#   Every path rule lists real examples, and a test checks that the rule
+#   excludes them (src/ingest/config.test.ts).
+version: 1
+
+languages:
+  - { ext: cpp, name: C++ }
+  - { ext: cc, name: C++ }
+  - { ext: c, name: C }
+  - { ext: py, name: Python }
+  - { ext: kt, name: Kotlin }
+  - { ext: java, name: Java }
+  - { ext: rs, name: Rust }
+  - { ext: go, name: Go }
+
+exclude:
+  - root: refs/
+    reason: books and third-party code, including a copy of the AtCoder Library (ADR-0003)
+    examples: [refs/atcoder/atcoder/dsu.hpp, refs/book/heap.cpp]
+  - root: icpc_prep/
+    reason: may hold teammates' code (ADR-0003)
+    examples: [icpc_prep/2023/a.cpp]
+  - root: advent_of_code/
+    reason: not competitive programming (ADR-0003)
+    examples: [advent_of_code/2025/1/a.cpp]
+  - root: kotlin/
+    reason: language study, not problem solutions (ADR-0003)
+    examples: [kotlin/kotlin_heroes_episode_13/a/src/Main.kt]
+  - root: algols/
+    reason: the owner's library, not solutions (ADR-T01-1)
+    examples: [algols/100-days-of-code/fib_por_exp/main.cpp]
+  - root: gempro/seletiva/
+    reason: a selection round run for the marathon team (ADR-T01-1)
+    examples: [gempro/seletiva/a.cpp]
+  - dir: atcoder
+    reason: copies of the AtCoder Library inside problem folders (ADR-0003)
+    examples: [contest/33/a/atcoder/convolution.hpp, contest/60/atcoder/segtree.cpp]
+  - file: combined.cpp
+    reason: output of the AtCoder Library expander; the solution is the file next to it
+    examples: [contest/33/a/combined.cpp, contest/44/c/combined.cpp]
+  - file: expander.py
+    reason: the AtCoder Library expander script
+    examples: [contest/33/a/expander.py]
+  - file: base.cpp
+    reason: the contest template, no solution (ADR-T01-1)
+    examples: [contest/85/base.cpp]
+  - file: template.cpp
+    reason: the contest template, no solution (ADR-T01-1)
+    examples: [contest/144/template.cpp]
+  - commit: a7b51390
+    subject: "feat: migration to new OS"
+    reason: mass commit, the origin of its solutions is unknown (ADR-T01-1)
+  - commit: 0d3ced03
+    subject: "fix: base stuff"
+    reason: mass commit, the origin of its solutions is unknown (ADR-T01-1)
+  - commit: a909100f
+    subject: asdf
+    reason: mass commit, the origin of its solutions is unknown (ADR-T01-1)
+  - commit: 991c2b2e
+    subject: "fix: the questions were in the wrong directory"
+    reason: mass commit, the origin of its solutions is unknown (ADR-T01-1)

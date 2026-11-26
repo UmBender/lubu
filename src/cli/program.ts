@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { Command, Option } from "commander";
 import { z } from "zod";
+import type { Clock } from "../core/clock.ts";
+import type { Env } from "../store/data-dir.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import { DIMENSIONS, renderTree, type Dimension } from "../taxonomy/taxonomy.ts";
 
@@ -20,8 +22,35 @@ export interface Output {
   err(text: string): void;
 }
 
+/** Time, environment and working folder, wired by main.ts and pinned by tests. */
+export interface ProgramDeps {
+  clock: Clock;
+  env: Env;
+  cwd: string;
+}
+
+export interface ImportCompOptions {
+  path?: string;
+  ref: string;
+  report?: boolean;
+  rules?: string;
+  overrides?: string;
+}
+
+/** `lubu import comp`: imports ~/comp into the data folder and prints the report. */
+export function importCompCommand(
+  io: Output,
+  deps: ProgramDeps,
+  options: ImportCompOptions,
+): Promise<void> {
+  void io;
+  void deps;
+  void options;
+  return Promise.reject(new Error("todo"));
+}
+
 /** The `lubu` command tree. Commands are added here as tasks land. */
-export function buildProgram(io: Output): Command {
+export function buildProgram(io: Output, deps: ProgramDeps): Command {
   const program = new Command("lubu")
     .description("Local competitive programming tutor")
     .version(packageVersion(), "-v, --version", "print the lubu version")
@@ -39,6 +68,23 @@ export function buildProgram(io: Output): Command {
     // Output and exitOverride are inherited from the parent command.
     .action((options: { dimension: Dimension }) => {
       io.out(renderTree(loadTaxonomy(), options.dimension));
+    });
+
+  const importCmd = program.command("import").description("import past solutions and attempts");
+  importCmd
+    .command("comp")
+    .description("import the solutions of the ~/comp git repository (reads only the git history)")
+    .option("-p, --path <dir>", "the comp repository (default: ~/comp)")
+    .option("--ref <ref>", "the git ref to read", "HEAD")
+    .option("-r, --report", "list excluded files and ambiguous folders")
+    .option("--rules <file>", "import rules (default: data/comp-import.yaml)")
+    .option("--overrides <file>", "overrides (default: data/comp-overrides.yaml)")
+    .action(async (options: ImportCompOptions, command: Command) => {
+      try {
+        await importCompCommand(io, deps, options);
+      } catch (error) {
+        command.error(error instanceof Error ? error.message : String(error));
+      }
     });
 
   return program;

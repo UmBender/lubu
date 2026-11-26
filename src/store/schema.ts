@@ -32,6 +32,19 @@ export const CONTEST_KINDS = ["contest", "list", "training"] as const;
 export const PLAN_KINDS = ["upsolve", "weak-topic", "review", "new-problem"] as const;
 export const PLAN_STATUSES = ["pending", "done", "skipped", "expired"] as const;
 
+/** How a provisional problem is to be resolved (ADR-T02-2); grows with the resolvers. */
+export const LOOKUP_METHODS = [
+  "cf-round",
+  "cses-name",
+  "codechef-contest",
+  "problem-name",
+  "contest-name",
+  "gempro",
+  "manual",
+] as const;
+export const LookupMethod = z.enum(LOOKUP_METHODS);
+export type LookupMethod = z.infer<typeof LookupMethod>;
+
 export interface ContestTable {
   id: string;
   site: string;
@@ -163,6 +176,27 @@ export interface PlanItemTable {
   completed_by_attempt_id: number | null;
 }
 
+/** What a provisional `local:` problem waits for (migration 0002, ADR-T02-2). */
+export interface ProblemLookupTable {
+  problem_id: string;
+  source: string;
+  site: string | null;
+  method: string;
+  contest_name: string | null;
+  division: string | null;
+  idx: string | null;
+  name: string | null;
+  created_at: string;
+}
+
+/** An old problem id (usually a provisional one) and the problem it became. */
+export interface ProblemAliasTable {
+  alias: string;
+  problem_id: string;
+  source: string;
+  created_at: string;
+}
+
 export interface Database {
   contest: ContestTable;
   problem: ProblemTable;
@@ -173,6 +207,8 @@ export interface Database {
   evaluation: EvaluationTable;
   skill_estimate: SkillEstimateTable;
   plan_item: PlanItemTable;
+  problem_lookup: ProblemLookupTable;
+  problem_alias: ProblemAliasTable;
 }
 
 // Every column of every table, checked by the compiler against the
@@ -300,6 +336,23 @@ const SPEC: { [T in keyof Database]: Record<keyof Database[T], true> } = {
     created_at: true,
     completed_at: true,
     completed_by_attempt_id: true,
+  },
+  problem_lookup: {
+    problem_id: true,
+    source: true,
+    site: true,
+    method: true,
+    contest_name: true,
+    division: true,
+    idx: true,
+    name: true,
+    created_at: true,
+  },
+  problem_alias: {
+    alias: true,
+    problem_id: true,
+    source: true,
+    created_at: true,
   },
 };
 

@@ -1,0 +1,18 @@
+# Manual identity of ~/comp solutions, applied over everything else by
+# `lubu import comp` (ADR-T02-1). `lubu fix` will edit this file.
+#
+# Each entry has a `path` (a file or a folder of the repository), a
+# `reason` and exactly one of:
+#   ignore: true      - leave the file(s) out;
+#   problem: <id>     - the problem id, `<site>:<code>` (ADR-T03-2);
+#   contest: <id>     - the contest id; the letter comes from the layout.
+# Optional `name` and `url` fill a `local:` problem (sites without an API).
+# The most specific path wins. An override can bring back an auxiliary
+# file, an outputless source or a file of a mass commit, but never what a
+# path rule of data/comp-import.yaml excludes.
+version: 1
+
+overrides:
+  - path: gempro/time_needed_to_buy_tickets
+    ignore: true
+    reason: LeetCode-style exercise, outside the import (T01 inventory counts)
