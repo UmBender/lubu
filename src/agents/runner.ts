@@ -1,4 +1,8 @@
-import type { z } from "zod";
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { z } from "zod";
 import type { Env } from "../store/data-dir.ts";
 
 // The common runner of the agents (ADR-0002, ADR-T08-1): `agy -p` as a
@@ -41,7 +45,143 @@ export interface AgyOptions {
   env?: Env;
 }
 
+/** Messages of a usage limit (agy, and the Gemini and Claude errors it relays). */
+const QUOTA = /quota|resource[_ ]exhausted|rate[ -]?limit|usage limit|too many requests/i;
+
+const Envelope = z.object({
+  status: z.string(),
+  response: z.string().optional(),
+  structured_output: z.unknown().optional(),
+  usage: z.object({ input_tokens: z.number(), output_tokens: z.number() }).loose().optional(),
+});
+
+interface Exit {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+  timedOut: boolean;
+  spawnError: Error | null;
+}
+
+function runProcess(
+  command: string,
+  args: string[],
+  options: { cwd: string; env: Env; timeoutMs: number },
+): Promise<Exit> {
+  return new Promise((resolve) => {
+    let stdout = "";
+    let stderr = "";
+    let timedOut = false;
+    let spawnError: Error | null = null;
+    const child = spawn(command, args, {
+      cwd: options.cwd,
+      env: { ...options.env },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGKILL");
+    }, options.timeoutMs);
+    child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString("utf8")));
+    child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString("utf8")));
+    child.on("error", (error) => {
+      spawnError = error;
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, stdout, stderr, timedOut, spawnError });
+    });
+  });
+}
+
+/** The last characters of a text, for an error message. */
+const tail = (text: string) => text.trim().slice(-500);
+
 export function agyRunner(options: AgyOptions): AgentRunner {
-  void options;
-  throw new Error("todo");
+  return {
+    agent: "agy",
+    async run<T>(call: AgentCall<T>): Promise<AgentResult<T>> {
+      const dir = mkdtempSync(join(tmpdir(), "lubu-agent-"));
+      try {
+        const schemaPath = join(dir, "schema.json");
+        writeFileSync(schemaPath, JSON.stringify(z.toJSONSchema(call.schema)));
+        const args = [
+          ...(options.prefixArgs ?? []),
+          "-p",
+          call.prompt,
+          "--model",
+          call.model,
+          "--effort",
+          call.effort,
+          "--output-format",
+          "json",
+          "--json-schema",
+          schemaPath,
+          "--print-timeout",
+          `${Math.ceil(call.timeoutMs / 1000)}s`,
+          "--sandbox",
+          "--disable-slash-commands",
+        ];
+        const exit = await runProcess(options.command, args, {
+          cwd: dir,
+          env: options.env ?? {},
+          timeoutMs: call.timeoutMs,
+        });
+        return interpret(exit, call);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  };
+}
+
+function interpret<T>(exit: Exit, call: AgentCall<T>): AgentResult<T> {
+  const raw = exit.stdout;
+  if (exit.spawnError !== null) return { status: "failed", raw, error: exit.spawnError.message };
+  if (exit.timedOut) {
+    return { status: "failed", raw, error: `time limit of ${call.timeoutMs} ms reached` };
+  }
+  if (exit.code !== 0) {
+    const text = `${exit.stderr}\n${exit.stdout}`;
+    if (QUOTA.test(text)) return { status: "quota", raw, error: tail(text) };
+    return { status: "failed", raw, error: `exit code ${exit.code}: ${tail(exit.stderr)}` };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { status: "invalid-output", raw, error: "the agent did not answer JSON" };
+  }
+  const envelope = Envelope.safeParse(parsed);
+  if (!envelope.success) {
+    return { status: "invalid-output", raw, error: "unexpected agent envelope" };
+  }
+  const { status, response, structured_output: structured, usage } = envelope.data;
+  if (status !== "SUCCESS") {
+    const text = `${response ?? ""}\n${exit.stderr}`;
+    if (QUOTA.test(text)) return { status: "quota", raw, error: tail(text) };
+    return { status: "failed", raw, error: `agent status ${status}: ${tail(response ?? "")}` };
+  }
+  let answer: unknown = structured;
+  if (answer === undefined) {
+    try {
+      answer = JSON.parse(response ?? "");
+    } catch {
+      return { status: "invalid-output", raw, error: "the answer is not JSON" };
+    }
+  }
+  const answerText = JSON.stringify(answer);
+  const result = call.schema.safeParse(answer);
+  if (!result.success) {
+    return { status: "invalid-output", raw: answerText, error: result.error.message };
+  }
+  return {
+    status: "ok",
+    output: result.data,
+    raw: answerText,
+    usage:
+      usage === undefined
+        ? null
+        : { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens },
+  };
 }

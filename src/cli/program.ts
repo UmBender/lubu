@@ -19,7 +19,10 @@ import {
   type Sleep,
 } from "../judges/http.ts";
 import { renderSyncReport, renderSyncSummary } from "../judges/report.ts";
+import { classifyProblems, DEFAULT_CLASSIFY_MODELS } from "../agents/classify/classify.ts";
 import type { Tier } from "../agents/classify/input.ts";
+import { renderClassifyReport, renderClassifySummary } from "../agents/classify/report.ts";
+import { fetchStatement } from "../judges/statements.ts";
 import type { AgentRunner } from "../agents/runner.ts";
 import { gemproCredentials } from "../judges/gempro.ts";
 import { SOURCES, syncJudges, type Handles, type SourceId } from "../judges/sync.ts";
@@ -186,16 +189,52 @@ export async function classifyCommand(
   deps: ProgramDeps,
   options: ClassifyCommandOptions,
 ): Promise<void> {
-  void io;
-  void deps;
-  void options;
-  return Promise.reject(new Error("todo"));
+  if (options.model !== undefined && options.tier === undefined) {
+    throw new Error("--model needs --tier (simple or strong)");
+  }
+  const { env, cwd, clock } = deps;
+  const dataDir = resolveDataDir(env, cwd);
+  const config = loadUserConfig(dataDir);
+  const models = {
+    simple: config.agents?.classify?.simple ?? DEFAULT_CLASSIFY_MODELS.simple,
+    strong: config.agents?.classify?.strong ?? DEFAULT_CLASSIFY_MODELS.strong,
+  };
+  if (options.tier !== undefined && options.model !== undefined)
+    models[options.tier] = options.model;
+  const taxonomy = loadTaxonomy();
+  mkdirSync(dataDir, { recursive: true });
+  // Statements are read without the disk cache: they are never stored (ADR-0003).
+  const http = politeClient({ get: deps.judgeGet, clock, sleep: deps.sleep });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    const report = await classifyProblems({
+      db,
+      dataDir,
+      taxonomy,
+      runner: deps.runner,
+      clock,
+      models,
+      statement: (c) =>
+        fetchStatement(http, { site: c.site, code: c.problemCode, url: c.url }).catch(() => null),
+      ...(options.only === undefined ? {} : { only: options.only }),
+      ...(options.limit === undefined ? {} : { limit: options.limit }),
+      ...(options.tier === undefined ? {} : { tier: options.tier }),
+      force: options.force === true,
+      dryRun: options.dryRun === true,
+    });
+    io.out(options.report === true ? renderClassifyReport(report) : renderClassifySummary(report));
+  } finally {
+    await db.destroy();
+  }
 }
 
 /** A positive whole number for --limit. */
 export function parseLimit(value: string): number {
-  void value;
-  throw new Error("todo");
+  if (!/^\d+$/.test(value) || Number(value) < 1) {
+    throw new InvalidArgumentError("must be a whole number of at least 1");
+  }
+  return Number(value);
 }
 
 /** The `lubu` command tree. Commands are added here as tasks land. */
