@@ -12,6 +12,13 @@ export const UserConfigSchema = z.object({
       atcoder: z.string().min(1).optional(),
     })
     .default({}),
+  agents: z
+    .object({
+      classify: z
+        .object({ simple: z.string().min(1).optional(), strong: z.string().min(1).optional() })
+        .optional(),
+    })
+    .optional(),
 });
 export type UserConfig = z.infer<typeof UserConfigSchema>;
 

@@ -1,7 +1,7 @@
 ---
 id: ADR-T08-1
 title: Agent classifier with two model tiers
-status: proposed
+status: accepted
 kind: decision
 date: 2026-11-26
 task: T08
@@ -45,11 +45,21 @@ uma solução AC com código do dono, e 272 só têm o enunciado.
   - **forte** para os sem código de AC e como escalada quando o simples
     erra o formato duas vezes ou dá menos de 0,6 de confiança na melhor
     primária de assunto.
-  Os modelos padrão são escolhidos por um piloto registrado no *Log* da
-  T08 e anotados aqui antes do aceite.
-- **Cache** por `(prompt_id, prompt_version, input_sha256)` em
-  `agent_run`: uma execução `ok` para a mesma entrada e a mesma versão do
-  prompt não é repetida; `--force` ou uma versão nova do prompt refazem.
+  Os modelos padrão saíram do piloto registrado no *Log* da T08
+  (2026-11-26): **simples `gemini-4-neon-low`** (30/30 saídas válidas de
+  primeira) e **forte `gemini-4-neon-high`** (10/10 válidas, 82% de
+  concordância com as tags dos judges).
+- **Lotes.** O `agy -p` gasta cerca de 10 700 tokens de entrada fixos por
+  chamada, mais a lista da taxonomia. Uma chamada classifica até 10
+  problemas no modelo simples e até 4 no forte; cada item é validado,
+  gravado e escalado sozinho. `agent_run` é a chamada; `agent_run_item`
+  (migração `0003`) liga cada problema à chamada, com o hash da entrada
+  do problema e o status do item.
+- **Cache** por item: um problema com item `ok` para o mesmo
+  `(prompt_id, prompt_version, hash da entrada)` não volta ao agente;
+  `--force` ou uma versão nova do prompt refazem. Os rótulos de agente
+  do mesmo prompt são substituídos pelos da classificação mais recente;
+  o histórico fica em `agent_run`.
 - **Fila sequencial e retomável:** cada problema é gravado na sua própria
   transação; um limite de uso para a fila, e a próxima execução continua
   pelos que faltam.
@@ -58,6 +68,8 @@ uma solução AC com código do dono, e 272 só têm o enunciado.
 
 - **Um modelo só, forte, para tudo** — mais caro em cerca de 1 100
   problemas em que o código já mostra a técnica.
+- **Uma chamada por problema** — mais simples de validar, mas paga o
+  custo fixo do agente 1 364 vezes.
 - **Classificar junto com a revisão da solução** — economiza entrada, mas
   o dono preferiu só a classificação agora; a avaliação de tentativas fica
   na T07, quando houver código das falhas.

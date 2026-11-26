@@ -19,6 +19,11 @@ import {
   type Sleep,
 } from "../judges/http.ts";
 import { renderSyncReport, renderSyncSummary } from "../judges/report.ts";
+import { classifyProblems, DEFAULT_CLASSIFY_MODELS } from "../agents/classify/classify.ts";
+import type { Tier } from "../agents/classify/input.ts";
+import { renderClassifyReport, renderClassifySummary } from "../agents/classify/report.ts";
+import { fetchStatement } from "../judges/statements.ts";
+import type { AgentRunner } from "../agents/runner.ts";
 import { gemproCredentials } from "../judges/gempro.ts";
 import { SOURCES, syncJudges, type Handles, type SourceId } from "../judges/sync.ts";
 import { loadUserConfig } from "../store/config.ts";
@@ -51,6 +56,8 @@ export interface ProgramDeps {
   /** The raw GET of the judge clients (fetch in main.ts, fixtures in tests). */
   judgeGet: HttpGet;
   sleep: Sleep;
+  /** The agent runner (agy in main.ts, a fake in tests). */
+  runner: AgentRunner;
 }
 
 export interface ImportCompOptions {
@@ -166,6 +173,70 @@ export function parseSources(value: string): SourceId[] {
   return SOURCES.filter((s) => wanted.includes(s));
 }
 
+export interface ClassifyCommandOptions {
+  only?: string[];
+  limit?: number;
+  dryRun?: boolean;
+  force?: boolean;
+  model?: string;
+  tier?: Tier;
+  report?: boolean;
+}
+
+/** `lubu classify`: taxonomy labels for every problem, by agent (ADR-T08-1). */
+export async function classifyCommand(
+  io: Output,
+  deps: ProgramDeps,
+  options: ClassifyCommandOptions,
+): Promise<void> {
+  if (options.model !== undefined && options.tier === undefined) {
+    throw new Error("--model needs --tier (simple or strong)");
+  }
+  const { env, cwd, clock } = deps;
+  const dataDir = resolveDataDir(env, cwd);
+  const config = loadUserConfig(dataDir);
+  const models = {
+    simple: config.agents?.classify?.simple ?? DEFAULT_CLASSIFY_MODELS.simple,
+    strong: config.agents?.classify?.strong ?? DEFAULT_CLASSIFY_MODELS.strong,
+  };
+  if (options.tier !== undefined && options.model !== undefined)
+    models[options.tier] = options.model;
+  const taxonomy = loadTaxonomy();
+  mkdirSync(dataDir, { recursive: true });
+  // Statements are read without the disk cache: they are never stored (ADR-0003).
+  const http = politeClient({ get: deps.judgeGet, clock, sleep: deps.sleep });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    const report = await classifyProblems({
+      db,
+      dataDir,
+      taxonomy,
+      runner: deps.runner,
+      clock,
+      models,
+      statement: (c) =>
+        fetchStatement(http, { site: c.site, code: c.problemCode, url: c.url }).catch(() => null),
+      ...(options.only === undefined ? {} : { only: options.only }),
+      ...(options.limit === undefined ? {} : { limit: options.limit }),
+      ...(options.tier === undefined ? {} : { tier: options.tier }),
+      force: options.force === true,
+      dryRun: options.dryRun === true,
+    });
+    io.out(options.report === true ? renderClassifyReport(report) : renderClassifySummary(report));
+  } finally {
+    await db.destroy();
+  }
+}
+
+/** A positive whole number for --limit. */
+export function parseLimit(value: string): number {
+  if (!/^\d+$/.test(value) || Number(value) < 1) {
+    throw new InvalidArgumentError("must be a whole number of at least 1");
+  }
+  return Number(value);
+}
+
 /** The `lubu` command tree. Commands are added here as tasks land. */
 export function buildProgram(io: Output, deps: ProgramDeps): Command {
   const program = new Command("lubu")
@@ -229,6 +300,26 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .action(async (options: SyncJudgesOptions, command: Command) => {
       try {
         await syncJudgesCommand(io, deps, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("classify")
+    .description("label every problem with the taxonomy, by agent (agy)")
+    .option("--only <sites>", "comma-separated sites", (v: string) => v.split(",").filter(Boolean))
+    .option("--limit <n>", "classify at most n problems", parseLimit)
+    .option("--dry-run", "ask the agent but write nothing")
+    .option("--force", "ignore the cache")
+    .addOption(
+      new Option("--tier <tier>", "send every problem to this tier").choices(["simple", "strong"]),
+    )
+    .option("--model <id>", "the model of the --tier (default: config.yaml)")
+    .option("-r, --report", "list every problem with its labels or why it has none")
+    .action(async (options: ClassifyCommandOptions, command: Command) => {
+      try {
+        await classifyCommand(io, deps, options);
       } catch (error) {
         command.error((error as Error).message);
       }

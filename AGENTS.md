@@ -82,6 +82,15 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   modo 600, carregado com `set -a; . ~/.config/lubu/gempro.env; set +a`).
   `lubu sync gempro [--refresh] [--report]` é o atalho para
   `lubu sync judges --only gempro`.
+- `lubu classify [--only <sites>] [--limit n] [--dry-run] [--force]
+  [--tier simple|strong --model <id>] [--report]` rotula cada problema com
+  a taxonomia (assunto e ideia) pelo `agy -p` (ADR-T08-1): lotes de 10 no
+  modelo simples (problemas com código de AC) e de 4 no forte (só o
+  enunciado, lido na hora e nunca guardado, ou escalada). Os modelos
+  padrão são `gemini-4-neon-low` e `gemini-4-neon-high`, trocáveis em
+  `config.yaml` (`agents: {classify: {simple: …, strong: …}}`); o
+  executável do `agy` vem de `LUBU_AGY_BIN` (padrão `agy`). Rodar de novo
+  só chama o agente para o que mudou.
 
 ## Skills de agente
 

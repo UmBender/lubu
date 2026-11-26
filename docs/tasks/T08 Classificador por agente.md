@@ -1,7 +1,7 @@
 ---
 id: T08
 title: Classificador por agente
-status: todo
+status: review
 wave: 0
 branch: task/T08-agent-classifier
 depends_on: [T03, T04, T05]
@@ -86,6 +86,23 @@ inválida, nunca consertada):
 - nenhum nó repetido; nenhuma primária ancestral de outra primária;
 - confiança em (0, 1].
 
+### Lotes
+
+Medido em 2026-11-26: uma chamada mínima ao `agy -p` gasta cerca de
+10 700 tokens de entrada só com o prompt de sistema do agente (igual com
+`--disable-slash-commands` e `--mode plan`), e a lista dos nós de assunto
+e ideia soma uns 4 000. Para pagar esse custo fixo uma vez por lote, e não
+por problema:
+
+- uma chamada classifica até 10 problemas no modelo simples e até 4 no
+  forte (configurável);
+- a resposta traz um resultado por problema, e cada um é validado,
+  gravado, guardado em cache e escalado **sozinho**: um item inválido não
+  derruba os outros do lote;
+- `agent_run` registra a chamada (o hash da entrada do lote), e a tabela
+  nova `agent_run_item` (migração `0003`) liga cada problema à chamada,
+  com o hash da entrada do problema e o resultado do item.
+
 ### Escalada para o modelo forte
 
 1. Problema com AC e código → modelo simples.
@@ -138,12 +155,17 @@ As duas execuções ficam em `agent_run`; os rótulos gravados são os da
   não fica em disco depois da execução.
   *Test:* `src/judges/statements.test.ts`; `src/agents/classify/classify.test.ts`
   › "classify never writes a statement to disk or database".
-- **AC-5** — A classificação grava `agent_run` (agente, modelo, prompt e
-  versão, hash, status, saída, datas) e os rótulos (`source = 'agent'`,
-  `agent_run_id`, papel, confiança, versão da taxonomia). Rodar de novo
-  não chama o agente (cache); `--force` ou uma versão nova do prompt
+- **AC-5** — A classificação manda os problemas em lotes (10 no simples,
+  4 no forte) e grava `agent_run` por chamada (agente, modelo, prompt e
+  versão, hash do lote, status, saída, datas), `agent_run_item` por
+  problema (hash da entrada, status do item) e os rótulos
+  (`source = 'agent'`, `agent_run_id`, papel, confiança, versão da
+  taxonomia), substituindo os rótulos de agente anteriores do mesmo
+  prompt. Um item inválido não afeta os outros do lote. Rodar de novo não
+  chama o agente (cache por item); `--force` ou uma versão nova do prompt
   chamam.
-  *Test:* `src/agents/classify/classify.test.ts`.
+  *Test:* `src/agents/classify/classify.test.ts`;
+  `src/store/migrations.test.ts` (a migração `0003`).
 - **AC-6** — Confiança baixa ou duas saídas inválidas no modelo simples
   escalam para o forte; as duas execuções ficam registradas e valem os
   rótulos da última `ok`.
@@ -190,6 +212,9 @@ As duas execuções ficam em `agent_run`; os rótulos gravados são os da
 - `src/judges/statements.ts` e teste; `tests/fixtures/judges/statements/**`
 - `tests/fixtures/fake-agy.mjs`
 - `src/store/config.ts` e teste
+- `src/store/migrations/0003-agent-run-item.ts`, `src/store/migrations/index.ts`,
+  `src/store/schema.ts`, `src/store/migrations.test.ts`, `src/store/db.test.ts`
+- `docs/architecture/Modelo de dados.md` (a tabela `agent_run_item`)
 - `src/cli/program.ts`, `src/cli/main.ts`, `src/cli/program.test.ts`
 - `vitest.config.ts` (limiar de `src/agents/**`)
 - `AGENTS.md` (o comando `lubu classify`)
@@ -197,13 +222,13 @@ As duas execuções ficam em `agent_run`; os rótulos gravados são os da
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T08): specify agent classifier acceptance criteria`
-- [ ] tests — `test(T08): add failing tests for the agent classifier`
-- [ ] models — `feat(T08): add agent runner, classify schema and types`
-- [ ] behaviour — `feat(T08): implement lubu classify`
-- [ ] quality — `chore(T08): pass lint, format and coverage ratchet`
-- [ ] pilot — `docs(T08): record the model pilot and set the defaults`
-- [ ] docs — `docs(T08): record agent classifier log`
+- [x] spec — `docs(T08): specify agent classifier acceptance criteria`
+- [x] tests — `test(T08): add failing tests for the agent classifier`
+- [x] models — `feat(T08): add agent runner, classify schema and types`
+- [x] behaviour — `feat(T08): implement lubu classify`
+- [x] quality — `chore(T08): pass lint, format and coverage ratchet`
+- [x] pilot — `feat(T08): set the classify models chosen by the pilot` (código + *Log*)
+- [x] docs — `docs(T08): record agent classifier log`
 
 ## Notas para o batch
 
@@ -218,3 +243,90 @@ As duas execuções ficam em `agent_run`; os rótulos gravados são os da
 
 - 2026-11-26 — Nota escrita com as decisões do dono, antes da integração
   da T05. A branch nasce da `main` depois que a T05 estiver `done`.
+- 2026-11-26 — Spec ajustada antes dos testes: o formato do
+  `agy -p --output-format json` foi visto numa chamada mínima
+  (`status`, `structured_output`, `usage`); o custo fixo de cerca de
+  10 700 tokens de entrada por chamada levou aos lotes (o dono pediu o
+  desenho que gasta menos tokens) e à tabela `agent_run_item`. As
+  fixtures de enunciado guardam a estrutura das páginas com o texto
+  trocado por um texto inventado (ADR-0003).
+- 2026-11-26 — Testes: duas correções em commits próprios, sem afrouxar
+  nada. (1) A tupla das tags do teste de entrada não passava no
+  typecheck. (2) O teste do limite de uso conferia os rótulos do
+  `cses:1072` depois da segunda execução, que é a que os grava; a mesma
+  asserção passou para logo depois da primeira.
+- 2026-11-26 — Comportamento: um problema sem código de AC tem o
+  enunciado lido **antes** das chamadas ao agente, para que um problema
+  sem código e sem enunciado seja pulado de cara e nunca conte como
+  pendente quando o limite de uso para a fila. O enunciado não entra no
+  hash da entrada (ele não é guardado e muda a cada leitura).
+- 2026-11-26 — Bug achado no piloto: os ids de modelo do `agy` já trazem o
+  nível (`gemini-3.8-flash-medium`), e o runner mandava também
+  `--effort low`, que o `agy` recusa como conflito. O teste do runner
+  usava `fake-model-low` com `--effort`, que o `agy` real recusaria;
+  ele passou a usar `fake-model` (commit `test` próprio). Correção: o
+  `--effort` só vai para ids sem nível. Teste:
+  `tests/regressions/T08-effort-conflict.test.ts` › "agy runner given a
+  model id with an effort level leaves out --effort", vermelho antes do
+  `fix(T08)`.
+- 2026-11-26 — Qualidade: teste novo "classify given a statement that
+  cannot be read skips the problem" (o ramo do erro de rede no CLI).
+  Limiar novo de `src/agents/**` no valor atingido (linhas 96,
+  statements 95, funções 100, branches 80): faltam casos estranhos do
+  envelope do `agy` e `?? null`.
+- 2026-11-26 — AC-10, piloto (cópia do banco com 30 problemas: 11 CF, 7
+  AtCoder, 6 CSES, 3 gempro e 3 `local:`; 25 com código de AC e 5 só com
+  o enunciado). Nível simples nos 30, forte em 10 (os 5 sem código e os
+  5 mais difíceis com código):
+
+  | Modelo | Nível | Válidas de primeira | Tags do judge cobertas | Tempo |
+  |---|---|---|---|---|
+  | gemini-3.8-flash-low | simples | 28/30 | 27/41 (66%) | 62 s |
+  | gemini-3.8-flash-medium | simples | 30/30 | 27/43 (63%) | 383 s |
+  | gemini-4-neon-low | simples | 30/30 | 28/43 (65%) | 118 s |
+  | gemini-4-neon-high | forte | 10/10 | 14/17 (82%) | 390 s |
+  | claude-sonnet-5-5-high | forte | 9/10 | 10/17 (59%) | 60 s |
+
+  Cerca de 22 mil tokens de entrada por lote. Os três candidatos ao
+  simples dão rótulos quase iguais; o `flash-low` não chega aos 95% de
+  saídas válidas. O Claude é conservador (confiança média 0,59). O dono
+  conferiu a comparação lado a lado e escolheu **`gemini-4-neon-low`**
+  (simples) e **`gemini-4-neon-high`** (forte), que viraram os padrões.
+- 2026-11-26 — Bug achado na execução real: 7 problemas do CF (2142A–E e
+  2198A–B, dos contests "Kotlin Heroes: Practice 13/14") foram pulados
+  sem enunciado, porque `/problemset/problem/<contest>/<letra>`
+  redireciona para uma página vazia em contests fora do problem set. O
+  teste de `statementUrl` esperava esse caminho e passou a esperar
+  `/contest/<contest>/problem/<letra>` (commit `test` próprio). Teste:
+  `tests/regressions/T08-cf-statement-outside-problemset.test.ts` ›
+  "statement url of a codeforces problem is its contest page", vermelho
+  antes do `fix(T08)`.
+- 2026-11-26 — AC-11, execução real (`LUBU_HOME=.lubu`, em background,
+  20:46–23:06 UTC):
+  - 177 chamadas: 110 no simples (`gemini-4-neon-low`, cerca de 30 s
+    por lote de 10) e 67 no forte (`gemini-4-neon-high`, cerca de 65 s
+    por lote de 4); 2,68 M tokens de entrada; todas `ok`;
+  - 1 item inválido (de 1 358), resolvido na segunda tentativa; nenhuma
+    falha;
+  - 7 pulados sem enunciado (o bug acima); depois da correção, a segunda
+    execução pulou os 1 357 pelo cache e classificou os 7 em 2 chamadas
+    (15,7 mil tokens);
+  - resultado: **os 1 364 problemas têm rótulos de agente**, 3 209
+    primários e 1 878 secundários. Por site: atcoder 367, cf 585, cses
+    183, gempro 56, dmoj 7 e `local:` 166;
+  - primários mais comuns: `implementation` 304, `greedy` 232,
+    `idea-reformulate` 152, `constructive` 125, `idea-sort-first` 118,
+    `math` 97.
+- 2026-11-26 — Observações para depois:
+  - **nenhuma escalada por confiança baixa**: o modelo simples sempre deu
+    0,6 ou mais na melhor primária de assunto. O limiar de 0,6 não
+    separou nada; se a T09 mostrar rótulos ruins no nível simples, a
+    escalada precisa de outro critério (ex.: discordância com as tags do
+    judge);
+  - `implementation` como primária em 304 problemas é genérico demais
+    para o modelo de habilidade; vale olhar na T09 se deve contar menos.
+- 2026-11-26 — Gates: `pnpm check` verde (56 arquivos, 312 testes, build
+  ok), `pnpm coverage` verde, `pnpm test:fuzz` verde.
+- 2026-11-26 — Review: o dono aprovou e pediu o merge; ADR-T08-1 vai para
+  `accepted`. Decisão para a T09: `implementation` deve pesar menos no
+  modelo de habilidade.
