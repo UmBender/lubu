@@ -19,6 +19,7 @@ import {
   type Sleep,
 } from "../judges/http.ts";
 import { renderSyncReport, renderSyncSummary } from "../judges/report.ts";
+import { gemproCredentials } from "../judges/gempro.ts";
 import { SOURCES, syncJudges, type Handles, type SourceId } from "../judges/sync.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
@@ -140,6 +141,7 @@ export async function syncJudgesCommand(
       clock,
       taxonomy,
       handles,
+      gempro: gemproCredentials(env),
       sources: options.only ?? SOURCES,
     });
     io.out(options.report === true ? renderSyncReport(report) : renderSyncSummary(report));

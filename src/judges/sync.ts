@@ -20,16 +20,18 @@ import {
   type CfSubmission,
 } from "./codeforces.ts";
 import { csesApi, CSES_SITE_URL, type CsesTask } from "./cses.ts";
-import type {
-  GemproCredentials,
-  GpCollection,
-  GpContestDetail,
-  GpProblem,
-  GpSubmission,
+import {
+  gemproApi,
+  GEMPRO_SITE_URL,
+  type GemproCredentials,
+  type GpCollection,
+  type GpContestDetail,
+  type GpProblem,
+  type GpSubmission,
 } from "./gempro.ts";
 import type { JudgeHttp } from "./http.ts";
-import { atcoderDifficulty, matchCfRound, normalizeName } from "./names.ts";
-import { atcoderVerdict, cfVerdict, type MappedVerdict } from "./verdicts.ts";
+import { atcoderDifficulty, matchCfRound, normalizeName, sameTitle } from "./names.ts";
+import { atcoderVerdict, cfVerdict, gemproVerdict, type MappedVerdict } from "./verdicts.ts";
 
 // `lubu sync judges` (T04): judge metadata, provisional problems, my old
 // submissions and judge tags, one transaction per source (ADR-T04-1,
@@ -116,6 +118,8 @@ interface ProblemMeta {
 interface ContestMeta {
   id: string;
   site: string;
+  /** "contest" unless said otherwise; a gempro collection is a "list". */
+  kind?: "contest" | "list";
   name: string;
   url: string | null;
   startsAt: string | null;
@@ -156,6 +160,7 @@ function emptyReport(source: SourceId): SourceReport {
 
 async function upsertContest(w: Writer, c: ContestMeta): Promise<void> {
   const fields = {
+    kind: c.kind ?? "contest",
     name: c.name,
     url: c.url,
     starts_at: c.startsAt,
@@ -164,7 +169,7 @@ async function upsertContest(w: Writer, c: ContestMeta): Promise<void> {
   };
   const existing = await w.trx
     .selectFrom("contest")
-    .select(["name", "url", "starts_at", "duration_s", "metadata_source"])
+    .select(["kind", "name", "url", "starts_at", "duration_s", "metadata_source"])
     .where("id", "=", c.id)
     .executeTakeFirst();
   if (existing === undefined) {
@@ -379,7 +384,7 @@ async function problemIdsOf(trx: Trx, site: string): Promise<string[]> {
 interface AttemptInput {
   problemId: string;
   participationId: number | null;
-  origin: "cf-api" | "atcoder-api";
+  origin: "cf-api" | "atcoder-api" | "gempro";
   mapped: MappedVerdict;
   submittedAt: string;
   language: string;
@@ -879,15 +884,221 @@ interface GpData {
 }
 
 async function fetchGempro(o: SyncOptions, report: SourceReport): Promise<GpData> {
-  void o;
-  void report;
-  return Promise.reject(new Error("todo"));
+  const api = gemproApi(o.http);
+  const contests: GpContestDetail[] = [];
+  for (const c of await api.contests()) contests.push(await api.contest(c.slug));
+  const collections = await api.collections();
+  const problems = await api.problems();
+  if (o.gempro === undefined || o.gempro === null) {
+    report.warnings.push("no gempro credentials: my submissions were skipped");
+    return { contests, collections, problems, submissions: [] };
+  }
+  const token = await api.login(o.gempro);
+  return { contests, collections, problems, submissions: await api.mySubmissions(token) };
+}
+
+/** The number at the end of a list item's slug ("tqs-bfs-09" → 9). */
+function itemNumber(slug: string): number | null {
+  const match = /-(\d+)$/.exec(slug);
+  return match?.[1] === undefined ? null : Number(match[1]);
 }
 
 async function applyGempro(w: Writer, data: GpData): Promise<void> {
-  void w;
-  void data;
-  return Promise.reject(new Error("todo"));
+  const contestBySlug = new Map(data.contests.map((c) => [c.slug, c]));
+  const listBySlug = new Map(data.collections.map((c) => [c.slug, c]));
+  const titleOf = new Map(data.problems.map((p) => [p.slug, p.title]));
+  // Where each problem lives: its contest and letter, else its list and item.
+  const home = new Map<string, { parent: string; idx: string }>();
+  for (const list of data.collections) {
+    list.problemSlugs.forEach((slug, i) => {
+      home.set(slug, { parent: list.slug, idx: String(itemNumber(slug) ?? i + 1) });
+    });
+  }
+  for (const contest of data.contests) {
+    for (const p of contest.problems) {
+      home.set(p.slug, { parent: contest.slug, idx: p.label });
+      if (!titleOf.has(p.slug)) titleOf.set(p.slug, p.title);
+    }
+  }
+
+  const doneParents = new Set<string>();
+  async function ensureParent(slug: string): Promise<void> {
+    if (doneParents.has(slug)) return;
+    const contest = contestBySlug.get(slug);
+    const list = listBySlug.get(slug);
+    if (contest !== undefined) {
+      const start = Date.parse(contest.startsAt);
+      await upsertContest(w, {
+        id: `gempro:${slug}`,
+        site: "gempro",
+        name: contest.title,
+        url: `${GEMPRO_SITE_URL}/contests/${slug}`,
+        startsAt: new Date(start).toISOString(),
+        durationS: Math.round((Date.parse(contest.endsAt) - start) / 1000),
+        source: "gempro",
+      });
+    } else if (list !== undefined) {
+      await upsertContest(w, {
+        id: `gempro:${slug}`,
+        site: "gempro",
+        kind: "list",
+        name: list.title,
+        url: `${GEMPRO_SITE_URL}/collections/${slug}`,
+        startsAt: null,
+        durationS: null,
+        source: "gempro",
+      });
+    }
+    doneParents.add(slug);
+  }
+
+  const doneProblems = new Set<string>();
+  async function ensureProblem(slug: string): Promise<void> {
+    if (doneProblems.has(slug)) return;
+    const where = home.get(slug);
+    if (where !== undefined) await ensureParent(where.parent);
+    await upsertProblem(w, {
+      id: `gempro:${slug}`,
+      site: "gempro",
+      code: slug,
+      contestId: where === undefined ? null : `gempro:${where.parent}`,
+      idx: where?.idx ?? null,
+      name: titleOf.get(slug) ?? null,
+      url: `${GEMPRO_SITE_URL}/problems/${slug}`,
+      difficulty: null,
+      difficultyScale: null,
+      source: "gempro",
+    });
+    doneProblems.add(slug);
+  }
+
+  // 1. Provisional problems: contest + letter, list + item, or title.
+  const mine = new Set(data.submissions.map((s) => s.problemSlug));
+  const byTitle = groupBy(
+    [...titleOf].map(([slug, title]) => ({ id: slug, name: normalizeName(title) })),
+    (p) => p.name,
+  );
+  for (const lookup of await lookupsOf(w.trx, "gempro", ["gempro"])) {
+    let target: string | null = null;
+    let reason: string | null = null;
+    const parentName = lookup.contest_name;
+    if (parentName !== null) {
+      const contests = data.contests.filter((c) => sameTitle(parentName, c.title));
+      const lists = data.collections.filter((c) => sameTitle(parentName, c.title));
+      const idx = lookup.idx ?? "";
+      const [contest] = contests;
+      const [list] = lists;
+      if (contests.length === 1 && contest !== undefined) {
+        const found = contest.problems.find((p) => p.label.toUpperCase() === idx.toUpperCase());
+        if (found === undefined) reason = `no problem ${idx} in ${contest.slug}`;
+        else target = found.slug;
+      } else if (contests.length === 0 && lists.length === 1 && list !== undefined) {
+        const n = Number(idx);
+        const found =
+          list.problemSlugs.find((slug) => itemNumber(slug) === n) ??
+          (Number.isInteger(n) && n >= 1 ? list.problemSlugs[n - 1] : undefined);
+        if (found === undefined) reason = `no item ${idx} in ${list.slug}`;
+        else target = found;
+      } else if (contests.length + lists.length === 0) {
+        reason = `no gempro contest or list matches "${parentName}"`;
+      } else {
+        reason = `${contests.length + lists.length} gempro contests or lists match "${parentName}"`;
+      }
+    } else {
+      const name = lookup.name ?? "";
+      const pick = pickByName(name, byTitle.get(normalizeName(name)) ?? [], mine);
+      target = pick.id;
+      reason = pick.reason;
+    }
+    if (target !== null) {
+      await ensureProblem(target);
+      await resolveProvisional(w, lookup.problem_id, `gempro:${target}`, false);
+    }
+    w.resolutions.push({
+      problemId: lookup.problem_id,
+      method: "gempro",
+      target: target === null ? null : `gempro:${target}`,
+      reason,
+    });
+  }
+
+  // 2. Metadata of the problems already in the database.
+  for (const id of await problemIdsOf(w.trx, "gempro")) {
+    const slug = id.slice("gempro:".length);
+    if (titleOf.has(slug) || home.has(slug)) await ensureProblem(slug);
+  }
+
+  // 3. Submissions, linked to the live participation when inside the contest.
+  const known = await knownExternalIds(w.trx, "gempro");
+  const participations = new Map<string, number>();
+  async function liveParticipation(contest: GpContestDetail): Promise<number> {
+    const cached = participations.get(contest.slug);
+    if (cached !== undefined) return cached;
+    await ensureParent(contest.slug);
+    const startedAt = new Date(Date.parse(contest.startsAt)).toISOString();
+    const existing = await w.trx
+      .selectFrom("participation")
+      .select("id")
+      .where("contest_id", "=", `gempro:${contest.slug}`)
+      .where("mode", "=", "live")
+      .where("started_at", "=", startedAt)
+      .executeTakeFirst();
+    let id = existing?.id;
+    if (id === undefined) {
+      const inserted = await w.trx
+        .insertInto("participation")
+        .values({
+          contest_id: `gempro:${contest.slug}`,
+          mode: "live",
+          started_at: startedAt,
+          rank: null,
+          score: null,
+          penalty: null,
+          rating_before: null,
+          rating_after: null,
+          source: "gempro",
+          external_id: contest.slug,
+          created_at: w.now,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      id = inserted.id;
+      w.report.participationsAdded++;
+    }
+    participations.set(contest.slug, id);
+    return id;
+  }
+  const ordered = [...data.submissions].sort(
+    (a, b) => Date.parse(a.submittedAt) - Date.parse(b.submittedAt) || (a.id < b.id ? -1 : 1),
+  );
+  for (const s of ordered) {
+    const mapped = gemproVerdict(s.status, s.verdict);
+    if (mapped === null) continue;
+    await ensureProblem(s.problemSlug);
+    const at = Date.parse(s.submittedAt);
+    const parent = home.get(s.problemSlug)?.parent;
+    const contest = parent === undefined ? undefined : contestBySlug.get(parent);
+    const inside =
+      contest !== undefined &&
+      Date.parse(contest.startsAt) <= at &&
+      at < Date.parse(contest.endsAt);
+    await insertAttempt(
+      w,
+      {
+        problemId: `gempro:${s.problemSlug}`,
+        participationId: inside ? await liveParticipation(contest) : null,
+        origin: "gempro",
+        mapped,
+        submittedAt: new Date(at).toISOString(),
+        language: s.languageKey,
+        failedTest: null,
+        timeMs: s.maxTimeMs,
+        memoryKb: s.peakMemoryKb,
+        externalId: s.id,
+      },
+      known,
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------

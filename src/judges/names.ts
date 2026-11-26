@@ -122,7 +122,17 @@ export function atcoderDifficulty(raw: number): number {
  * ("educational" and "educacional").
  */
 export function sameTitle(a: string, b: string): boolean {
-  void a;
-  void b;
-  throw new Error("todo");
+  const words = (title: string) =>
+    normalizeName(title.normalize("NFD").replace(/\p{M}/gu, ""))
+      .split(" ")
+      .filter((w) => w !== "" && w !== "contest");
+  const left = words(a);
+  const right = words(b);
+  if (left.length === 0 || left.length !== right.length) return false;
+  return left.every((w, i) => {
+    const other = right[i] ?? "";
+    if (w === other) return true;
+    const textual = !/\d/.test(w) && !/\d/.test(other);
+    return textual && w.length >= 5 && other.length >= 5 && w.slice(0, 5) === other.slice(0, 5);
+  });
 }
