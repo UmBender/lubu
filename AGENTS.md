@@ -67,6 +67,14 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `$XDG_DATA_HOME/lubu`, senão `~/.local/share/lubu`). Rodar de novo não
   duplica nada; `--report` lista as exclusões e as pastas ambíguas com a
   sugestão de override.
+- `lubu sync judges [--only codeforces,atcoder,cses] [--cf-handle <h>]
+  [--atcoder-handle <h>] [--refresh] [--report]` consulta o Codeforces, o
+  AtCoder Problems e o CSES (ADR-T04-1): preenche os metadados dos
+  problemas, resolve os provisórios `local:` de match único (ADR-T04-2),
+  importa minhas submissões antigas e participações no CF e grava as tags
+  como rótulos. Os handles ficam em `<dados>/config.yaml`
+  (`handles: {codeforces: …, atcoder: …}`); as respostas, em
+  `<dados>/cache/` (24 h para catálogos, 1 h para os meus dados).
 
 ## Skills de agente
 

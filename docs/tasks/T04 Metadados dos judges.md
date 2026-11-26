@@ -1,7 +1,7 @@
 ---
 id: T04
 title: Metadados dos judges
-status: in-progress
+status: review
 wave: 0
 branch: task/T04-judge-metadata
 depends_on: [T02, T03]
@@ -222,6 +222,8 @@ provisórios e as tentativas dos judges, no
 - `src/cli/program.ts`, `src/cli/main.ts`, `src/cli/program.test.ts`
 - `tests/fixtures/judges/**` (respostas gravadas, recortadas e sem dados
   de terceiros) e `tests/fixtures/judges.ts` (o GET falso)
+- `tests/regressions/T04-good-bye-2025.test.ts` (bug achado na execução
+  real, ver *Log*)
 - `vitest.config.ts` (limiar de `src/judges/**`; `src/judges/fetch.ts`
   fora da cobertura, como o `main.ts`)
 - `AGENTS.md` (o comando `lubu sync judges`)
@@ -230,12 +232,12 @@ provisórios e as tentativas dos judges, no
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T04): specify judge metadata acceptance criteria`
-- [ ] tests — `test(T04): add failing tests for judge sync`
-- [ ] models — `feat(T04): add judge clients, schemas and sync types`
-- [ ] behaviour — `feat(T04): implement lubu sync judges`
-- [ ] quality — `chore(T04): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T04): record judge metadata log`
+- [x] spec — `docs(T04): specify judge metadata acceptance criteria`
+- [x] tests — `test(T04): add failing tests for judge sync`
+- [x] models — `feat(T04): add judge clients, schemas and sync types`
+- [x] behaviour — `feat(T04): implement lubu sync judges`
+- [x] quality — `chore(T04): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T04): record judge metadata log`
 
 ## Notas para o batch
 
@@ -261,3 +263,54 @@ provisórios e as tentativas dos judges, no
   kenkoooo dá como contest de `abc363_a` o `adt_easy_20261119_2` (o
   último reuso). O contest de cada problema passa a vir do
   `contest-problem.json`: o de início mais antigo.
+- 2026-11-26 — Fixtures: recortes das respostas reais de 2026-11-26
+  (`tests/fixtures/judges/`), com o meu handle trocado por `lubu-owner`,
+  os colegas de time por `teammate-<n>`, o nome do time por `team-<n>` e
+  sem `preparedBy`/`websiteUrl` nos gyms. O HTML do CSES ficou com as 3
+  primeiras tarefas de cada seção e as que os testes citam.
+- 2026-11-26 — Comportamento: todos os testes passaram com o código do
+  passo 5; nenhum teste mudou. Detalhes que os testes não fixam:
+  - as fontes rodam na ordem `codeforces`, `atcoder`, `cses`, e cada uma
+    busca tudo antes de abrir a transação;
+  - um problema do CF é criado a partir da própria submissão quando não
+    está no `problemset` (gyms); o mesmo vale para o contest, com o nome
+    `Gym <id>` ou `Contest <id>`;
+  - a contagem `labels` do resumo é de rótulos gravados nesta execução
+    (a sincronização regrava os seus a cada vez), não de rótulos novos.
+- 2026-11-26 — Qualidade: o lint pediu o `cause` no erro de YAML do
+  `config.yaml`; o laço de repetição do `politeClient` foi simplificado
+  sem mudar o comportamento; teste novo "sync judges given an empty
+  source list exits non-zero" para o ramo da lista vazia.
+- 2026-11-26 — Cobertura: `src/judges/**` ganhou limiar no valor atingido
+  (linhas 99, statements 98, funções 100, branches 84). O que falta são os
+  `?? null` dos campos opcionais das APIs e guardas para respostas que as
+  fixtures não têm (JSON inválido, contest sem início). O `fetch.ts` (a
+  rede real) fica fora da cobertura, como o `main.ts`. `src/cli/**` e
+  `src/store/**` continuam em 100.
+- 2026-11-26 — Bug achado na execução real: "good bye 2025" batia com
+  dois contests, "Good Bye 2025" (2178) e "Good Bye 2024: 2025 is NEAR"
+  (2053), porque um nome sem número de round aceitava qualquer contest
+  que tivesse todas as palavras. Correção: entre vários, ficam os que não
+  têm palavras a mais. Teste: `tests/regressions/T04-good-bye-2025.test.ts`
+  › "cf round match given good bye 2025 picks the contest with exactly
+  those words", commitado vermelho antes do `fix(T04)`.
+- 2026-11-26 — AC-16, execução real (`LUBU_HOME=.lubu node bin/lubu.js
+  sync judges --report`, depois do `import comp` da T02, cerca de 24 s):
+  - codeforces: 33 problemas atualizados, 552 criados, 930 tentativas,
+    103 participações (81 ao vivo, 22 virtuais), 1 543 rótulos;
+  - atcoder: 263 atualizados, 104 criados, 494 tentativas;
+  - cses: 30 atualizados, 153 criados, 180 rótulos;
+  - provisórios: 540 resolvidos (536 na primeira execução e os 4 de
+    "good bye 2025" depois da correção), 221 pendentes: `gempro` 66,
+    `contest-name` 69 (59 CF, 10 AtCoder), `manual` 57, `codechef-contest`
+    13, `cf-round` 4 (letras C sem C1/C2 no contest: 2065C, 2143C2,
+    2143D, 2171C), `problem-name` 7 e `cses-name` 5 (nomes com erro de
+    digitação no comp, como "sumbarray sums i", ou que não são do CF);
+  - rótulos por site: cf 542 de 585, cses 180 de 183, atcoder 0 de 367
+    (sem tags), dmoj 0 de 7, `local` 0 de 221. Precisam do classificador:
+    641 problemas;
+  - tentativas `comp` com `exact`: 619 de 1 100 (eram 335);
+  - segunda execução (do cache): nada novo. `lubu import comp` depois:
+    0 novas, 1 100 inalteradas (segue os aliases). O `~/comp` ficou igual.
+- 2026-11-26 — Gates: `pnpm check` verde (44 arquivos, 217 testes, build
+  ok), `pnpm coverage` verde, `pnpm test:fuzz` verde.
