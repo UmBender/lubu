@@ -61,14 +61,17 @@ O dono preenche *Veredicto* com `accepted`, `later` ou `rejected`.
 
 | # | Ideia | Valor | Tamanho | Risco | Custo | Nota | Veredicto |
 |---|-------|-------|---------|-------|-------|------|-----------|
-| 1 | C3 Ficha rica da tentativa | 4 | S | baixo | 1 | 4.00 | pending |
-| 2 | C5 Debrief depois do contest | 4 | S | baixo | 1 | 4.00 | pending |
-| 3 | C6 Captura sem digitar | 4 | S | baixo | 1 | 4.00 | pending |
-| 4 | C1 Local como fonte, API como reforço | 5 | M | baixo | 2 | 2.50 | pending |
-| 5 | C2 Sessão de trabalho no problema | 5 | M | baixo | 2 | 2.50 | pending |
-| 6 | C4 Causa da falha e o que consertou | 5 | M | médio | 3 | 1.67 | pending |
-| 7 | C7 Causa sugerida pelo agente | 3 | M | médio | 3 | 1.00 | pending |
-| 8 | C8 Execuções locais com `lubu run` | 4 | L | médio | 5 | 0.80 | pending |
+| 1 | C3 Ficha rica da tentativa | 4 | S | baixo | 1 | 4.00 | accepted |
+| 2 | C5 Debrief depois do contest | 4 | S | baixo | 1 | 4.00 | accepted |
+| 3 | C6 Captura sem digitar | 4 | S | baixo | 1 | 4.00 | accepted |
+| 4 | C1 Local como fonte, API como reforço | 5 | M | baixo | 2 | 2.50 | accepted |
+| 5 | C2 Sessão de trabalho no problema | 5 | M | baixo | 2 | 2.50 | accepted |
+| 6 | C4 Causa da falha e o que consertou | 5 | M | médio | 3 | 1.67 | accepted |
+| 7 | C7 Causa sugerida pelo agente | 3 | M | médio | 3 | 1.00 | later |
+| 8 | C8 Execuções locais com `lubu run` | 4 | L | médio | 5 | 0.80 | later |
+
+Veredictos do dono em 2026-11-26: o ranking foi aceito como está (C1–C6
+`accepted`, C7 e C8 `later`).
 
 ## Lista curta recomendada
 
