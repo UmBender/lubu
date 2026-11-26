@@ -1,7 +1,7 @@
 ---
 id: T05
 title: Sincronização do gempro
-status: review
+status: done
 wave: 0
 branch: task/T05-gempro-sync
 depends_on: [T02, T04]
