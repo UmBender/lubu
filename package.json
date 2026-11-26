@@ -1,0 +1,55 @@
+{
+  "name": "lubu",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local competitive programming tutor: problem database, attempt tracker, AI solution reviews and an adaptive study plan.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "packageManager": "pnpm@10.34.9",
+  "bin": {
+    "lubu": "bin/lubu.js"
+  },
+  "scripts": {
+    "lubu": "node bin/lubu.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:fuzz": "FC_NUM_RUNS=20000 vitest run .prop.test --testTimeout=300000",
+    "coverage": "vitest run --coverage",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build",
+    "install:cli": "node scripts/install-cli.js"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3",
+      "esbuild"
+    ]
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "cheerio": "1.2.0",
+    "commander": "15.1.0",
+    "kysely": "0.29.9",
+    "tsx": "4.23.15",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "22.20.7",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.15.0",
+    "fast-check": "4.11.0",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

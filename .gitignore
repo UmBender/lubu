@@ -1,0 +1,19 @@
+# Obsidian vault settings and state
+docs/.obsidian/
+docs/.trash/
+
+# Build, dependencies and test output
+node_modules/
+dist/
+coverage/
+
+# Local data of the tutor (database, code store, caches)
+/.lubu/
+
+# Environment files may hold secrets (ADR-0002)
+.env
+.env.*
+
+# Unattended batch runs (skill batch-tasks): plan, state, logs
+/.batch/
+/.batch-*/

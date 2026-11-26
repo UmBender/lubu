@@ -1,0 +1,6 @@
+dist
+coverage
+pnpm-lock.yaml
+tests/fixtures
+# Markdown (vault notes, AGENTS.md, skills) is formatted by hand.
+*.md
