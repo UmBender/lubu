@@ -50,7 +50,16 @@ export function readRepo(path: string, ref: string, env: Env): RepoSnapshot {
     throw new GitError(`unknown git ref in ${path}: ${ref}`);
   }
   const commits = parseLog(
-    git(["log", "--reverse", "-z", "--name-status", "-M", "--no-color", `--format=${LOG_FORMAT}`, head]),
+    git([
+      "log",
+      "--reverse",
+      "-z",
+      "--name-status",
+      "-M",
+      "--no-color",
+      `--format=${LOG_FORMAT}`,
+      head,
+    ]),
   );
   const tree = parseTree(git(["ls-tree", "-r", "-z", "--full-tree", head]));
   const read = (hashes: readonly string[]): Map<string, Buffer> => {

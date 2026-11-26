@@ -122,7 +122,8 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
       try {
         await importCompCommand(io, deps, options);
       } catch (error) {
-        command.error(error instanceof Error ? error.message : String(error));
+        // Everything the import throws is an Error (ours, node's, git's).
+        command.error((error as Error).message);
       }
     });
 

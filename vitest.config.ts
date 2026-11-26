@@ -18,6 +18,9 @@ export default defineConfig({
       thresholds: {
         "src/core/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
         "src/cli/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
+        // Below 100: `?? ""` fallbacks forced by noUncheckedIndexedAccess and
+        // defensive guards (alias loops, truncated git output); see the T02 Log.
+        "src/ingest/**": { lines: 98, statements: 97, functions: 100, branches: 84 },
         "src/store/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
         "src/taxonomy/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
       },

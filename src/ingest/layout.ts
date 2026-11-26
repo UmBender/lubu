@@ -86,9 +86,12 @@ function classifyContest(segments: readonly string[], stem: string, make: Make):
   else unitLength = 2;
   if (segments.length <= unitLength) return null;
   const inner = segments.slice(unitLength);
-  const layout: LayoutId = unitLength === 3 || !DIGITS.test(first) ? "L3" : inner.length === 1 ? "L1" : "L2";
+  const layout: LayoutId =
+    unitLength === 3 || !DIGITS.test(first) ? "L3" : inner.length === 1 ? "L1" : "L2";
   if (inner.length === 1) {
-    return LETTER.test(stem) ? make(layout, unitLength, stem, 0) : make(layout, unitLength, null, null);
+    return LETTER.test(stem)
+      ? make(layout, unitLength, stem, 0)
+      : make(layout, unitLength, null, null);
   }
   const folder = inner[0] ?? "";
   const folderLetter = LETTER.test(folder) ? folder : null;

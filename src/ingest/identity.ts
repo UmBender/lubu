@@ -213,7 +213,12 @@ const squash = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]/g
 const ATCODER_CONTEST = /^(?:atcoder )?(beginner|regular|grand) contest (\d+)\b/;
 const ATCODER_WEEKDAY = /^(?:atcoder )?weekday contest (\d+)(?: beta)?\b/;
 const ATCODER_PREFIX: Record<string, string> = { beginner: "abc", regular: "arc", grand: "agc" };
-const CF_ROUND = [/\bround\s*#?\d+/, /^(?:good bye|hello) \d{4}/, /^(?:contest )?\d+(?: div|$)/, /kotlin heroes/];
+const CF_ROUND = [
+  /\bround\s*#?\d+/,
+  /^(?:good bye|hello) \d{4}/,
+  /^(?:contest )?\d+(?: div|$)/,
+  /kotlin heroes/,
+];
 const CF_DIVISION = /div\.?\s*(\d)(?:\s*\+\s*(?:div\.?\s*)?(\d))?/i;
 const CODECHEF_STARTERS = /\bstarters \d+/;
 
@@ -226,11 +231,7 @@ function withoutSiteName(name: string, site: SiteId): string {
   return lower;
 }
 
-function unknownIdentity(
-  layout: PathLayout,
-  reason: string,
-  name: string | null,
-): Identity {
+function unknownIdentity(layout: PathLayout, reason: string, name: string | null): Identity {
   const suffix = layout.letter === null ? "" : `-${layout.letter.toLowerCase()}`;
   return build({
     problemId: `local:comp-${slugify(layout.unit)}${suffix}`,
@@ -267,7 +268,8 @@ function contestIdentity(
     const abc = ATCODER_CONTEST.exec(lower);
     const awc = ATCODER_WEEKDAY.exec(lower);
     let code: string | null = null;
-    if (abc !== null) code = `${ATCODER_PREFIX[abc[1] ?? ""] ?? ""}${(abc[2] ?? "").padStart(3, "0")}`;
+    if (abc !== null)
+      code = `${ATCODER_PREFIX[abc[1] ?? ""] ?? ""}${(abc[2] ?? "").padStart(3, "0")}`;
     else if (awc !== null) code = `awc${(awc[1] ?? "").padStart(4, "0")}`;
     if (code !== null) {
       return build({
@@ -287,7 +289,8 @@ function contestIdentity(
     grade = "B";
     method = "cf-round";
     const div = CF_DIVISION.exec(lower);
-    if (div !== null) division = div[2] === undefined ? (div[1] ?? null) : `${div[1] ?? ""}+${div[2]}`;
+    if (div !== null)
+      division = div[2] === undefined ? (div[1] ?? null) : `${div[1] ?? ""}+${div[2]}`;
   } else if (site === "codechef" && applies && CODECHEF_STARTERS.test(lower)) {
     grade = "B";
     method = "codechef-contest";
@@ -324,7 +327,14 @@ function questionIdentity(
       idx: item,
       grade: "C",
       reason: `gempro lookup of item ${item} of "${contestName}"`,
-      lookup: { site: "gempro", method: "gempro", contestName, division: null, idx: item, name: null },
+      lookup: {
+        site: "gempro",
+        method: "gempro",
+        contestName,
+        division: null,
+        idx: item,
+        name: null,
+      },
     });
   }
   const fromClaim = applies && claim.name !== "";

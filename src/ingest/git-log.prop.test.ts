@@ -33,7 +33,9 @@ const change: fc.Arbitrary<FileChange> = fc.oneof(
 const commit: fc.Arbitrary<CommitRecord> = fc.record({
   hash,
   authorDate: fc.constantFrom("2024-01-07T10:00:00-03:00", "2026-11-26T03:26:19+00:00"),
-  subject: fc.string({ maxLength: 40 }).filter((s) => !/[\0\x1e\x1f\n]/.test(s)),
+  subject: fc
+    .string({ maxLength: 40 })
+    .filter((s) => !["\0", "\x1e", "\x1f", "\n"].some((c) => s.includes(c))),
   changes: fc.array(change, { maxLength: 5 }),
 });
 

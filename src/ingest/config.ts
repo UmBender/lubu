@@ -119,7 +119,7 @@ function parseYaml<T>(text: string, schema: z.ZodType<T>, what: string): T {
   try {
     data = parse(text);
   } catch (error) {
-    throw new Error(`invalid YAML in the ${what}: ${String(error)}`);
+    throw new Error(`invalid YAML in the ${what}: ${String(error)}`, { cause: error });
   }
   const result = schema.safeParse(data);
   if (!result.success) {
@@ -191,7 +191,9 @@ export function pathExclusion(path: string, rules: ImportRules): ExcludeRule | n
 
 /** The commit rule whose hash prefix matches `hash`. */
 export function commitExclusion(hash: string, rules: ImportRules): ExcludeRule | null {
-  return rules.exclude.find((rule) => rule.kind === "commit" && hash.startsWith(rule.value)) ?? null;
+  return (
+    rules.exclude.find((rule) => rule.kind === "commit" && hash.startsWith(rule.value)) ?? null
+  );
 }
 
 /** The override with the longest path that is `path` or one of its folders. */

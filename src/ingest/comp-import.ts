@@ -96,14 +96,21 @@ function extensionOf(path: string): string {
 function selectCandidates(
   snapshot: RepoSnapshot,
   options: ImportOptions,
-): { candidates: Candidate[]; excluded: ExcludedFile[]; nonSource: number; blobs: Map<string, Buffer> } {
+): {
+  candidates: Candidate[];
+  excluded: ExcludedFile[];
+  nonSource: number;
+  blobs: Map<string, Buffer>;
+} {
   const { rules, overrides } = options;
   const languages = new Set(rules.languages.map((l) => l.ext));
   const origins = originCommits(snapshot.commits);
   const excluded: ExcludedFile[] = [];
   let nonSource = 0;
   const kept: Candidate[] = [];
-  const entries = [...snapshot.tree].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const entries = [...snapshot.tree].sort((a, b) =>
+    a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
+  );
   for (const entry of entries) {
     const { path } = entry;
     if (!languages.has(extensionOf(path))) {
@@ -294,31 +301,31 @@ async function removeOrphanProvisionals(db: Kysely<Database>): Promise<number> {
     .select("p.id")
     .where("p.id", "like", "local:%")
     .where("p.metadata_source", "=", "comp")
-    .where(({ not, exists, selectFrom }) =>
-      not(
-        exists(
-          selectFrom("attempt")
-            .select("attempt.id")
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom("attempt")
+            .select("p.id as ref")
             .whereRef("attempt.problem_id", "=", "p.id")
             .unionAll(
-              selectFrom("problem_label")
-                .select("problem_label.id")
+              eb
+                .selectFrom("problem_label")
+                .select("p.id as ref")
                 .whereRef("problem_label.problem_id", "=", "p.id"),
             )
             .unionAll(
-              selectFrom("plan_item")
-                .select("plan_item.id")
+              eb
+                .selectFrom("plan_item")
+                .select("p.id as ref")
                 .whereRef("plan_item.problem_id", "=", "p.id"),
+            )
+            .unionAll(
+              eb
+                .selectFrom("problem_alias")
+                .select("p.id as ref")
+                .whereRef("problem_alias.problem_id", "=", "p.id"),
             ),
-        ),
-      ),
-    )
-    .where(({ not, exists, selectFrom }) =>
-      not(
-        exists(
-          selectFrom("problem_alias")
-            .select("problem_alias.alias")
-            .whereRef("problem_alias.problem_id", "=", "p.id"),
         ),
       ),
     )
@@ -370,7 +377,10 @@ export async function importComp(options: ImportOptions): Promise<ImportReport> 
       layout: candidate.layout,
       claim: parseCommitSubject(candidate.origin.subject),
       mixed: (unitsByCommit.get(candidate.origin.hash)?.size ?? 0) > 1,
-      readmeUrl: readmeText === undefined || readmeText === null ? null : readmeLink(readmeText.toString("utf8")),
+      readmeUrl:
+        readmeText === undefined || readmeText === null
+          ? null
+          : readmeLink(readmeText.toString("utf8")),
       override: candidate.override,
     });
     const content = blobs.get(candidate.hash) ?? Buffer.alloc(0);

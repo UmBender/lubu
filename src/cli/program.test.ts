@@ -129,6 +129,22 @@ describe("lubu program", () => {
     expect(second.out).toContain("ambiguous folders");
   });
 
+  it("import comp given an overrides file resolves it against the working folder", async () => {
+    // Arrange
+    const home = tempDir();
+    const deps = { ...DEPS, cwd: home, env: { ...hermeticGitEnv(), LUBU_HOME: home } };
+
+    // Act
+    const result = await runAsync(
+      ["import", "comp", "--path", home, "--overrides", "o.yaml"],
+      deps,
+    );
+
+    // Assert
+    expect(result.code).not.toBe(0);
+    expect(result.err).toContain(join(home, "o.yaml"));
+  });
+
   it("import comp given a folder that is not a git repository exits non-zero", async () => {
     // Arrange
     const home = tempDir();

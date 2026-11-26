@@ -12,6 +12,7 @@ import {
   MASS_COMMIT_SUBJECT,
   cpp,
   createCompFixture,
+  createRepo,
   hermeticGitEnv,
 } from "../../tests/fixtures/comp-repo.ts";
 import { fixedClock } from "../core/clock.ts";
@@ -415,6 +416,35 @@ describe("comp import", () => {
       .execute();
     expect(stale).toEqual([]);
     expect(report.removedProvisional).toBe(2);
+  });
+
+  it("import excludes a source outside every layout as no-layout", async () => {
+    // Arrange
+    const ctx = await setup();
+    const other = tempDir("lubu-comp-other-");
+    createRepo(other, [
+      {
+        subject: "add: question x from cses",
+        date: "2025-01-01T12:00:00-03:00",
+        write: { "notes/x.cpp": cpp("note"), "questions/x/main.cpp": cpp("x") },
+      },
+    ]);
+
+    // Act
+    const report = await importComp({
+      repo: other,
+      ref: "HEAD",
+      env: hermeticGitEnv(),
+      rules: loadImportRules(),
+      overrides: [],
+      db: ctx.db,
+      dataDir: ctx.dataDir,
+      clock: fixedClock(NOW),
+    });
+
+    // Assert
+    expect(report.excluded.map((e) => [e.path, e.rule])).toEqual([["notes/x.cpp", "no-layout"]]);
+    expect(report.solutions.map((s) => s.path)).toEqual(["questions/x/main.cpp"]);
   });
 
   it("override ignores a folder and re-includes an excluded file but never a third party one", async () => {
