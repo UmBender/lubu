@@ -5,7 +5,7 @@ status: review
 wave: 0
 branch: task/T01-comp-inventory
 depends_on: []
-adrs: [ADR-0003]
+adrs: [ADR-0003, ADR-T01-1]
 feature:
 tutorial:
 tags: [task]
@@ -105,4 +105,8 @@ Task só de documentação: cada critério é provado por uma seção de
   importador não repetir o erro (os comentários de linha não podem usar
   um `.` que casa quebra de linha).
 - 2026-11-26 — `pnpm check` verde (nada de código mudou).
+- 2026-11-26 — Respostas do dono às 9 perguntas registradas em
+  [[Inventário do comp#Respostas do dono (2026-11-26)]] e no
+  [[ADR-T01-1 Scope of the comp import]]. A pergunta 6 (data do AC)
+  ficou sem resposta, e o padrão adotado foi o recomendado.
 

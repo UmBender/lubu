@@ -401,3 +401,33 @@ indicou:
 9. **Contests div.1 + div.2 simultâneos do Codeforces:** a pasta guarda as
    soluções da sua divisão. Basta escolher o id pela divisão do commit
    ("div.2") e, quando o commit não diz, pela letra?
+
+## Respostas do dono (2026-11-26)
+
+Decisões registradas no [[ADR-T01-1 Scope of the comp import]]:
+
+1. **`gempro/refs/contest_5/`** é código do dono: um contest do gempro de
+   antes de ele usar `contest/<n>` para o gempro. **Entra**, como
+   gempro "contest 5" (grau C até o scraper da T05).
+2. **Commits em massa:** o dono não lembra a origem. As soluções que só
+   eles criaram (132, cerca de 30 pastas) **ficam de fora**. Nada de
+   heurística por data para elas.
+3. **Arquivos auxiliares** (`c2.cpp`, `oldmain.cpp`, `thrash.cpp`,
+   `st.cpp`, `test.py`…) e **`base.cpp`/`template.cpp`** ficam de fora.
+4. **Arquivos só com o template** ficam de fora.
+5. **`algols/`** fica de fora.
+6. **Data do AC:** sem resposta. Padrão adotado: a data do commit, marcada
+   como limite superior. A T04 troca pela data da submissão aceita no
+   judge quando ela existir.
+7. **`gempro/seletiva/`** foi uma seletiva para o pessoal da maratona e
+   **fica de fora**.
+8. **Sites sem API** (usaco, kattis, qoj, uva, teamscode, OBI…): o
+   problema fica com nome e link informados à mão (override).
+9. **Rodadas div.1 + div.2 do Codeforces:** o id sai da divisão escrita
+   no commit e, quando ela falta, da letra.
+
+Efeito nas contagens: das 1 277 principais saem as 132 dos commits em
+massa, as 10 da seletiva, cerca de 12 só com o template e as 2 de
+`gempro/time_needed_to_buy_tickets` (também de um commit fora da
+gramática, sem site). Ficam **cerca de 1 120 soluções a importar**, e
+nenhuma delas fica no grau D por causa dos commits em massa.
