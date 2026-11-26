@@ -92,11 +92,11 @@ provisórios e as tentativas dos judges, no
   client with refresh ignores the disk", "cached client stores url and
   fetch date".
 - **AC-3** — O cliente do Codeforces lê as respostas gravadas de
-  `problemset.problems`, `contest.list`, `user.status`, `user.rating` e
-  `contest.standings`, e um `status: FAILED` vira erro com o comentário.
+  `problemset.problems`, `contest.list` (normal e gym), `user.status` e
+  `user.rating`, e um `status: FAILED` vira erro com o comentário.
   *Test:* `src/judges/codeforces.test.ts` › "codeforces client parses
   the recorded problemset", "… contest list", "… user status", "… user
-  rating", "… gym contest from standings", "codeforces client given a
+  rating", "… gym contest list", "codeforces client given a
   FAILED status throws its comment".
 - **AC-4** — O cliente do AtCoder Problems lê problemas, modelos de
   dificuldade, contests e submissões, e pagina as submissões enquanto a
@@ -168,11 +168,12 @@ provisórios e as tentativas dos judges, no
   labels of other sources", "sync reports unmapped tags".
 - **AC-12** — Uma fonte que falha aparece como falha no relatório e não
   grava nada; as outras seguem. Sem handle, a parte do usuário é pulada
-  com aviso. Um contest de gym inacessível vira aviso, não falha.
+  com aviso. Um gym que não está no `contest.list` (mashup privado)
+  vira aviso e é nomeado `Gym <id>`, não falha.
   *Test:* `src/judges/sync.test.ts` › "sync given a failing source
   records the failure and runs the others", "sync without a handle skips
-  my submissions with a warning", "sync given an inaccessible gym contest
-  warns and names it by id".
+  my submissions with a warning", "sync given a gym contest missing from
+  the list warns and names it by id".
 - **AC-13** — O relatório mostra, por site, problemas com e sem rótulo;
   provisórios resolvidos e pendentes por método (com os motivos no modo
   detalhado); tentativas e participações novas; fontes que falharam e
@@ -248,3 +249,8 @@ provisórios e as tentativas dos judges, no
   11 541 problemas (11 194 com rating), 930 submissões no CF (380 ao
   vivo, 120 virtuais, 430 de prática; 76 em gym, 34 de time), 75
   contests com rating, 494 submissões no AtCoder.
+- 2026-11-26 — Spec corrigida antes dos testes: o `contest.standings`
+  respondeu `FAILED` ("You have to be authenticated") para os três gyms
+  testados (106796, 101908, 104555). O nome de um gym vem do
+  `contest.list?gym=true` (2 705 contests, cerca de 1 MB, cache de 24 h).
+  Os ADR-T04-1 e ADR-T04-2 ficam `proposed` até o review.

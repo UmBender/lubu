@@ -1,7 +1,7 @@
 ---
 id: ADR-T04-2
 title: Resolving provisional problems and judge attempts
-status: accepted
+status: proposed
 kind: decision
 date: 2026-11-26
 task: T04

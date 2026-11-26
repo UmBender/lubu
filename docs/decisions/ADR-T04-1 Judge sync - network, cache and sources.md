@@ -1,7 +1,7 @@
 ---
 id: ADR-T04-1
 title: Judge sync - network, cache and sources
-status: accepted
+status: proposed
 kind: decision
 date: 2026-11-26
 task: T04
@@ -40,16 +40,16 @@ requisições. Os testes não podem usar a rede.
   24 h; dados do usuário (submissões, rating) valem 1 h; `--refresh`
   ignora o cache. Só respostas 2xx entram no cache.
 - **Fontes:** Codeforces (API oficial: `problemset.problems`,
-  `contest.list`, `user.status`, `user.rating`, e `contest.standings`
-  com `count=1` só para saber o nome de um contest de gym), AtCoder
+  `contest.list` normal e de gym, `user.status` e `user.rating`; o
+  `contest.standings` exige autenticação nos gyms), AtCoder
   Problems (`problems.json`, `problem-models.json`, `contests.json`, e
   as submissões da API v3 paginadas de 500 em 500) e a página do problem
   set do CSES (HTML, cheerio). CodeChef fica de fora: não há API pública
   estável.
 - **Uma transação por fonte.** Cada fonte busca tudo antes de escrever;
   se uma requisição falha, a fonte inteira não grava nada e aparece como
-  falha no relatório. Exceção: um contest de gym inacessível vira aviso e
-  é nomeado `Gym <id>`.
+  falha no relatório. Exceção: um gym que não está no `contest.list`
+  (mashup privado) vira aviso e é nomeado `Gym <id>`.
 - **Dificuldade.** CF: o `rating` (escala `cf-rating`). AtCoder: a
   dificuldade do modelo do kenkoooo com o mesmo ajuste que o site mostra
   para valores baixos (`d >= 400 ? d : 400 / e^(1 - d/400)`), arredondada
@@ -72,8 +72,8 @@ requisições. Os testes não podem usar a rede.
 - **Gravar o que chegou antes da falha** — deixa a fonte meio
   sincronizada; a transação por fonte é mais simples de entender e
   rodar de novo resolve.
-- **`contest.list?gym=true` para os gyms** — baixa milhares de contests
-  para usar uma dúzia.
+- **`contest.standings` por gym** — uma requisição por gym, e a API
+  exige autenticação nos gyms.
 
 ## Consequences
 
