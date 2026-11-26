@@ -1,7 +1,7 @@
 ---
 id: T02
 title: Importador do comp
-status: in-progress
+status: review
 wave: 0
 branch: task/T02-comp-import
 depends_on: [T01, T03]
@@ -245,12 +245,12 @@ para D.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T02): specify comp importer acceptance criteria`
-- [ ] tests — `test(T02): add failing tests for the comp importer`
-- [ ] models — `feat(T02): add comp import types, rules and migration`
-- [ ] behaviour — `feat(T02): implement lubu import comp`
-- [ ] quality — `chore(T02): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T02): record comp importer log`
+- [x] spec — `docs(T02): specify comp importer acceptance criteria`
+- [x] tests — `test(T02): add failing tests for the comp importer`
+- [x] models — `feat(T02): add comp import types, rules and migration`
+- [x] behaviour — `feat(T02): implement lubu import comp`
+- [x] quality — `chore(T02): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T02): record comp importer log`
 
 ## Notas para o batch
 
@@ -264,3 +264,46 @@ para D.
 
 - 2026-11-26 — Decisões do dono antes do código (grau B, `<letra><dígito>`
   e fontes sem saída), registradas acima e nos ADR-T02-2 e ADR-T02-3.
+- 2026-11-26 — Spec, testes e modelos commitados na sessão interativa.
+  O `src/store/db.test.ts` agora espera também `0002-problem-lookup` na
+  lista de migrações aplicadas (migração nova, não teste afrouxado).
+  O override `gempro/time_needed_to_buy_tickets` → `ignore` foi semeado
+  em `data/comp-overrides.yaml` (exercício no estilo LeetCode, fora das
+  contagens da T01).
+- 2026-11-26 — Comportamento (batch): todos os `todo` do passo 4
+  implementados conforme as notas do plano; nenhum tipo ou assinatura do
+  passo 4 mudou. Detalhes que os testes não fixam:
+  - o detector de saída trata `'` depois de dígito como separador de
+    dígitos do C++14 (`1'000'000`), não como literal;
+  - o link de README só vira `url` do problema quando aponta para um
+    problema (link de contest + letra fica sem `url`);
+  - a limpeza de provisórios também preserva um `local:` que seja alvo
+    de `problem_alias`.
+- 2026-11-26 — Qualidade: lint pediu três ajustes no código e um num
+  teste de propriedade (`git-log.prop.test.ts`): o filtro de assunto com
+  caracteres de controle numa regex (`no-control-regex`) foi reescrito
+  com `includes`, mesmo conjunto de caracteres excluídos, então o teste
+  não ficou mais fraco. Testes novos: `src/ingest/git.test.ts` (leitura
+  do ref, ref desconhecido), "import excludes a source outside every
+  layout as no-layout" e "import comp given an overrides file resolves it
+  against the working folder". `src/cli/program.ts`: a mensagem de erro
+  usa `(error as Error).message` (tudo o que a importação lança é
+  `Error`).
+- 2026-11-26 — Cobertura: `src/ingest/**` ganhou limiar em
+  `vitest.config.ts` no valor atingido (linhas 98, statements 97,
+  funções 100, branches 84). O que falta são os `?? ""` exigidos pelo
+  `noUncheckedIndexedAccess` e guardas defensivas sem caminho real
+  (laço de aliases com mais de 10 saltos, saída truncada do
+  `git cat-file`, commit de origem ausente). `src/store/**` e
+  `src/cli/**` continuam em 100.
+- 2026-11-26 — Gates: `pnpm check` verde (32 arquivos, 131 testes, build
+  ok), `pnpm coverage` verde, `pnpm test:fuzz` verde.
+- 2026-11-26 — UNATTENDED CHOICE: AC-14 (execução real no `~/comp`) não
+  foi feita. Nesta sessão o acesso ao `~/comp` foi recusado, inclusive nas
+  formas da allowlist do plano (`LUBU_HOME=.lubu node bin/lubu.js import
+  comp --path /home/bender/comp --report` e `git -C /home/bender/comp log
+  …`). Como o resto está verde e a nota aceita uma fatia menor, a task
+  para em `review` com o AC-14 pendente. **Para o dono:** rodar
+  `LUBU_HOME=.lubu node bin/lubu.js import comp --path ~/comp --report`,
+  colar o resumo aqui e comparar com o inventário (cerca de 1 120
+  importadas). ADR-T02-1 continua `proposed`.
