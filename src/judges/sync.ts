@@ -1,8 +1,28 @@
-import type { Kysely } from "kysely";
-import type { Clock } from "../core/clock.ts";
+import type { Kysely, Transaction } from "kysely";
+import { isoNow, type Clock } from "../core/clock.ts";
 import type { Database, LookupMethod } from "../store/schema.ts";
-import type { Taxonomy } from "../taxonomy/types.ts";
+import { normalizeTag } from "../taxonomy/tags.ts";
+import type { MappingSource, Taxonomy } from "../taxonomy/types.ts";
+import {
+  atcoderApi,
+  ATCODER_SITE_URL,
+  homeContests,
+  type AcContest,
+  type AcProblem,
+  type AcSubmission,
+} from "./atcoder.ts";
+import {
+  CF_SITE_URL,
+  codeforcesApi,
+  type CfContest,
+  type CfProblem,
+  type CfRatingChange,
+  type CfSubmission,
+} from "./codeforces.ts";
+import { csesApi, CSES_SITE_URL, type CsesTask } from "./cses.ts";
 import type { JudgeHttp } from "./http.ts";
+import { atcoderDifficulty, matchCfRound, normalizeName } from "./names.ts";
+import { atcoderVerdict, cfVerdict, type MappedVerdict } from "./verdicts.ts";
 
 // `lubu sync judges` (T04): judge metadata, provisional problems, my old
 // submissions and judge tags, one transaction per source (ADR-T04-1,
@@ -69,7 +89,872 @@ export interface SyncReport {
   labels: SiteLabels[];
 }
 
+type Trx = Transaction<Database>;
+
+interface ProblemMeta {
+  id: string;
+  site: string;
+  code: string;
+  contestId: string | null;
+  idx: string | null;
+  name: string | null;
+  url: string | null;
+  difficulty: number | null;
+  difficultyScale: string | null;
+  source: string;
+}
+
+interface ContestMeta {
+  id: string;
+  site: string;
+  name: string;
+  url: string | null;
+  startsAt: string | null;
+  durationS: number | null;
+  source: string;
+}
+
+/** What one source run writes with, plus its counters. */
+interface Writer {
+  trx: Trx;
+  now: string;
+  taxonomy: Taxonomy;
+  report: SourceReport;
+  resolutions: Resolution[];
+  unmapped: Set<string>;
+}
+
+const ALIAS_SOURCE = "sync-judges";
+const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
+
+function emptyReport(source: SourceId): SourceReport {
+  return {
+    source,
+    status: "ok",
+    error: null,
+    warnings: [],
+    problemsUpdated: 0,
+    problemsCreated: 0,
+    attemptsAdded: 0,
+    participationsAdded: 0,
+    labelsWritten: 0,
+    unmappedTags: [],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Writes shared by every source.
+
+async function upsertContest(w: Writer, c: ContestMeta): Promise<void> {
+  const fields = {
+    name: c.name,
+    url: c.url,
+    starts_at: c.startsAt,
+    duration_s: c.durationS !== null && c.durationS > 0 ? c.durationS : null,
+    metadata_source: c.source,
+  };
+  const existing = await w.trx
+    .selectFrom("contest")
+    .select(["name", "url", "starts_at", "duration_s", "metadata_source"])
+    .where("id", "=", c.id)
+    .executeTakeFirst();
+  if (existing === undefined) {
+    await w.trx
+      .insertInto("contest")
+      .values({ id: c.id, site: c.site, ...fields, created_at: w.now, updated_at: w.now })
+      .execute();
+  } else if (!sameFields(existing, fields)) {
+    await w.trx
+      .updateTable("contest")
+      .set({ ...fields, updated_at: w.now })
+      .where("id", "=", c.id)
+      .execute();
+  }
+}
+
+function sameFields(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  return Object.keys(b).every((k) => a[k] === b[k]);
+}
+
+/** Creates or refreshes a problem; the comp's summary is kept. */
+async function upsertProblem(w: Writer, p: ProblemMeta): Promise<void> {
+  const fields = {
+    contest_id: p.contestId,
+    idx: p.idx,
+    name: p.name,
+    url: p.url,
+    difficulty: p.difficulty,
+    difficulty_scale: p.difficulty === null ? null : p.difficultyScale,
+    metadata_source: p.source,
+  };
+  const existing = await w.trx
+    .selectFrom("problem")
+    .select([
+      "contest_id",
+      "idx",
+      "name",
+      "url",
+      "difficulty",
+      "difficulty_scale",
+      "metadata_source",
+    ])
+    .where("id", "=", p.id)
+    .executeTakeFirst();
+  if (existing === undefined) {
+    await w.trx
+      .insertInto("problem")
+      .values({
+        id: p.id,
+        site: p.site,
+        code: p.code,
+        ...fields,
+        summary: null,
+        created_at: w.now,
+        updated_at: w.now,
+      })
+      .execute();
+    w.report.problemsCreated++;
+  } else if (!sameFields(existing, fields)) {
+    await w.trx
+      .updateTable("problem")
+      .set({ ...fields, updated_at: w.now })
+      .where("id", "=", p.id)
+      .execute();
+    w.report.problemsUpdated++;
+  }
+}
+
+/** The provisional problems of a site waiting for one of `methods`. */
+function lookupsOf(trx: Trx, site: string, methods: readonly LookupMethod[]) {
+  return trx
+    .selectFrom("problem_lookup")
+    .selectAll()
+    .where("site", "=", site)
+    .where("method", "in", methods)
+    .orderBy("problem_id")
+    .execute();
+}
+
+/**
+ * Turns a provisional problem into `target` (ADR-T02-2): moves its attempts
+ * (dropping one whose code the target already has), labels and plan items,
+ * records the alias and deletes the provisional problem and its lookup.
+ */
+async function resolveProvisional(
+  w: Writer,
+  localId: string,
+  target: string,
+  raiseToExact: boolean,
+): Promise<void> {
+  const { trx } = w;
+  const attempts = await trx
+    .selectFrom("attempt")
+    .select(["id", "origin", "code_sha256"])
+    .where("problem_id", "=", localId)
+    .execute();
+  for (const attempt of attempts) {
+    const duplicate =
+      attempt.code_sha256 !== null &&
+      (await trx
+        .selectFrom("attempt")
+        .select("id")
+        .where("problem_id", "=", target)
+        .where("code_sha256", "=", attempt.code_sha256)
+        .where("origin", "in", ["comp", "commit"])
+        .executeTakeFirst()) !== undefined;
+    if (duplicate) {
+      await trx.deleteFrom("attempt").where("id", "=", attempt.id).execute();
+    } else {
+      await trx
+        .updateTable("attempt")
+        .set(
+          raiseToExact
+            ? { problem_id: target, identity_confidence: "exact" }
+            : { problem_id: target },
+        )
+        .where("id", "=", attempt.id)
+        .execute();
+    }
+  }
+  // A label the target already has (same node and source) is dropped.
+  await trx
+    .deleteFrom("problem_label as l")
+    .where("l.problem_id", "=", localId)
+    .where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom("problem_label as t")
+          .select("t.id")
+          .where("t.problem_id", "=", target)
+          .whereRef("t.node_id", "=", "l.node_id")
+          .whereRef("t.source", "=", "l.source"),
+      ),
+    )
+    .execute();
+  await trx
+    .updateTable("problem_label")
+    .set({ problem_id: target })
+    .where("problem_id", "=", localId)
+    .execute();
+  await trx
+    .updateTable("plan_item")
+    .set({ problem_id: target })
+    .where("problem_id", "=", localId)
+    .execute();
+  await trx
+    .updateTable("problem_alias")
+    .set({ problem_id: target })
+    .where("problem_id", "=", localId)
+    .execute();
+  await trx
+    .insertInto("problem_alias")
+    .values({ alias: localId, problem_id: target, source: ALIAS_SOURCE, created_at: w.now })
+    .onConflict((oc) => oc.column("alias").doUpdateSet({ problem_id: target }))
+    .execute();
+  await trx.deleteFrom("problem_lookup").where("problem_id", "=", localId).execute();
+  await trx.deleteFrom("problem").where("id", "=", localId).execute();
+}
+
+/** Replaces this source's judge-tag labels of a problem with `tags`. */
+async function setJudgeLabels(
+  w: Writer,
+  source: MappingSource,
+  problemId: string,
+  tags: readonly string[],
+): Promise<void> {
+  await w.trx
+    .deleteFrom("problem_label")
+    .where("problem_id", "=", problemId)
+    .where("source", "=", "judge-tag")
+    .where("source_detail", "like", `${source}:%`)
+    .execute();
+  const tagsByNode = new Map<string, string[]>();
+  for (const tag of tags) {
+    const nodes = w.taxonomy.mappings[source].get(normalizeTag(tag));
+    if (nodes === undefined) {
+      w.unmapped.add(tag);
+      continue;
+    }
+    for (const node of nodes) tagsByNode.set(node, [...(tagsByNode.get(node) ?? []), tag]);
+  }
+  for (const [node, from] of tagsByNode) {
+    await w.trx
+      .insertInto("problem_label")
+      .values({
+        problem_id: problemId,
+        node_id: node,
+        role: "secondary",
+        confidence: 1,
+        source: "judge-tag",
+        source_detail: `${source}:${from.join(", ")}`,
+        agent_run_id: null,
+        taxonomy_version: w.taxonomy.version,
+        created_at: w.now,
+      })
+      .execute();
+    w.report.labelsWritten++;
+  }
+}
+
+/** The ids of a site's problems in the database. */
+async function problemIdsOf(trx: Trx, site: string): Promise<string[]> {
+  const rows = await trx
+    .selectFrom("problem")
+    .select("id")
+    .where("site", "=", site)
+    .orderBy("id")
+    .execute();
+  return rows.map((r) => r.id);
+}
+
+interface AttemptInput {
+  problemId: string;
+  participationId: number | null;
+  origin: "cf-api" | "atcoder-api";
+  mapped: MappedVerdict;
+  submittedAt: string;
+  language: string;
+  failedTest: number | null;
+  timeMs: number | null;
+  memoryKb: number | null;
+  externalId: string;
+}
+
+async function insertAttempt(w: Writer, a: AttemptInput, known: Set<string>): Promise<void> {
+  if (known.has(a.externalId)) return;
+  await w.trx
+    .insertInto("attempt")
+    .values({
+      problem_id: a.problemId,
+      participation_id: a.participationId,
+      origin: a.origin,
+      verdict: a.mapped.verdict,
+      message: a.mapped.message,
+      submitted_at: a.submittedAt,
+      submitted_at_precision: "exact",
+      language: a.language,
+      failed_test: a.failedTest,
+      time_ms: a.timeMs,
+      memory_kb: a.memoryKb,
+      external_id: a.externalId,
+      identity_confidence: "exact",
+      created_at: w.now,
+    })
+    .execute();
+  known.add(a.externalId);
+  w.report.attemptsAdded++;
+}
+
+async function knownExternalIds(trx: Trx, origin: string): Promise<Set<string>> {
+  const rows = await trx
+    .selectFrom("attempt")
+    .select("external_id")
+    .where("origin", "=", origin)
+    .where("external_id", "is not", null)
+    .execute();
+  return new Set(rows.flatMap((r) => (r.external_id === null ? [] : [r.external_id])));
+}
+
+/** A unique match among `candidates`, preferring the ones I submitted to. */
+function pickByName<T extends { id: string }>(
+  name: string,
+  candidates: readonly T[],
+  mine: ReadonlySet<string>,
+): { id: string; reason: null } | { id: null; reason: string } {
+  let pool = candidates;
+  if (pool.length > 1) {
+    const submitted = pool.filter((c) => mine.has(c.id));
+    if (submitted.length > 0) pool = submitted;
+  }
+  const [only] = pool;
+  if (pool.length === 1 && only !== undefined) return { id: only.id, reason: null };
+  if (pool.length === 0) return { id: null, reason: `no problem named "${name}"` };
+  return { id: null, reason: `${pool.length} problems named "${name}"` };
+}
+
+function groupBy<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const item of items) out.set(key(item), [...(out.get(key(item)) ?? []), item]);
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Codeforces.
+
+interface CfData {
+  problems: CfProblem[];
+  contests: CfContest[];
+  gyms: CfContest[];
+  submissions: CfSubmission[];
+  ratings: CfRatingChange[];
+}
+
+async function fetchCodeforces(o: SyncOptions, report: SourceReport): Promise<CfData> {
+  const api = codeforcesApi(o.http);
+  const problems = await api.problemset();
+  const contests = await api.contests(false);
+  const gyms = await api.contests(true);
+  const handle = o.handles.codeforces;
+  if (handle === undefined) {
+    report.warnings.push("no codeforces handle: my submissions were skipped");
+    return { problems, contests, gyms, submissions: [], ratings: [] };
+  }
+  const submissions = await api.userStatus(handle);
+  const ratings = await api.userRating(handle);
+  return { problems, contests, gyms, submissions, ratings };
+}
+
+const isGym = (contestId: number) => contestId >= 100_000;
+
+async function applyCodeforces(w: Writer, data: CfData): Promise<void> {
+  const contestById = new Map([...data.contests, ...data.gyms].map((c) => [c.id, c]));
+  const problemByCode = new Map<string, CfProblem & { contestId: number }>();
+  for (const p of data.problems) {
+    if (p.contestId !== undefined)
+      problemByCode.set(`${p.contestId}${p.index}`, { ...p, contestId: p.contestId });
+  }
+  // A gym problem is only known from my submission.
+  for (const s of data.submissions) {
+    const c = s.problem.contestId;
+    if (c !== undefined && !problemByCode.has(`${c}${s.problem.index}`)) {
+      problemByCode.set(`${c}${s.problem.index}`, { ...s.problem, contestId: c });
+    }
+  }
+  const warned = new Set<number>();
+  const doneContests = new Set<number>();
+
+  async function ensureContest(id: number): Promise<string> {
+    const contestKey = `cf:${id}`;
+    if (doneContests.has(id)) return contestKey;
+    const kind = isGym(id) ? "gym" : "contest";
+    const c = contestById.get(id);
+    if (c === undefined && !warned.has(id)) {
+      warned.add(id);
+      w.report.warnings.push(
+        isGym(id)
+          ? `gym ${id} is not in the gym list: named by its id`
+          : `contest ${id} is not in the contest list: named by its id`,
+      );
+    }
+    await upsertContest(w, {
+      id: contestKey,
+      site: "cf",
+      name: c?.name ?? `${isGym(id) ? "Gym" : "Contest"} ${id}`,
+      url: `${CF_SITE_URL}/${kind}/${id}`,
+      startsAt: c?.startTimeSeconds === undefined ? null : iso(c.startTimeSeconds),
+      durationS: c?.durationSeconds ?? null,
+      source: "codeforces",
+    });
+    doneContests.add(id);
+    return contestKey;
+  }
+
+  const doneProblems = new Set<string>();
+  async function ensureProblem(code: string): Promise<boolean> {
+    if (doneProblems.has(code)) return true;
+    const p = problemByCode.get(code);
+    if (p === undefined) return false;
+    const contestKey = await ensureContest(p.contestId);
+    const kind = isGym(p.contestId) ? "gym" : "contest";
+    await upsertProblem(w, {
+      id: `cf:${code}`,
+      site: "cf",
+      code,
+      contestId: contestKey,
+      idx: p.index,
+      name: p.name,
+      url: `${CF_SITE_URL}/${kind}/${p.contestId}/problem/${p.index}`,
+      difficulty: p.rating ?? null,
+      difficultyScale: "cf-rating",
+      source: "codeforces",
+    });
+    await setJudgeLabels(w, "codeforces", `cf:${code}`, p.tags);
+    doneProblems.add(code);
+    return true;
+  }
+
+  // 1. Provisional problems.
+  const mine = new Set(
+    data.submissions.flatMap((s) =>
+      s.problem.contestId === undefined ? [] : [`${s.problem.contestId}${s.problem.index}`],
+    ),
+  );
+  const byName = groupBy(
+    [...problemByCode.keys()]
+      .filter((code) => !isGym(problemByCode.get(code)?.contestId ?? 0))
+      .map((code) => ({ id: code, name: normalizeName(problemByCode.get(code)?.name ?? "") })),
+    (p) => p.name,
+  );
+  const regular = data.contests;
+  for (const lookup of await lookupsOf(w.trx, "cf", ["cf-round", "problem-name"])) {
+    const method = lookup.method as LookupMethod;
+    let target: string | null = null;
+    let reason: string | null = null;
+    if (method === "cf-round") {
+      const match = matchCfRound(
+        { contestName: lookup.contest_name ?? "", division: lookup.division },
+        regular,
+      );
+      const idx = lookup.idx?.toUpperCase() ?? null;
+      if (match.contestId === null) reason = match.reason;
+      else if (idx === null) reason = `no letter for contest ${match.contestId}`;
+      else if (!problemByCode.has(`${match.contestId}${idx}`)) {
+        reason = `no problem ${idx} in contest ${match.contestId}`;
+      } else target = `${match.contestId}${idx}`;
+    } else {
+      const name = normalizeName(lookup.name ?? "");
+      const pick = pickByName(lookup.name ?? "", byName.get(name) ?? [], mine);
+      target = pick.id;
+      reason = pick.reason;
+    }
+    if (target !== null) {
+      await ensureProblem(target);
+      await resolveProvisional(w, lookup.problem_id, `cf:${target}`, method === "cf-round");
+    }
+    w.resolutions.push({
+      problemId: lookup.problem_id,
+      method,
+      target: target === null ? null : `cf:${target}`,
+      reason,
+    });
+  }
+
+  // 2. Metadata and labels of the problems already in the database.
+  for (const id of await problemIdsOf(w.trx, "cf")) await ensureProblem(id.slice(3));
+
+  // 3. Participations: rated contests and the contests I took part in.
+  const ratingByContest = new Map(data.ratings.map((r) => [r.contestId, r]));
+  const participationIds = new Map<string, number>();
+  async function participation(
+    contestId: number,
+    mode: "live" | "virtual",
+    startedAt: string | null,
+  ): Promise<number> {
+    const key = `${contestId} ${mode} ${startedAt ?? ""}`;
+    const cached = participationIds.get(key);
+    if (cached !== undefined) return cached;
+    const contestKey = await ensureContest(contestId);
+    const rating = mode === "live" ? ratingByContest.get(contestId) : undefined;
+    const fields = {
+      rank: rating?.rank ?? null,
+      rating_before: rating?.oldRating ?? null,
+      rating_after: rating?.newRating ?? null,
+    };
+    let query = w.trx
+      .selectFrom("participation")
+      .select("id")
+      .where("contest_id", "=", contestKey)
+      .where("mode", "=", mode);
+    query =
+      startedAt === null
+        ? query.where("started_at", "is", null)
+        : query.where("started_at", "=", startedAt);
+    const existing = await query.executeTakeFirst();
+    let id: number;
+    if (existing === undefined) {
+      const inserted = await w.trx
+        .insertInto("participation")
+        .values({
+          contest_id: contestKey,
+          mode,
+          started_at: startedAt,
+          ...fields,
+          score: null,
+          penalty: null,
+          source: "cf-api",
+          external_id: String(contestId),
+          created_at: w.now,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      id = inserted.id;
+      w.report.participationsAdded++;
+    } else {
+      id = existing.id;
+      if (rating !== undefined) {
+        await w.trx.updateTable("participation").set(fields).where("id", "=", id).execute();
+      }
+    }
+    participationIds.set(key, id);
+    return id;
+  }
+  const liveStart = (contestId: number, fallback: number | undefined): string | null => {
+    const start = contestById.get(contestId)?.startTimeSeconds ?? fallback;
+    return start === undefined ? null : iso(start);
+  };
+  for (const r of data.ratings)
+    await participation(r.contestId, "live", liveStart(r.contestId, undefined));
+
+  // 4. Submissions.
+  const known = await knownExternalIds(w.trx, "cf-api");
+  for (const s of [...data.submissions].sort((a, b) => a.id - b.id)) {
+    const mapped = cfVerdict(s.verdict);
+    const contestId = s.problem.contestId;
+    if (mapped === null || contestId === undefined) continue;
+    const code = `${contestId}${s.problem.index}`;
+    await ensureProblem(code);
+    const type = s.author.participantType;
+    let participationId: number | null = null;
+    if (type === "CONTESTANT" || type === "OUT_OF_COMPETITION") {
+      participationId = await participation(
+        contestId,
+        "live",
+        liveStart(contestId, s.author.startTimeSeconds),
+      );
+    } else if (type === "VIRTUAL") {
+      const start = s.author.startTimeSeconds;
+      participationId = await participation(
+        contestId,
+        "virtual",
+        start === undefined ? null : iso(start),
+      );
+    }
+    const failed =
+      mapped.verdict === "AC" || mapped.verdict === "CE" ? null : s.passedTestCount + 1;
+    await insertAttempt(
+      w,
+      {
+        problemId: `cf:${code}`,
+        participationId,
+        origin: "cf-api",
+        mapped,
+        submittedAt: iso(s.creationTimeSeconds),
+        language: s.programmingLanguage,
+        failedTest: failed,
+        timeMs: s.timeConsumedMillis,
+        memoryKb: Math.floor(s.memoryConsumedBytes / 1024),
+        externalId: String(s.id),
+      },
+      known,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// AtCoder.
+
+interface AcData {
+  problems: AcProblem[];
+  models: Map<string, number>;
+  contests: AcContest[];
+  home: Map<string, { contestId: string; index: string }>;
+  submissions: AcSubmission[];
+}
+
+async function fetchAtcoder(o: SyncOptions, report: SourceReport): Promise<AcData> {
+  const api = atcoderApi(o.http);
+  const problems = await api.problems();
+  const models = await api.models();
+  const contests = await api.contests();
+  const home = homeContests(await api.contestProblems(), contests);
+  const user = o.handles.atcoder;
+  if (user === undefined) {
+    report.warnings.push("no atcoder handle: my submissions were skipped");
+    return { problems, models, contests, home, submissions: [] };
+  }
+  return { problems, models, contests, home, submissions: await api.submissions(user) };
+}
+
+async function applyAtcoder(w: Writer, data: AcData): Promise<void> {
+  const problemById = new Map(data.problems.map((p) => [p.id, p]));
+  const contestById = new Map(data.contests.map((c) => [c.id, c]));
+  const done = new Set<string>();
+
+  async function ensureProblem(id: string, fallbackContest: string | null): Promise<void> {
+    if (done.has(id)) return;
+    const p = problemById.get(id);
+    const home =
+      data.home.get(id) ??
+      (p === undefined ? undefined : { contestId: p.contestId, index: p.index });
+    const contestId = home?.contestId ?? fallbackContest;
+    const contest = contestId === null ? undefined : contestById.get(contestId);
+    if (contest !== undefined) {
+      await upsertContest(w, {
+        id: `atcoder:${contest.id}`,
+        site: "atcoder",
+        name: contest.title,
+        url: `${ATCODER_SITE_URL}/contests/${contest.id}`,
+        startsAt: iso(contest.startEpochSecond),
+        durationS: contest.durationSecond,
+        source: "atcoder-problems",
+      });
+    }
+    const raw = data.models.get(id);
+    await upsertProblem(w, {
+      id: `atcoder:${id}`,
+      site: "atcoder",
+      code: id,
+      contestId: contest === undefined ? null : `atcoder:${contest.id}`,
+      idx: home?.index ?? null,
+      name: p?.name ?? null,
+      url: contestId === null ? null : `${ATCODER_SITE_URL}/contests/${contestId}/tasks/${id}`,
+      difficulty: raw === undefined ? null : atcoderDifficulty(raw),
+      difficultyScale: "atcoder-difficulty",
+      source: "atcoder-problems",
+    });
+    done.add(id);
+  }
+
+  // 1. Provisional problems.
+  const mine = new Set(data.submissions.map((s) => s.problemId));
+  const byName = groupBy(
+    data.problems.map((p) => ({ id: p.id, name: normalizeName(p.name) })),
+    (p) => p.name,
+  );
+  for (const lookup of await lookupsOf(w.trx, "atcoder", ["problem-name"])) {
+    const pick = pickByName(
+      lookup.name ?? "",
+      byName.get(normalizeName(lookup.name ?? "")) ?? [],
+      mine,
+    );
+    if (pick.id !== null) {
+      await ensureProblem(pick.id, null);
+      await resolveProvisional(w, lookup.problem_id, `atcoder:${pick.id}`, false);
+    }
+    w.resolutions.push({
+      problemId: lookup.problem_id,
+      method: "problem-name",
+      target: pick.id === null ? null : `atcoder:${pick.id}`,
+      reason: pick.reason,
+    });
+  }
+
+  // 2. Metadata of the problems already in the database.
+  for (const id of await problemIdsOf(w.trx, "atcoder")) {
+    const code = id.slice("atcoder:".length);
+    if (problemById.has(code)) await ensureProblem(code, null);
+  }
+
+  // 3. Submissions.
+  const known = await knownExternalIds(w.trx, "atcoder-api");
+  for (const s of data.submissions) {
+    const mapped = atcoderVerdict(s.result);
+    if (mapped === null) continue;
+    await ensureProblem(s.problemId, s.contestId);
+    await insertAttempt(
+      w,
+      {
+        problemId: `atcoder:${s.problemId}`,
+        participationId: null,
+        origin: "atcoder-api",
+        mapped,
+        submittedAt: iso(s.epochSecond),
+        language: s.language,
+        failedTest: null,
+        timeMs: s.executionTime,
+        memoryKb: null,
+        externalId: String(s.id),
+      },
+      known,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// CSES.
+
+async function applyCses(w: Writer, tasks: CsesTask[]): Promise<void> {
+  const byCode = new Map(tasks.map((t) => [t.code, t]));
+  const byName = groupBy(
+    tasks.map((t) => ({ id: t.code, name: normalizeName(t.name) })),
+    (t) => t.name,
+  );
+  const done = new Set<string>();
+  async function ensureProblem(code: string): Promise<void> {
+    const task = byCode.get(code);
+    if (task === undefined || done.has(code)) return;
+    await upsertProblem(w, {
+      id: `cses:${code}`,
+      site: "cses",
+      code,
+      contestId: null,
+      idx: null,
+      name: task.name,
+      url: `${CSES_SITE_URL}/problemset/task/${code}`,
+      difficulty: null,
+      difficultyScale: null,
+      source: "cses",
+    });
+    await setJudgeLabels(w, "cses", `cses:${code}`, [task.category]);
+    done.add(code);
+  }
+
+  for (const lookup of await lookupsOf(w.trx, "cses", ["cses-name"])) {
+    const pick = pickByName(
+      lookup.name ?? "",
+      byName.get(normalizeName(lookup.name ?? "")) ?? [],
+      new Set(),
+    );
+    if (pick.id !== null) {
+      await ensureProblem(pick.id);
+      await resolveProvisional(w, lookup.problem_id, `cses:${pick.id}`, false);
+    }
+    w.resolutions.push({
+      problemId: lookup.problem_id,
+      method: "cses-name",
+      target: pick.id === null ? null : `cses:${pick.id}`,
+      reason: pick.reason,
+    });
+  }
+  for (const id of await problemIdsOf(w.trx, "cses")) await ensureProblem(id.slice("cses:".length));
+}
+
+// ---------------------------------------------------------------------------
+
+async function runSource(
+  source: SourceId,
+  o: SyncOptions,
+  report: SourceReport,
+  resolutions: Resolution[],
+): Promise<void> {
+  const now = isoNow(o.clock);
+  const unmapped = new Set<string>();
+  // Everything is fetched before the transaction opens.
+  let apply: (w: Writer) => Promise<void>;
+  if (source === "codeforces") {
+    const data = await fetchCodeforces(o, report);
+    apply = (w) => applyCodeforces(w, data);
+  } else if (source === "atcoder") {
+    const data = await fetchAtcoder(o, report);
+    apply = (w) => applyAtcoder(w, data);
+  } else {
+    const tasks = await csesApi(o.http).tasks();
+    apply = (w) => applyCses(w, tasks);
+  }
+  await o.db
+    .transaction()
+    .execute((trx) => apply({ trx, now, taxonomy: o.taxonomy, report, resolutions, unmapped }));
+  report.unmappedTags = [...unmapped].sort();
+}
+
 export async function syncJudges(options: SyncOptions): Promise<SyncReport> {
-  void options;
-  return Promise.reject(new Error("todo"));
+  const sources: SourceReport[] = [];
+  const resolutions: Resolution[] = [];
+  for (const source of options.sources ?? SOURCES) {
+    const report = emptyReport(source);
+    const mine: Resolution[] = [];
+    try {
+      await runSource(source, options, report, mine);
+      resolutions.push(...mine);
+    } catch (error) {
+      // The transaction rolled back: nothing of this source was written.
+      Object.assign(report, {
+        ...emptyReport(source),
+        warnings: report.warnings,
+        status: "failed",
+        error: (error as Error).message,
+      });
+    }
+    sources.push(report);
+  }
+
+  const pending = await options.db
+    .selectFrom("problem_lookup")
+    .select(["site", "method", (eb) => eb.fn.countAll<number>().as("count")])
+    .groupBy(["site", "method"])
+    .orderBy("site")
+    .orderBy("method")
+    .execute();
+  const labels = await options.db
+    .selectFrom("problem as p")
+    .select([
+      "p.site",
+      (eb) => eb.fn.countAll<number>().as("problems"),
+      (eb) =>
+        eb.fn
+          .sum<number>(
+            eb
+              .case()
+              .when(
+                eb.exists(
+                  eb
+                    .selectFrom("problem_label as l")
+                    .select("l.id")
+                    .whereRef("l.problem_id", "=", "p.id"),
+                ),
+              )
+              .then(1)
+              .else(0)
+              .end(),
+          )
+          .as("labelled"),
+    ])
+    .groupBy("p.site")
+    .orderBy("p.site")
+    .execute();
+
+  return {
+    sources,
+    resolutions,
+    pending: pending.map((p) => ({
+      site: p.site,
+      method: p.method as LookupMethod,
+      count: Number(p.count),
+    })),
+    labels: labels.map((l) => ({
+      site: l.site,
+      problems: Number(l.problems),
+      labelled: Number(l.labelled),
+    })),
+  };
 }

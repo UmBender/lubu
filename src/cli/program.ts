@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { Command, Option } from "commander";
+import { Command, InvalidArgumentError, Option } from "commander";
 import { z } from "zod";
 import type { Clock } from "../core/clock.ts";
 import { importComp } from "../ingest/comp-import.ts";
@@ -11,8 +11,16 @@ import {
   OVERRIDES_PATH,
 } from "../ingest/config.ts";
 import { renderReport, renderSummary } from "../ingest/report.ts";
-import type { HttpGet, Sleep } from "../judges/http.ts";
-import { SOURCES, type SourceId } from "../judges/sync.ts";
+import {
+  cachedClient,
+  judgeMaxAgeMs,
+  politeClient,
+  type HttpGet,
+  type Sleep,
+} from "../judges/http.ts";
+import { renderSyncReport, renderSyncSummary } from "../judges/report.ts";
+import { SOURCES, syncJudges, type Handles, type SourceId } from "../judges/sync.ts";
+import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
@@ -107,17 +115,53 @@ export async function syncJudgesCommand(
   deps: ProgramDeps,
   options: SyncJudgesOptions,
 ): Promise<void> {
-  void io;
-  void deps;
-  void options;
-  return Promise.reject(new Error("todo"));
+  const { env, cwd, clock } = deps;
+  const dataDir = resolveDataDir(env, cwd);
+  const config = loadUserConfig(dataDir);
+  const handles: Handles = {};
+  const codeforces = options.cfHandle ?? config.handles.codeforces;
+  const atcoder = options.atcoderHandle ?? config.handles.atcoder;
+  if (codeforces !== undefined) handles.codeforces = codeforces;
+  if (atcoder !== undefined) handles.atcoder = atcoder;
+  const taxonomy = loadTaxonomy();
+  mkdirSync(dataDir, { recursive: true });
+  const http = cachedClient(politeClient({ get: deps.judgeGet, clock, sleep: deps.sleep }), {
+    dir: dataPaths(dataDir).cache,
+    clock,
+    maxAgeMs: judgeMaxAgeMs,
+    refresh: options.refresh === true,
+  });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    const report = await syncJudges({
+      db,
+      http,
+      clock,
+      taxonomy,
+      handles,
+      sources: options.only ?? SOURCES,
+    });
+    io.out(options.report === true ? renderSyncReport(report) : renderSyncSummary(report));
+  } finally {
+    await db.destroy();
+  }
 }
 
 /** "cses,atcoder" → the source ids, rejecting unknown ones. */
 export function parseSources(value: string): SourceId[] {
-  void value;
-  void SOURCES;
-  throw new Error("todo");
+  const wanted = value
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s !== "");
+  const known: readonly string[] = SOURCES;
+  const unknown = wanted.filter((s) => !known.includes(s));
+  if (unknown.length > 0 || wanted.length === 0) {
+    throw new InvalidArgumentError(
+      `unknown source ${unknown.join(", ") || "(none)"}; use ${SOURCES.join(", ")}`,
+    );
+  }
+  return SOURCES.filter((s) => wanted.includes(s));
 }
 
 /** The `lubu` command tree. Commands are added here as tasks land. */

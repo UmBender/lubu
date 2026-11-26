@@ -60,7 +60,41 @@ export interface CodeforcesApi {
   userRating(handle: string): Promise<CfRatingChange[]>;
 }
 
+const Envelope = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("OK"), result: z.unknown() }),
+  z.object({ status: z.literal("FAILED"), comment: z.string().default("unknown error") }),
+]);
+
+const Problemset = z.object({ problems: z.array(CfProblem) });
+
+/** Parses an API answer, throwing the API's comment or the shape error. */
+function parseAnswer<T>(body: string, schema: z.ZodType<T>, method: string): T {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(body);
+  } catch {
+    throw new Error(`codeforces: ${method} did not answer JSON`);
+  }
+  const envelope = Envelope.safeParse(raw);
+  if (!envelope.success) throw new Error(`codeforces: ${method}: unexpected answer`);
+  if (envelope.data.status === "FAILED") throw new Error(`codeforces: ${envelope.data.comment}`);
+  const result = schema.safeParse(envelope.data.result);
+  if (!result.success) {
+    throw new Error(`codeforces: ${method}: unexpected answer: ${result.error.message}`);
+  }
+  return result.data;
+}
+
 export function codeforcesApi(http: JudgeHttp): CodeforcesApi {
-  void http;
-  throw new Error("todo");
+  const call = async <T>(method: string, query: string, schema: z.ZodType<T>): Promise<T> => {
+    const body = await http.getText(`${CF_API}/${method}${query}`);
+    return parseAnswer(body, schema, method);
+  };
+  const handle = (h: string) => `?handle=${encodeURIComponent(h)}`;
+  return {
+    problemset: async () => (await call("problemset.problems", "", Problemset)).problems,
+    contests: (gym) => call("contest.list", `?gym=${String(gym)}`, z.array(CfContest)),
+    userStatus: (h) => call("user.status", handle(h), z.array(CfSubmission)),
+    userRating: (h) => call("user.rating", handle(h), z.array(CfRatingChange)),
+  };
 }
