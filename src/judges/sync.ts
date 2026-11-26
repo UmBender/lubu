@@ -20,6 +20,13 @@ import {
   type CfSubmission,
 } from "./codeforces.ts";
 import { csesApi, CSES_SITE_URL, type CsesTask } from "./cses.ts";
+import type {
+  GemproCredentials,
+  GpCollection,
+  GpContestDetail,
+  GpProblem,
+  GpSubmission,
+} from "./gempro.ts";
 import type { JudgeHttp } from "./http.ts";
 import { atcoderDifficulty, matchCfRound, normalizeName } from "./names.ts";
 import { atcoderVerdict, cfVerdict, type MappedVerdict } from "./verdicts.ts";
@@ -28,7 +35,7 @@ import { atcoderVerdict, cfVerdict, type MappedVerdict } from "./verdicts.ts";
 // submissions and judge tags, one transaction per source (ADR-T04-1,
 // ADR-T04-2).
 
-export const SOURCES = ["codeforces", "atcoder", "cses"] as const;
+export const SOURCES = ["codeforces", "atcoder", "cses", "gempro"] as const;
 export type SourceId = (typeof SOURCES)[number];
 
 export interface Handles {
@@ -42,6 +49,8 @@ export interface SyncOptions {
   clock: Clock;
   taxonomy: Taxonomy;
   handles: Handles;
+  /** The gempro login (ADR-T05-1); null runs only its public part. */
+  gempro?: GemproCredentials | null;
   /** Which sources to run, in this order (default: all). */
   sources?: readonly SourceId[];
 }
@@ -860,6 +869,28 @@ async function applyCses(w: Writer, tasks: CsesTask[]): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// Gempro (ADR-T05-1).
+
+interface GpData {
+  contests: GpContestDetail[];
+  collections: GpCollection[];
+  problems: GpProblem[];
+  submissions: GpSubmission[];
+}
+
+async function fetchGempro(o: SyncOptions, report: SourceReport): Promise<GpData> {
+  void o;
+  void report;
+  return Promise.reject(new Error("todo"));
+}
+
+async function applyGempro(w: Writer, data: GpData): Promise<void> {
+  void w;
+  void data;
+  return Promise.reject(new Error("todo"));
+}
+
+// ---------------------------------------------------------------------------
 
 async function runSource(
   source: SourceId,
@@ -877,9 +908,12 @@ async function runSource(
   } else if (source === "atcoder") {
     const data = await fetchAtcoder(o, report);
     apply = (w) => applyAtcoder(w, data);
-  } else {
+  } else if (source === "cses") {
     const tasks = await csesApi(o.http).tasks();
     apply = (w) => applyCses(w, tasks);
+  } else {
+    const data = await fetchGempro(o, report);
+    apply = (w) => applyGempro(w, data);
   }
   await o.db
     .transaction()

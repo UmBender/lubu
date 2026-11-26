@@ -205,6 +205,18 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
 
   const syncCmd = program.command("sync").description("bring data in from the judges");
   syncCmd
+    .command("gempro")
+    .description("the gempro source alone (same as sync judges --only gempro)")
+    .option("--refresh", "ignore the cache")
+    .option("-r, --report", "list the provisional problems left unresolved")
+    .action(async (options: SyncJudgesOptions, command: Command) => {
+      try {
+        await syncJudgesCommand(io, deps, { ...options, only: ["gempro"] });
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+  syncCmd
     .command("judges")
     .description("judge metadata, provisional problems, my old submissions and judge tags")
     .option("--only <sources>", `comma-separated sources (${SOURCES.join(", ")})`, parseSources)

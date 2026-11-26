@@ -39,3 +39,10 @@ export function atcoderVerdict(raw: string): MappedVerdict | null {
   for (const v of ATCODER_SAME) if (v === raw) return { verdict: v, message: null };
   return unknown(raw);
 }
+
+/** A gempro submission's verdict; null while it is not finished. */
+export function gemproVerdict(status: string, raw: string | null): MappedVerdict | null {
+  void status;
+  void raw;
+  throw new Error("todo");
+}

@@ -115,3 +115,14 @@ export function atcoderDifficulty(raw: number): number {
   const shown = raw >= 400 ? raw : 400 / Math.exp(1 - raw / 400);
   return Math.max(1, Math.round(shown));
 }
+
+/**
+ * Two titles name the same thing: the same words once normalized, ignoring
+ * "contest", where words that share their first 5 letters count as equal
+ * ("educational" and "educacional").
+ */
+export function sameTitle(a: string, b: string): boolean {
+  void a;
+  void b;
+  throw new Error("todo");
+}

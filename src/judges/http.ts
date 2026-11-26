@@ -13,15 +13,25 @@ export interface HttpResponse {
   body: string;
 }
 
-/** One raw GET. Rejects on a network failure, resolves on any HTTP status. */
-export type HttpGet = (url: string, options: { timeoutMs: number }) => Promise<HttpResponse>;
+/** Method, headers and body of a request; a plain GET by default. */
+export interface RequestOptions {
+  method?: "GET" | "POST";
+  headers?: Readonly<Record<string, string>>;
+  body?: string;
+}
+
+/** One raw request. Rejects on a network failure, resolves on any HTTP status. */
+export type HttpGet = (
+  url: string,
+  options: RequestOptions & { timeoutMs: number },
+) => Promise<HttpResponse>;
 
 /** Waits `ms` milliseconds. */
 export type Sleep = (ms: number) => Promise<void>;
 
 /** What the judge clients use: the body of a successful GET. */
 export interface JudgeHttp {
-  getText(url: string): Promise<string>;
+  getText(url: string, options?: RequestOptions): Promise<string>;
 }
 
 /** A non-2xx answer that is not worth retrying (or still failing after the retries). */
@@ -40,6 +50,7 @@ export const HOST_INTERVALS_MS: Readonly<Record<string, number>> = {
   "codeforces.com": 2000,
   "kenkoooo.com": 1000,
   "cses.fi": 1000,
+  "api.judge.gempro.group": 1000,
 };
 
 export interface PoliteOptions {
