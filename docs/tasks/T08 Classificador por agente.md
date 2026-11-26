@@ -327,3 +327,6 @@ As duas execuções ficam em `agent_run`; os rótulos gravados são os da
     para o modelo de habilidade; vale olhar na T09 se deve contar menos.
 - 2026-11-26 — Gates: `pnpm check` verde (56 arquivos, 312 testes, build
   ok), `pnpm coverage` verde, `pnpm test:fuzz` verde.
+- 2026-11-26 — Review: o dono aprovou e pediu o merge; ADR-T08-1 vai para
+  `accepted`. Decisão para a T09: `implementation` deve pesar menos no
+  modelo de habilidade.

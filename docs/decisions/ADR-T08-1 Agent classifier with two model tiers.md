@@ -1,7 +1,7 @@
 ---
 id: ADR-T08-1
 title: Agent classifier with two model tiers
-status: proposed
+status: accepted
 kind: decision
 date: 2026-11-26
 task: T08
