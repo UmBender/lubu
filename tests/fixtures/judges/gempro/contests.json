@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "slug": "pratica-3",
+      "title": "Contest de Prática 3",
+      "description": "",
+      "startsAt": "2026-11-23T18:00:00Z",
+      "endsAt": "2026-11-23T20:00:00Z",
+      "status": "final",
+      "penaltyMinutes": 20,
+      "scoreboardFreezeMinutes": 0
+    },
+    {
+      "slug": "training-19",
+      "title": "Training Contest 19",
+      "description": "",
+      "startsAt": "2026-11-20T19:00:00Z",
+      "endsAt": "2026-11-20T21:00:00Z",
+      "status": "final",
+      "penaltyMinutes": 20,
+      "scoreboardFreezeMinutes": 0
+    },
+    {
+      "slug": "training-7",
+      "title": "Training Contest 7",
+      "description": "",
+      "startsAt": "2026-11-01T16:20:00Z",
+      "endsAt": "2026-11-01T19:20:00Z",
+      "status": "final",
+      "penaltyMinutes": 20,
+      "scoreboardFreezeMinutes": 0
+    },
+    {
+      "slug": "training-1",
+      "title": "Training Contest 1",
+      "description": "",
+      "startsAt": "2026-10-19T22:00:00Z",
+      "endsAt": "2026-10-20T01:00:00Z",
+      "status": "final",
+      "penaltyMinutes": 20,
+      "scoreboardFreezeMinutes": 40
+    },
+    {
+      "slug": "gempro-edu-1",
+      "title": "GEMPRO Educacional 1",
+      "description": "Contest educacional sobre jogos.",
+      "startsAt": "2026-10-16T19:15:00Z",
+      "endsAt": "2026-10-16T20:25:00Z",
+      "status": "final",
+      "penaltyMinutes": 5,
+      "scoreboardFreezeMinutes": 0
+    },
+    {
+      "slug": "gempro-1",
+      "title": "GEMPRO Contest 1",
+      "description": "",
+      "startsAt": "2026-10-11T17:00:00Z",
+      "endsAt": "2026-10-11T19:00:00Z",
+      "status": "final",
+      "penaltyMinutes": 20,
+      "scoreboardFreezeMinutes": 30
+    }
+  ]
+}

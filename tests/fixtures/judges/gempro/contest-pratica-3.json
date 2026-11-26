@@ -1,0 +1,49 @@
+{
+  "slug": "pratica-3",
+  "title": "Contest de Prática 3",
+  "description": "",
+  "startsAt": "2026-11-23T18:00:00Z",
+  "endsAt": "2026-11-23T20:00:00Z",
+  "status": "final",
+  "penaltyMinutes": 20,
+  "scoreboardFreezeMinutes": 0,
+  "serverTime": "2026-11-26T15:00:00Z",
+  "problems": [
+    {
+      "slug": "pratica-3-a",
+      "title": "Fichas em sequência",
+      "label": "A",
+      "solved": false
+    },
+    {
+      "slug": "pratica-3-b",
+      "title": "Fila da oficina",
+      "label": "B",
+      "solved": false
+    },
+    {
+      "slug": "pratica-3-c",
+      "title": "Duplas em equilíbrio",
+      "label": "C",
+      "solved": false
+    },
+    {
+      "slug": "pratica-3-d",
+      "title": "Dias de retrato",
+      "label": "D",
+      "solved": false
+    },
+    {
+      "slug": "pratica-3-e",
+      "title": "Faixas no painel",
+      "label": "E",
+      "solved": false
+    },
+    {
+      "slug": "pratica-3-f",
+      "title": "O primeiro troco impossível",
+      "label": "F",
+      "solved": false
+    }
+  ]
+}

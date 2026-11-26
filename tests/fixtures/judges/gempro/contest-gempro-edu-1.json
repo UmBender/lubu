@@ -1,0 +1,37 @@
+{
+  "slug": "gempro-edu-1",
+  "title": "GEMPRO Educacional 1",
+  "description": "Contest educacional sobre jogos.",
+  "startsAt": "2026-10-16T19:15:00Z",
+  "endsAt": "2026-10-16T20:25:00Z",
+  "status": "final",
+  "penaltyMinutes": 5,
+  "scoreboardFreezeMinutes": 0,
+  "serverTime": "2026-11-26T15:00:00Z",
+  "problems": [
+    {
+      "slug": "gempro-edu-1-a",
+      "title": "Pedras e Primos",
+      "label": "A",
+      "solved": false
+    },
+    {
+      "slug": "gempro-edu-1-b",
+      "title": "Divisores e Pedras",
+      "label": "B",
+      "solved": false
+    },
+    {
+      "slug": "gempro-edu-1-c",
+      "title": "O Último Avanço",
+      "label": "C",
+      "solved": false
+    },
+    {
+      "slug": "gempro-edu-1-d",
+      "title": "Jogo no Espaço",
+      "label": "D",
+      "solved": false
+    }
+  ]
+}

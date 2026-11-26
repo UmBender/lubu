@@ -39,3 +39,19 @@ export function atcoderVerdict(raw: string): MappedVerdict | null {
   for (const v of ATCODER_SAME) if (v === raw) return { verdict: v, message: null };
   return unknown(raw);
 }
+
+const GEMPRO: Readonly<Record<string, MappedVerdict>> = {
+  accepted: { verdict: "AC", message: null },
+  wrong_answer: { verdict: "WA", message: null },
+  time_limit_exceeded: { verdict: "TLE", message: null },
+  memory_limit_exceeded: { verdict: "MLE", message: null },
+  runtime_error: { verdict: "RE", message: null },
+  compilation_error: { verdict: "CE", message: null },
+  presentation_error: { verdict: "PE", message: null },
+};
+
+/** A gempro submission's verdict; null while it is not finished. */
+export function gemproVerdict(status: string, raw: string | null): MappedVerdict | null {
+  if (status !== "finished" || raw === null || raw === "") return null;
+  return Object.hasOwn(GEMPRO, raw) ? (GEMPRO[raw] ?? unknown(raw)) : unknown(raw);
+}

@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { atcoderDifficulty, normalizeName, parseCfContestName } from "./names.ts";
+import { atcoderDifficulty, normalizeName, parseCfContestName, sameTitle } from "./names.ts";
 
 const SERIES = [
   { prefix: "Codeforces Round", series: "codeforces" },
@@ -55,6 +55,21 @@ describe("judge name properties", () => {
           expect(atcoderDifficulty(raw + step)).toBeGreaterThanOrEqual(low);
         },
       ),
+    );
+  });
+
+  it("same title is reflexive and symmetric", () => {
+    fc.assert(
+      fc.property(fc.string(), fc.string(), (a, b) => {
+        if (
+          normalizeName(a)
+            .split(" ")
+            .some((w) => w !== "" && w !== "contest")
+        ) {
+          expect(sameTitle(a, a)).toBe(true);
+        }
+        expect(sameTitle(a, b)).toBe(sameTitle(b, a));
+      }),
     );
   });
 });

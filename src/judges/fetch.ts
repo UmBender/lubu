@@ -6,10 +6,12 @@ import type { HttpGet, Sleep } from "./http.ts";
 
 const USER_AGENT = "lubu (local study tool)";
 
-/** A GET with Node's fetch and a timeout. */
-export const fetchGet: HttpGet = async (url, { timeoutMs }) => {
+/** A request with Node's fetch and a timeout. */
+export const fetchGet: HttpGet = async (url, { timeoutMs, method, headers, body }) => {
   const response = await fetch(url, {
-    headers: { "user-agent": USER_AGENT, "accept-encoding": "gzip" },
+    method: method ?? "GET",
+    headers: { "user-agent": USER_AGENT, "accept-encoding": "gzip", ...headers },
+    ...(body === undefined ? {} : { body }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   return { status: response.status, body: await response.text() };

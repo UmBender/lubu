@@ -1,0 +1,61 @@
+{
+  "slug": "training-7",
+  "title": "Training Contest 7",
+  "description": "",
+  "startsAt": "2026-11-01T16:20:00Z",
+  "endsAt": "2026-11-01T19:20:00Z",
+  "status": "final",
+  "penaltyMinutes": 20,
+  "scoreboardFreezeMinutes": 0,
+  "serverTime": "2026-11-26T15:00:00Z",
+  "problems": [
+    {
+      "slug": "training-7-a",
+      "title": "Pincel largo",
+      "label": "A",
+      "solved": false
+    },
+    {
+      "slug": "training-7-b",
+      "title": "Mostradores solidários",
+      "label": "B",
+      "solved": false
+    },
+    {
+      "slug": "training-7-c",
+      "title": "Crachás reversíveis",
+      "label": "C",
+      "solved": false
+    },
+    {
+      "slug": "training-7-d",
+      "title": "Mosaico invertido",
+      "label": "D",
+      "solved": false
+    },
+    {
+      "slug": "training-7-e",
+      "title": "Cópias anônimas",
+      "label": "E",
+      "solved": false
+    },
+    {
+      "slug": "training-7-f",
+      "title": "Estreias embaralhadas",
+      "label": "F",
+      "solved": false
+    },
+    {
+      "slug": "training-7-g",
+      "title": "Foto da equipe",
+      "label": "G",
+      "solved": false
+    },
+    {
+      "slug": "training-7-h",
+      "title": "Depoimentos compatíveis",
+      "label": "H",
+      "solved": false
+    }
+  ]
+}

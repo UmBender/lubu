@@ -115,3 +115,24 @@ export function atcoderDifficulty(raw: number): number {
   const shown = raw >= 400 ? raw : 400 / Math.exp(1 - raw / 400);
   return Math.max(1, Math.round(shown));
 }
+
+/**
+ * Two titles name the same thing: the same words once normalized, ignoring
+ * "contest", where words that share their first 5 letters count as equal
+ * ("educational" and "educacional").
+ */
+export function sameTitle(a: string, b: string): boolean {
+  const words = (title: string) =>
+    normalizeName(title.normalize("NFD").replace(/\p{M}/gu, ""))
+      .split(" ")
+      .filter((w) => w !== "" && w !== "contest");
+  const left = words(a);
+  const right = words(b);
+  if (left.length === 0 || left.length !== right.length) return false;
+  return left.every((w, i) => {
+    const other = right[i] ?? "";
+    if (w === other) return true;
+    const textual = !/\d/.test(w) && !/\d/.test(other);
+    return textual && w.length >= 5 && other.length >= 5 && w.slice(0, 5) === other.slice(0, 5);
+  });
+}

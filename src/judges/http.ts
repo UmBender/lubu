@@ -13,15 +13,25 @@ export interface HttpResponse {
   body: string;
 }
 
-/** One raw GET. Rejects on a network failure, resolves on any HTTP status. */
-export type HttpGet = (url: string, options: { timeoutMs: number }) => Promise<HttpResponse>;
+/** Method, headers and body of a request; a plain GET by default. */
+export interface RequestOptions {
+  method?: "GET" | "POST";
+  headers?: Readonly<Record<string, string>>;
+  body?: string;
+}
+
+/** One raw request. Rejects on a network failure, resolves on any HTTP status. */
+export type HttpGet = (
+  url: string,
+  options: RequestOptions & { timeoutMs: number },
+) => Promise<HttpResponse>;
 
 /** Waits `ms` milliseconds. */
 export type Sleep = (ms: number) => Promise<void>;
 
 /** What the judge clients use: the body of a successful GET. */
 export interface JudgeHttp {
-  getText(url: string): Promise<string>;
+  getText(url: string, options?: RequestOptions): Promise<string>;
 }
 
 /** A non-2xx answer that is not worth retrying (or still failing after the retries). */
@@ -40,6 +50,7 @@ export const HOST_INTERVALS_MS: Readonly<Record<string, number>> = {
   "codeforces.com": 2000,
   "kenkoooo.com": 1000,
   "cses.fi": 1000,
+  "api.judge.gempro.group": 1000,
 };
 
 export interface PoliteOptions {
@@ -62,23 +73,23 @@ export function politeClient(options: PoliteOptions): JudgeHttp {
   const backoffMs = options.backoffMs ?? 2000;
   const lastStart = new Map<string, number>();
 
-  async function once(url: string): Promise<HttpResponse> {
+  async function once(url: string, request: RequestOptions): Promise<HttpResponse> {
     const host = new URL(url).hostname;
     const previous = lastStart.get(host);
     const wait = previous === undefined ? 0 : previous + (intervals[host] ?? 0) - clock.now();
     if (wait > 0) await sleep(wait);
     lastStart.set(host, clock.now());
-    return get(url, { timeoutMs });
+    return get(url, { timeoutMs, ...request });
   }
 
   const retryable = (status: number) => status === 429 || status >= 500;
 
   return {
-    async getText(url) {
+    async getText(url, request = {}) {
       for (let attempt = 0; ; attempt++) {
         let failure: Error;
         try {
-          const response = await once(url);
+          const response = await once(url, request);
           if (response.status >= 200 && response.status < 300) return response.body;
           failure = new HttpStatusError(url, response.status);
           if (!retryable(response.status)) throw failure;
@@ -121,7 +132,9 @@ function readEntry(file: string): z.infer<typeof CacheEntry> | null {
 export function cachedClient(inner: JudgeHttp, options: CacheOptions): JudgeHttp {
   const { dir, clock, maxAgeMs } = options;
   return {
-    async getText(url) {
+    async getText(url, request = {}) {
+      // A POST (a login) is never cached: its answer may hold a token.
+      if (request.method === "POST") return inner.getText(url, request);
       const file = cachePath(dir, url);
       if (options.refresh !== true) {
         const entry = readEntry(file);
@@ -129,7 +142,7 @@ export function cachedClient(inner: JudgeHttp, options: CacheOptions): JudgeHttp
           return entry.body;
         }
       }
-      const body = await inner.getText(url);
+      const body = await inner.getText(url, request);
       mkdirSync(dirname(file), { recursive: true });
       // Written whole and renamed, so a crash never leaves half a file.
       const temporary = `${file}.tmp`;

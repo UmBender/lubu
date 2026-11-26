@@ -1,0 +1,43 @@
+{
+  "slug": "gempro-1",
+  "title": "GEMPRO Contest 1",
+  "description": "",
+  "startsAt": "2026-10-11T17:00:00Z",
+  "endsAt": "2026-10-11T19:00:00Z",
+  "status": "final",
+  "penaltyMinutes": 20,
+  "scoreboardFreezeMinutes": 30,
+  "serverTime": "2026-11-26T15:00:00Z",
+  "problems": [
+    {
+      "slug": "gempro-1-a",
+      "title": "Quebrando a String",
+      "label": "A",
+      "solved": false
+    },
+    {
+      "slug": "gempro-1-b",
+      "title": "Coleção Colorida",
+      "label": "B",
+      "solved": false
+    },
+    {
+      "slug": "gempro-1-c",
+      "title": "Recuperando o array",
+      "label": "C",
+      "solved": false
+    },
+    {
+      "slug": "gempro-1-d",
+      "title": "Menor soma de intervalo",
+      "label": "D",
+      "solved": false
+    },
+    {
+      "slug": "gempro-1-e",
+      "title": "Sinuca",
+      "label": "E",
+      "solved": false
+    }
+  ]
+}

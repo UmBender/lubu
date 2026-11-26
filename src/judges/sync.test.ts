@@ -16,6 +16,7 @@ import { migrateToLatest, openDatabase } from "../store/db.ts";
 import type { Database, LookupMethod } from "../store/schema.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import { normalizeTag } from "../taxonomy/tags.ts";
+import type { GemproCredentials } from "./gempro.ts";
 import { syncJudges, type SourceId, type SyncReport } from "./sync.ts";
 
 const NOW = Date.UTC(2026, 10, 26, 12);
@@ -25,6 +26,7 @@ const SHA_B = "b".repeat(64);
 const TAXONOMY = loadTaxonomy();
 const OWNER = { codeforces: "lubu-owner", atcoder: "lubu-owner" };
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
+const TOKEN: GemproCredentials = { token: "fixture-token" };
 
 const dbs: Kysely<Database>[] = [];
 const dirs: string[] = [];
@@ -42,7 +44,12 @@ async function freshDb(): Promise<Kysely<Database>> {
 
 function sync(
   db: Kysely<Database>,
-  options: { http?: FixtureHttp; sources?: SourceId[]; handles?: typeof OWNER | object } = {},
+  options: {
+    http?: FixtureHttp;
+    sources?: SourceId[];
+    handles?: typeof OWNER | object;
+    gempro?: GemproCredentials | null;
+  } = {},
 ): Promise<SyncReport> {
   return syncJudges({
     db,
@@ -50,6 +57,7 @@ function sync(
     clock: fixedClock(NOW),
     taxonomy: TAXONOMY,
     handles: options.handles ?? OWNER,
+    gempro: options.gempro ?? null,
     ...(options.sources === undefined ? {} : { sources: options.sources }),
   });
 }
@@ -192,6 +200,7 @@ describe("judge sync metadata", () => {
       ["codeforces", "ok"],
       ["atcoder", "ok"],
       ["cses", "ok"],
+      ["gempro", "ok"],
     ]);
   });
 
@@ -597,17 +606,17 @@ describe("judge sync submissions", () => {
     // Arrange
     const db = await freshDb();
     await seedProblem(db, "cf:2171A");
-    await sync(db);
+    await sync(db, { gempro: TOKEN });
     const tables = ["problem", "contest", "attempt", "participation", "problem_label"] as const;
     const before = await Promise.all(tables.map((t) => count(db, t)));
 
     // Act
-    const second = await sync(db);
+    const second = await sync(db, { gempro: TOKEN });
 
     // Assert
     expect(await Promise.all(tables.map((t) => count(db, t)))).toEqual(before);
-    expect(second.sources.map((s) => s.attemptsAdded)).toEqual([0, 0, 0]);
-    expect(second.sources.map((s) => s.participationsAdded)).toEqual([0, 0, 0]);
+    expect(second.sources.map((s) => s.attemptsAdded)).toEqual([0, 0, 0, 0]);
+    expect(second.sources.map((s) => s.participationsAdded)).toEqual([0, 0, 0, 0]);
   });
 
   it("sync creates the problem of a submission outside the database", async () => {
@@ -868,6 +877,7 @@ describe("judge sync failures", () => {
       ["codeforces", "ok"],
       ["atcoder", "failed"],
       ["cses", "ok"],
+      ["gempro", "ok"],
     ]);
     expect(report.sources[1]?.error).toMatch(/fixture failure/);
     expect(await problem(db, "atcoder:abc363_a")).toMatchObject({
@@ -933,5 +943,316 @@ describe("judge sync failures", () => {
     expect(
       await db.selectFrom("contest").selectAll().where("id", "=", "cf:106796").executeTakeFirst(),
     ).toMatchObject({ name: "Gym 106796", starts_at: null });
+  });
+});
+
+describe("judge sync gempro", () => {
+  const gemproLookup = (fields: { contestName?: string; idx?: string; name?: string }) => ({
+    site: "gempro",
+    method: "gempro" as const,
+    ...fields,
+  });
+
+  it("sync resolves a gempro contest provisional by title and letter", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProvisional(
+      db,
+      "local:gempro-educational-contest-1-b",
+      gemproLookup({ contestName: "gempro educational contest 1", idx: "B" }),
+    );
+    await seedProvisional(
+      db,
+      "local:gempro-training-contest-19-a",
+      gemproLookup({ contestName: "training contest 19", idx: "A" }),
+      { sha: SHA_B },
+    );
+
+    // Act
+    const report = await sync(db, { sources: ["gempro"] });
+
+    // Assert
+    expect(await problem(db, "local:gempro-educational-contest-1-b")).toBeUndefined();
+    expect(await attemptsOf(db, "gempro:gempro-edu-1-b")).toMatchObject([{ origin: "comp" }]);
+    expect(await attemptsOf(db, "gempro:training-19-a")).toMatchObject([{ code_sha256: SHA_B }]);
+    expect(report.resolutions).toContainEqual({
+      problemId: "local:gempro-training-contest-19-a",
+      method: "gempro",
+      target: "gempro:training-19-a",
+      reason: null,
+    });
+    expect(
+      await db
+        .selectFrom("problem_alias")
+        .select("problem_id")
+        .where("alias", "=", "local:gempro-educational-contest-1-b")
+        .executeTakeFirst(),
+    ).toEqual({ problem_id: "gempro:gempro-edu-1-b" });
+  });
+
+  it("sync resolves a gempro list item by its number", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProvisional(
+      db,
+      "local:gempro-tem-que-saber-bfs-9",
+      gemproLookup({ contestName: "tem que saber - bfs", idx: "9" }),
+    );
+
+    // Act
+    await sync(db, { sources: ["gempro"] });
+
+    // Assert
+    expect(await problem(db, "gempro:tqs-bfs-09")).toMatchObject({
+      contest_id: "gempro:tqs-bfs",
+      idx: "9",
+      metadata_source: "gempro",
+    });
+    expect(await attemptsOf(db, "gempro:tqs-bfs-09")).toHaveLength(1);
+  });
+
+  it("sync resolves a gempro problem by its title", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProvisional(
+      db,
+      "local:gempro-gats-and-the-milk-trail",
+      gemproLookup({ name: "gats and the milk trail" }),
+    );
+    await seedProvisional(
+      db,
+      "local:gempro-o-xor-do-pico",
+      gemproLookup({ name: "o xor do pico" }),
+      { sha: SHA_B },
+    );
+
+    // Act
+    await sync(db, { sources: ["gempro"] });
+
+    // Assert
+    expect(await attemptsOf(db, "gempro:gats-10")).toHaveLength(1);
+    expect(await problem(db, "gempro:training-1-h")).toMatchObject({
+      name: "O XOR do Pico",
+      contest_id: "gempro:training-1",
+      idx: "H",
+    });
+  });
+
+  it("sync leaves a gempro contest missing from the site unresolved", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProvisional(
+      db,
+      "local:gempro-contest-5-a",
+      gemproLookup({ contestName: "gempro contest 5", idx: "A" }),
+    );
+    await seedProvisional(
+      db,
+      "local:gempro-training-contest-19-z",
+      gemproLookup({ contestName: "training contest 19", idx: "Z" }),
+      { sha: SHA_B },
+    );
+
+    // Act
+    const report = await sync(db, { sources: ["gempro"] });
+
+    // Assert
+    expect(await count(db, "problem_lookup")).toBe(2);
+    const reasons = Object.fromEntries(report.resolutions.map((r) => [r.problemId, r.reason]));
+    expect(reasons["local:gempro-contest-5-a"]).toMatch(
+      /no gempro contest or list matches "gempro contest 5"/,
+    );
+    expect(reasons["local:gempro-training-contest-19-z"]).toMatch(/no problem Z in training-19/);
+  });
+
+  it("sync leaves a gempro contest with two matches on the site unresolved", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProvisional(
+      db,
+      "local:gempro-training-contest-19-a",
+      gemproLookup({ contestName: "training contest 19", idx: "A" }),
+    );
+    const twin = {
+      ...(fixtureJson("gempro/contest-training-19.json") as object),
+      slug: "training-19-twin",
+    };
+    const http = fixtureHttp({
+      override: (url) => {
+        const path = new URL(url).pathname;
+        if (path.endsWith("/contests/training-19-twin")) return JSON.stringify(twin);
+        if (path.endsWith("/contests")) {
+          const list = fixtureJson("gempro/contests.json") as { items: { slug: string }[] };
+          const original = list.items.find((c) => c.slug === "training-19");
+          return JSON.stringify({
+            items: [...list.items, { ...original, slug: "training-19-twin" }],
+          });
+        }
+        return null;
+      },
+    });
+
+    // Act
+    const report = await sync(db, { http, sources: ["gempro"] });
+
+    // Assert
+    expect(report.resolutions[0]?.target).toBeNull();
+    expect(report.resolutions[0]?.reason).toMatch(
+      /2 gempro contests or lists match "training contest 19"/,
+    );
+  });
+
+  it("sync fills gempro problems and creates contests and lists", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProblem(db, "gempro:pratica-3-a");
+    await seedProblem(db, "gempro:tqs-bfs-01");
+
+    // Act
+    await sync(db, { sources: ["gempro"] });
+
+    // Assert
+    expect(await problem(db, "gempro:pratica-3-a")).toMatchObject({
+      contest_id: "gempro:pratica-3",
+      idx: "A",
+      metadata_source: "gempro",
+      difficulty: null,
+    });
+    expect((await problem(db, "gempro:pratica-3-a"))?.url?.endsWith("/problems/pratica-3-a")).toBe(
+      true,
+    );
+    const contests = await db
+      .selectFrom("contest")
+      .selectAll()
+      .where("site", "=", "gempro")
+      .execute();
+    expect(contests.find((c) => c.id === "gempro:pratica-3")).toMatchObject({
+      name: "Contest de Prática 3",
+      kind: "contest",
+      starts_at: "2026-11-23T18:00:00.000Z",
+      duration_s: 7200,
+      metadata_source: "gempro",
+    });
+    expect(contests.find((c) => c.id === "gempro:tqs-bfs")).toMatchObject({
+      name: "Tem Que Saber - BFS",
+      kind: "list",
+      starts_at: null,
+    });
+  });
+
+  it("sync imports my gempro submissions as attempts", async () => {
+    // Arrange
+    const db = await freshDb();
+
+    // Act
+    const report = await sync(db, { sources: ["gempro"], gempro: TOKEN });
+
+    // Assert
+    const attempts = await db
+      .selectFrom("attempt")
+      .selectAll()
+      .where("origin", "=", "gempro")
+      .execute();
+    expect(attempts).toHaveLength(10);
+    expect(report.sources[0]?.attemptsAdded).toBe(10);
+    expect(
+      attempts.find((a) => a.external_id === "b93a943b-4e29-418a-a679-e39f6b368259"),
+    ).toMatchObject({
+      problem_id: "gempro:tqs-bfs-09",
+      verdict: "AC",
+      submitted_at: "2026-11-24T18:59:52.928Z",
+      submitted_at_precision: "exact",
+      language: "cpp20",
+      time_ms: 164,
+      memory_kb: 0,
+      participation_id: null,
+      identity_confidence: "exact",
+    });
+    expect(attempts.map((a) => a.verdict).sort()).toEqual([
+      "AC",
+      "AC",
+      "AC",
+      "AC",
+      "AC",
+      "AC",
+      "CE",
+      "RE",
+      "TLE",
+      "WA",
+    ]);
+    expect(await problem(db, "gempro:training-18-a")).toMatchObject({
+      name: null,
+      contest_id: null,
+    });
+  });
+
+  it("sync links gempro submissions during a contest to a live participation", async () => {
+    // Arrange
+    const db = await freshDb();
+
+    // Act
+    await sync(db, { sources: ["gempro"], gempro: TOKEN });
+
+    // Assert
+    const participations = await db.selectFrom("participation").selectAll().execute();
+    expect(participations).toMatchObject([
+      {
+        contest_id: "gempro:pratica-3",
+        mode: "live",
+        started_at: "2026-11-23T18:00:00.000Z",
+        source: "gempro",
+        external_id: "pratica-3",
+      },
+    ]);
+    const linked = await db
+      .selectFrom("attempt")
+      .select("participation_id")
+      .where("problem_id", "like", "gempro:pratica-3-%")
+      .execute();
+    expect(linked.map((a) => a.participation_id)).toEqual([
+      participations[0]?.id,
+      participations[0]?.id,
+      participations[0]?.id,
+    ]);
+  });
+
+  it("sync without gempro credentials skips my submissions with a warning", async () => {
+    // Arrange
+    const db = await freshDb();
+    const http = fixtureHttp();
+
+    // Act
+    const report = await sync(db, { http, sources: ["gempro"] });
+
+    // Assert
+    expect(report.sources[0]?.status).toBe("ok");
+    expect(report.sources[0]?.warnings).toContain(
+      "no gempro credentials: my submissions were skipped",
+    );
+    expect(await count(db, "attempt")).toBe(0);
+    expect(http.calls.some((u) => u.includes("/auth/") || u.includes("/me/"))).toBe(false);
+  });
+
+  it("sync given a refused gempro login fails only the gempro source", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProblem(db, "gempro:pratica-3-a");
+    const http = fixtureHttp({ fail: (url) => url.includes("/auth/login") });
+
+    // Act
+    const report = await sync(db, {
+      http,
+      sources: ["cses", "gempro"],
+      gempro: { user: "owner-handle", password: "fixture-secret-pw" },
+    });
+
+    // Assert
+    expect(report.sources.map((s) => [s.source, s.status])).toEqual([
+      ["cses", "ok"],
+      ["gempro", "failed"],
+    ]);
+    expect(report.sources[1]?.error).toMatch(/^gempro: login/);
+    expect(report.sources[1]?.error).not.toContain("fixture-secret-pw");
+    expect(await problem(db, "gempro:pratica-3-a")).toMatchObject({ metadata_source: "comp" });
   });
 });

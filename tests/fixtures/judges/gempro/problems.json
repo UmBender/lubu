@@ -1,0 +1,358 @@
+{
+  "items": [
+    {
+      "slug": "pratica-3-e",
+      "title": "Faixas no painel",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "pratica-3-f",
+      "title": "O primeiro troco impossível",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "pratica-3-d",
+      "title": "Dias de retrato",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "pratica-3-c",
+      "title": "Duplas em equilíbrio",
+      "solveCount": 3,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "pratica-3-b",
+      "title": "Fila da oficina",
+      "solveCount": 3,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "pratica-3-a",
+      "title": "Fichas em sequência",
+      "solveCount": 3,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-19-f",
+      "title": "Uma lacuna no catálogo",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-19-e",
+      "title": "Soma das molduras",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-19-d",
+      "title": "Carimbo de abertura",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-19-c",
+      "title": "Tabela de calibração",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-19-b",
+      "title": "Encontro nas trilhas",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-19-a",
+      "title": "Virada de caixa",
+      "solveCount": 3,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-19",
+      "title": "Chegada na hora",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-18",
+      "title": "Atrasos curtos",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-17",
+      "title": "Coleta com retorno",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-16",
+      "title": "Saltos por intervalos",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-15",
+      "title": "Conexões ausentes",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-14",
+      "title": "Setas do piso",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-13",
+      "title": "Linhas integradas",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-12",
+      "title": "Painel deslizante",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-11",
+      "title": "Mensagem autorizada",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-10",
+      "title": "Robôs em conjunto",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-09",
+      "title": "Chaveiros do arquivo",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-08",
+      "title": "Créditos de passagem",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-07",
+      "title": "Portas periódicas",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-06",
+      "title": "Antes do fogo",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-05",
+      "title": "Entrega com bônus",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-04",
+      "title": "Pontos inevitáveis",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-03",
+      "title": "Abrigos da região",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-02",
+      "title": "Lagos do mapa",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "tqs-bfs-01",
+      "title": "Rotas do bairro",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-7-h",
+      "title": "Depoimentos compatíveis",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-7-g",
+      "title": "Foto da equipe",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-7-f",
+      "title": "Estreias embaralhadas",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-7-e",
+      "title": "Cópias anônimas",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-7-d",
+      "title": "Mosaico invertido",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-7-c",
+      "title": "Crachás reversíveis",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-7-b",
+      "title": "Mostradores solidários",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-7-a",
+      "title": "Pincel largo",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-1-h",
+      "title": "O XOR do Pico",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-1-g",
+      "title": "Encontros com uma Pausa",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-1-f",
+      "title": "Chaves de Dias Consecutivos",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-1-e",
+      "title": "Sinos da Vila",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-1-d",
+      "title": "Etiquetas com uma Falha",
+      "solveCount": 3,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-1-c",
+      "title": "Os Extremos da Moldura",
+      "solveCount": 3,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-1-b",
+      "title": "Uma Estrada sem Pedágio",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "training-1-a",
+      "title": "A Primeira Ala Iluminada",
+      "solveCount": 0,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "gempro-edu-1-d",
+      "title": "Jogo no Espaço",
+      "solveCount": 3,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "gempro-edu-1-c",
+      "title": "O Último Avanço",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "gempro-edu-1-b",
+      "title": "Divisores e Pedras",
+      "solveCount": 4,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "gempro-edu-1-a",
+      "title": "Pedras e Primos",
+      "solveCount": 4,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "gempro-1-e",
+      "title": "Sinuca",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "gempro-1-d",
+      "title": "Menor soma de intervalo",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "gempro-1-c",
+      "title": "Recuperando o array",
+      "solveCount": 3,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "gempro-1-b",
+      "title": "Coleção Colorida",
+      "solveCount": 3,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "gempro-1-a",
+      "title": "Quebrando a String",
+      "solveCount": 4,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "gats-21",
+      "title": "Gats and the Rising Rooftops",
+      "solveCount": 1,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "gats-10",
+      "title": "Gats and the Milk Trail",
+      "solveCount": 2,
+      "supportsRejudge": true
+    },
+    {
+      "slug": "gats-2",
+      "title": "Parade Photo Batteries",
+      "solveCount": 4,
+      "supportsRejudge": true
+    }
+  ]
+}
