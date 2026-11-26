@@ -1,0 +1,24 @@
+{
+  "assetVersion": "b9a4027f-b9c1-44af-b3e3-b1611de3af6b",
+  "slug": "gats-10",
+  "title": "Gats and the Milk Trail",
+  "solveCount": 2,
+  "supportsRejudge": true,
+  "inputDescription": "Synthetic sentence 284 for the fixture.",
+  "notes": null,
+  "outputDescription": "Synthetic sentence 285 for the fixture.",
+  "samples": [
+    {
+      "input": "1\n",
+      "output": "1\n",
+      "explanation": "Synthetic sentence 286 for the fixture."
+    }
+  ],
+  "statementBody": "Synthetic sentence 287 for the fixture.",
+  "statementFormat": "md",
+  "statementLocale": "en",
+  "statementReady": true,
+  "timeLimitMs": 2000,
+  "memoryLimitKb": 262144,
+  "sampleCount": 2
+}

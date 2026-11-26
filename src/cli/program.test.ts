@@ -8,6 +8,62 @@ import { createCompFixture, hermeticGitEnv } from "../../tests/fixtures/comp-rep
 import { fixtureGet, type RecordedRequest } from "../../tests/fixtures/judges.ts";
 import { read } from "../../tests/source-files.ts";
 import { fixedClock } from "../core/clock.ts";
+import { promptProblemIds } from "../agents/classify/prompt.ts";
+import type { AgentCall, AgentResult, AgentRunner } from "../agents/runner.ts";
+import { storeCode } from "../store/code-store.ts";
+import { migrateToLatest, openDatabase } from "../store/db.ts";
+
+/** Answers every problem of a call with one valid labelling; remembers the models. */
+function labellingRunner(models: string[] = []): AgentRunner {
+  return {
+    agent: "agy",
+    run<T>(call: AgentCall<T>): Promise<AgentResult<T>> {
+      models.push(call.model);
+      const results = promptProblemIds(call.prompt).map((problem) => ({
+        problem,
+        subject: { primary: [{ node: "dijkstra", confidence: 0.9 }], secondary: [] },
+        idea: { primary: [], secondary: [] },
+      }));
+      const parsed = call.schema.safeParse({ results });
+      const raw = JSON.stringify({ results });
+      return Promise.resolve(
+        parsed.success
+          ? { status: "ok", output: parsed.data, raw, usage: null }
+          : { status: "invalid-output", raw, error: parsed.error.message },
+      );
+    },
+  };
+}
+
+/** A data folder with one problem solved with code. */
+async function classifyHome(home: string): Promise<void> {
+  const db = openDatabase(join(home, "lubu.db"));
+  await migrateToLatest(db);
+  await db
+    .insertInto("problem")
+    .values({
+      id: "cses:1072",
+      site: "cses",
+      code: "1072",
+      name: "Two Knights",
+      created_at: "x",
+      updated_at: "x",
+    })
+    .execute();
+  const stored = storeCode(home, Buffer.from("int main() {}"), "cpp");
+  await db
+    .insertInto("attempt")
+    .values({
+      problem_id: "cses:1072",
+      origin: "comp",
+      verdict: "AC",
+      code_sha256: stored.sha256,
+      code_path: stored.path,
+      created_at: "x",
+    })
+    .execute();
+  await db.destroy();
+}
 
 const DEPS: ProgramDeps = {
   clock: fixedClock(Date.UTC(2026, 10, 26)),
@@ -15,6 +71,7 @@ const DEPS: ProgramDeps = {
   cwd: "/",
   judgeGet: fixtureGet(),
   sleep: () => Promise.resolve(),
+  runner: labellingRunner(),
 };
 const dirs: string[] = [];
 
@@ -371,5 +428,67 @@ describe("lubu program", () => {
     // Assert
     expect(result.code).not.toBe(0);
     expect(result.err).toContain(join(home, "config.yaml"));
+  });
+
+  it("classify command labels problems with the models from the config", async () => {
+    // Arrange
+    const home = tempDir();
+    await classifyHome(home);
+    writeFileSync(
+      join(home, "config.yaml"),
+      "agents:\n  classify:\n    simple: cfg-simple\n    strong: cfg-strong\n",
+    );
+    const models: string[] = [];
+    const deps = { ...DEPS, env: { LUBU_HOME: home }, runner: labellingRunner(models) };
+
+    // Act
+    const first = await runAsync(["classify"], deps);
+    const second = await runAsync(["classify", "--report"], deps);
+
+    // Assert
+    expect(first.err).toBe("");
+    expect(first.code).toBe(0);
+    expect(first.out).toContain("  cses: 1 classified");
+    expect(models).toEqual(["cfg-simple"]);
+    expect(second.out).toContain("1 cached");
+    expect(second.out).toContain("cses:1072");
+  });
+
+  it("classify flags pick the tier and model and dry run writes nothing", async () => {
+    // Arrange
+    const home = tempDir();
+    await classifyHome(home);
+    const models: string[] = [];
+    const deps = { ...DEPS, env: { LUBU_HOME: home }, runner: labellingRunner(models) };
+
+    // Act
+    const dry = await runAsync(
+      ["classify", "--tier", "strong", "--model", "pilot-x", "--dry-run"],
+      deps,
+    );
+    const after = await runAsync(["classify", "--only", "cses", "--limit", "1"], deps);
+
+    // Assert
+    expect(dry.code).toBe(0);
+    expect(dry.out).toContain("dry run: nothing was written");
+    expect(after.out).toContain("  cses: 1 classified");
+    expect(models[0]).toBe("pilot-x");
+    expect(models).toHaveLength(2);
+  });
+
+  it("classify given a model without a tier or a bad limit exits non-zero", async () => {
+    // Arrange
+    const deps = { ...DEPS, env: { LUBU_HOME: tempDir() } };
+
+    // Act
+    const noTier = await runAsync(["classify", "--model", "x"], deps);
+    const badLimit = await runAsync(["classify", "--limit", "zero"], deps);
+    const badTier = await runAsync(["classify", "--tier", "huge"], deps);
+
+    // Assert
+    expect(noTier.code).not.toBe(0);
+    expect(noTier.err).toContain("--model needs --tier");
+    expect(badLimit.code).not.toBe(0);
+    expect(badTier.code).not.toBe(0);
   });
 });

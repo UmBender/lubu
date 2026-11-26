@@ -54,4 +54,19 @@ describe("user config", () => {
     expect(() => loadUserConfig(bad)).toThrow(configPath(bad));
     expect(() => loadUserConfig(broken)).toThrow(configPath(broken));
   });
+
+  it("user config reads the classify models", () => {
+    // Arrange
+    const dir = dataDir();
+    writeFileSync(
+      configPath(dir),
+      "agents:\n  classify:\n    simple: model-a\n    strong: model-b\n",
+    );
+
+    // Act and Assert
+    expect(loadUserConfig(dir)).toEqual({
+      handles: {},
+      agents: { classify: { simple: "model-a", strong: "model-b" } },
+    });
+  });
 });

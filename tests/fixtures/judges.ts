@@ -66,6 +66,15 @@ export function fixtureFor(url: string): string | null {
       return u.searchParams.has("cursor") ? EMPTY_ITEMS : "gempro/me-submissions.json";
     case "api.judge.gempro.group/api/v1/auth/login":
       return "gempro/login.json";
+    // Statement pages (T08): real structure, made-up text (ADR-0003).
+    case "codeforces.com/problemset/problem/2171/A":
+      return "statements/codeforces-2171A.html";
+    case "atcoder.jp/contests/abc363/tasks/abc363_c":
+      return "statements/atcoder-abc363_c.html";
+    case "cses.fi/problemset/task/1072":
+      return "statements/cses-1072.html";
+    case "api.judge.gempro.group/api/v1/problems/gats-10":
+      return "statements/gempro-gats-10.json";
     default: {
       const contest = /^api\.judge\.gempro\.group\/api\/v1\/contests\/([\w-]+)$/.exec(at);
       return contest === null ? null : `gempro/contest-${contest[1]}.json`;

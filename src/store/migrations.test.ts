@@ -340,4 +340,53 @@ describe("database migrations", () => {
     await expect(self).rejects.toThrow(/CHECK/);
     await expect(twice).rejects.toThrow(/UNIQUE|PRIMARY KEY/);
   });
+
+  it("agent run item needs a run, a known status and one row per run and problem", async () => {
+    // Arrange
+    const db = await freshDb();
+    const run = await db
+      .insertInto("agent_run")
+      .values({
+        agent: "agy",
+        model: "m",
+        prompt_id: "classify-problem",
+        prompt_version: 1,
+        input_sha256: SHA,
+        status: "ok",
+        output_json: "{}",
+        started_at: NOW,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    const item = (fields: Record<string, unknown>) => ({
+      agent_run_id: run.id,
+      problem_id: "local:gone",
+      input_sha256: SHA,
+      status: "ok",
+      error: null,
+      ...fields,
+    });
+
+    // Act
+    await db.insertInto("agent_run_item").values(item({})).execute();
+    const twice = db.insertInto("agent_run_item").values(item({})).execute();
+    const noRun = db
+      .insertInto("agent_run_item")
+      .values(item({ agent_run_id: 999 }))
+      .execute();
+    const badStatus = db
+      .insertInto("agent_run_item")
+      .values(item({ problem_id: "cf:1A", status: "maybe" }))
+      .execute();
+    const badHash = db
+      .insertInto("agent_run_item")
+      .values(item({ problem_id: "cf:1B", input_sha256: "xyz" }))
+      .execute();
+
+    // Assert
+    await expect(twice).rejects.toThrow(/UNIQUE|PRIMARY KEY/);
+    await expect(noRun).rejects.toThrow(/FOREIGN KEY/);
+    await expect(badStatus).rejects.toThrow(/CHECK/);
+    await expect(badHash).rejects.toThrow(/CHECK/);
+  });
 });
