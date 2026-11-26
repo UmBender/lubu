@@ -24,7 +24,7 @@ export function statementUrl(problem: StatementSource): string | null {
       const contest = Number(match[1]);
       return contest >= 100_000
         ? `${CF_SITE_URL}/gym/${contest}/problem/${match[2]}`
-        : `${CF_SITE_URL}/problemset/problem/${contest}/${match[2]}`;
+        : `${CF_SITE_URL}/contest/${contest}/problem/${match[2]}`;
     }
     case "atcoder":
       return problem.url;
