@@ -42,4 +42,33 @@ describe("lubu program", () => {
     expect(result.code).not.toBe(0);
     expect(result.err).toContain("unknown option");
   });
+
+  it("taxonomy command prints the subject tree indented by level", () => {
+    // Act
+    const result = run(["taxonomy"]);
+    const lines = result.out.split("\n");
+
+    // Assert
+    expect(result.code).toBe(0);
+    expect(lines).toContain("graphs  Grafos");
+    expect(lines).toContain("  shortest-paths  Caminhos mínimos");
+    expect(lines).toContain("    dijkstra  Dijkstra");
+    expect(lines).toContain("      bfs-01  0-1 BFS");
+    expect(lines.some((l) => l.startsWith("idea-"))).toBe(false);
+  });
+
+  it("taxonomy command filtered by dimension prints only that dimension", () => {
+    // Act
+    const ideas = run(["taxonomy", "--dimension", "idea"]);
+    const pitfalls = run(["taxonomy", "--dimension", "pitfall"]);
+    const bad = run(["taxonomy", "--dimension", "nope"]);
+
+    // Assert
+    const nonEmpty = (text: string) => text.split("\n").filter((l) => l !== "");
+    expect(nonEmpty(ideas.out).every((l) => l.startsWith("idea-"))).toBe(true);
+    expect(nonEmpty(pitfalls.out).every((l) => l.startsWith("pit-"))).toBe(true);
+    expect(nonEmpty(ideas.out).length).toBeGreaterThan(0);
+    expect(bad.code).not.toBe(0);
+    expect(bad.err).toContain("subject, idea, pitfall");
+  });
 });
