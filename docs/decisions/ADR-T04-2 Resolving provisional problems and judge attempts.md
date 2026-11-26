@@ -74,6 +74,10 @@ O dono escolheu, em 2026-11-26:
 - Um AC do comp e o AC do judge do mesmo problema ficam como duas
   tentativas; quem conta (T09) decide como juntar.
 - O `lubu fix` (futuro) segue o mesmo caminho de resolução.
+- As tentativas da API valem como **histórico**. Depois que a captura
+  local começar (T06), a tentativa registrada pelo dono passa a ser a
+  fonte da verdade, e a API só a completa e confirma; isso está em
+  [[Captura local das tentativas]] e entra por um ADR que emenda este.
 
 ## Rollback plan
 

@@ -314,3 +314,7 @@ provisórios e as tentativas dos judges, no
     0 novas, 1 100 inalteradas (segue os aliases). O `~/comp` ficou igual.
 - 2026-11-26 — Gates: `pnpm check` verde (44 arquivos, 217 testes, build
   ok), `pnpm coverage` verde, `pnpm test:fuzz` verde.
+- 2026-11-26 — Review do dono: tentativas só da API são um teto baixo
+  para o futuro. Proposta [[Captura local das tentativas]]: captura
+  local como fonte da verdade, API como reforço e histórico. A T04
+  continua correta para o histórico; o ADR-T04-2 ganhou a consequência.
