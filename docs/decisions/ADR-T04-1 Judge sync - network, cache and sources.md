@@ -42,8 +42,10 @@ requisições. Os testes não podem usar a rede.
 - **Fontes:** Codeforces (API oficial: `problemset.problems`,
   `contest.list` normal e de gym, `user.status` e `user.rating`; o
   `contest.standings` exige autenticação nos gyms), AtCoder
-  Problems (`problems.json`, `problem-models.json`, `contests.json`, e
-  as submissões da API v3 paginadas de 500 em 500) e a página do problem
+  Problems (`problems.json`, `problem-models.json`, `contests.json`,
+  `contest-problem.json`, e as submissões da API v3 paginadas de 500 em
+  500; o contest de um problema é o de início mais antigo que o contém,
+  porque o `problems.json` aponta para o último reuso) e a página do problem
   set do CSES (HTML, cheerio). CodeChef fica de fora: não há API pública
   estável.
 - **Uma transação por fonte.** Cada fonte busca tudo antes de escrever;

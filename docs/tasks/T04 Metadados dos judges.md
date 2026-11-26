@@ -99,11 +99,14 @@ provisórios e as tentativas dos judges, no
   rating", "… gym contest list", "codeforces client given a
   FAILED status throws its comment".
 - **AC-4** — O cliente do AtCoder Problems lê problemas, modelos de
-  dificuldade, contests e submissões, e pagina as submissões enquanto a
-  página vier cheia (500).
+  dificuldade, contests, a relação contest–problema e submissões, e
+  pagina as submissões enquanto a página vier cheia (500). O contest de
+  um problema é o mais antigo em que ele aparece (o `problems.json`
+  aponta para o último reuso, em geral um AtCoder Daily Training).
   *Test:* `src/judges/atcoder.test.ts` › "atcoder client parses the
   recorded problems, models and contests", "atcoder client pages
-  submissions until a short page".
+  submissions until a short page", "atcoder home contest of a problem is
+  the earliest contest that has it".
 - **AC-5** — O parser da lista do CSES devolve código, nome e categoria
   de cada tarefa, ignorando a seção de navegação.
   *Test:* `src/judges/cses.test.ts` › "cses parser given the recorded
@@ -254,3 +257,7 @@ provisórios e as tentativas dos judges, no
   testados (106796, 101908, 104555). O nome de um gym vem do
   `contest.list?gym=true` (2 705 contests, cerca de 1 MB, cache de 24 h).
   Os ADR-T04-1 e ADR-T04-2 ficam `proposed` até o review.
+- 2026-11-26 — Spec corrigida antes dos testes: o `problems.json` do
+  kenkoooo dá como contest de `abc363_a` o `adt_easy_20261119_2` (o
+  último reuso). O contest de cada problema passa a vir do
+  `contest-problem.json`: o de início mais antigo.
