@@ -1,0 +1,49 @@
+{
+  "slug": "training-19",
+  "title": "Training Contest 19",
+  "description": "",
+  "startsAt": "2026-11-20T19:00:00Z",
+  "endsAt": "2026-11-20T21:00:00Z",
+  "status": "final",
+  "penaltyMinutes": 20,
+  "scoreboardFreezeMinutes": 0,
+  "serverTime": "2026-11-26T15:00:00Z",
+  "problems": [
+    {
+      "slug": "training-19-a",
+      "title": "Virada de caixa",
+      "label": "A",
+      "solved": false
+    },
+    {
+      "slug": "training-19-b",
+      "title": "Encontro nas trilhas",
+      "label": "B",
+      "solved": false
+    },
+    {
+      "slug": "training-19-c",
+      "title": "Tabela de calibração",
+      "label": "C",
+      "solved": false
+    },
+    {
+      "slug": "training-19-d",
+      "title": "Carimbo de abertura",
+      "label": "D",
+      "solved": false
+    },
+    {
+      "slug": "training-19-e",
+      "title": "Soma das molduras",
+      "label": "E",
+      "solved": false
+    },
+    {
+      "slug": "training-19-f",
+      "title": "Uma lacuna no catálogo",
+      "label": "F",
+      "solved": false
+    }
+  ]
+}

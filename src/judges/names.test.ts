@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { fixtureJson } from "../../tests/fixtures/judges.ts";
-import { atcoderDifficulty, matchCfRound, normalizeName, parseCfContestName } from "./names.ts";
+import {
+  atcoderDifficulty,
+  matchCfRound,
+  normalizeName,
+  parseCfContestName,
+  sameTitle,
+} from "./names.ts";
 
 const CONTESTS = (
   fixtureJson("codeforces/contest.list.json") as { result: { id: number; name: string }[] }
@@ -129,5 +135,18 @@ describe("judge names", () => {
     expect(atcoderDifficulty(-256)).toBe(78);
     expect(atcoderDifficulty(-1081)).toBe(10);
     expect(atcoderDifficulty(-100_000)).toBe(1);
+  });
+
+  it("same title ignores contest, case and punctuation and accepts educational for educacional", () => {
+    // Act and Assert
+    expect(sameTitle("training contest 19", "Training Contest 19")).toBe(true);
+    expect(sameTitle("contest de prática 3", "Contest de Prática 3")).toBe(true);
+    expect(sameTitle("gempro educational contest 1", "GEMPRO Educacional 1")).toBe(true);
+    expect(sameTitle("GEMPRO Contest 1", "GEMPRO Contest 1")).toBe(true);
+    expect(sameTitle("tem que saber - bfs", "Tem Que Saber - BFS")).toBe(true);
+    expect(sameTitle("training contest 1", "Training Contest 19")).toBe(false);
+    expect(sameTitle("training contest 1", "Training Contest 10")).toBe(false);
+    expect(sameTitle("gempro contest 5", "GEMPRO Contest 1")).toBe(false);
+    expect(sameTitle("contest", "Contest de Prática")).toBe(false);
   });
 });

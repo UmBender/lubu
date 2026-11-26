@@ -1,11 +1,11 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CommanderError } from "commander";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildProgram, packageVersion, type ProgramDeps } from "./program.ts";
 import { createCompFixture, hermeticGitEnv } from "../../tests/fixtures/comp-repo.ts";
-import { fixtureGet } from "../../tests/fixtures/judges.ts";
+import { fixtureGet, type RecordedRequest } from "../../tests/fixtures/judges.ts";
 import { read } from "../../tests/source-files.ts";
 import { fixedClock } from "../core/clock.ts";
 
@@ -204,11 +204,13 @@ describe("lubu program", () => {
     expect(first.out).toContain("cses: ok,");
     expect(existsSync(join(home, "lubu.db"))).toBe(true);
     expect(readdirSync(join(home, "cache")).sort()).toEqual([
+      "api.judge.gempro.group",
       "codeforces.com",
       "cses.fi",
       "kenkoooo.com",
     ]);
-    expect(fetched).toBe(11);
+    // 5 Codeforces, 5 AtCoder, 1 CSES and 9 public gempro requests.
+    expect(fetched).toBe(20);
     expect(second.code).toBe(0);
     expect(second.out).toContain("0 attempts");
     expect(refreshed.code).toBe(0);
@@ -290,5 +292,71 @@ describe("lubu program", () => {
     // Assert
     expect(result.code).not.toBe(0);
     expect(result.err).toContain(join(home, "config.yaml"));
+  });
+
+  it("sync gempro command syncs with the credentials from the environment", async () => {
+    // Arrange
+    const home = tempDir();
+    const calls: string[] = [];
+    const requests: RecordedRequest[] = [];
+    const deps = {
+      ...DEPS,
+      env: {
+        LUBU_HOME: home,
+        LUBU_GEMPRO_USER: "owner-handle",
+        LUBU_GEMPRO_PASSWORD: "fixture-secret-pw",
+      },
+      judgeGet: fixtureGet(calls, requests),
+    };
+
+    // Act
+    const short = await runAsync(["sync", "gempro"], deps);
+    const long = await runAsync(["sync", "judges", "--only", "gempro"], deps);
+
+    // Assert
+    expect(short.err).toBe("");
+    expect(short.code).toBe(0);
+    expect(short.out).toContain("gempro: ok,");
+    expect(short.out).toContain("10 attempts");
+    expect(short.out).not.toContain("codeforces:");
+    expect(long.code).toBe(0);
+    expect(long.out).toContain("0 attempts");
+    const logins = requests.filter((r) => r.url.endsWith("/auth/login"));
+    expect(logins).toHaveLength(2);
+    expect(logins[0]?.options.method).toBe("POST");
+    expect(calls.every((u) => new URL(u).hostname === "api.judge.gempro.group")).toBe(true);
+  });
+
+  it("sync gempro never writes the credentials to the cache or the output", async () => {
+    // Arrange
+    const home = tempDir();
+    const deps = {
+      ...DEPS,
+      env: {
+        LUBU_HOME: home,
+        LUBU_GEMPRO_USER: "owner-handle",
+        LUBU_GEMPRO_PASSWORD: "fixture-secret-pw",
+      },
+    };
+
+    // Act
+    const result = await runAsync(["sync", "gempro", "--report"], deps);
+
+    // Assert
+    expect(result.code).toBe(0);
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else files.push(path);
+      }
+    };
+    walk(home);
+    const written =
+      files.map((f) => readFileSync(f).toString("latin1")).join("\n") + result.out + result.err;
+    for (const secret of ["owner-handle", "fixture-secret-pw", "fixture-token"]) {
+      expect(written).not.toContain(secret);
+    }
   });
 });

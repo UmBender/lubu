@@ -139,6 +139,37 @@ describe("polite client", () => {
     expect(waits).toEqual([]);
   });
 
+  it("polite client passes method, headers and body to the getter", async () => {
+    // Arrange
+    const clock = manualClock(START);
+    const { sleep } = recordingSleep(clock);
+    const seen: Parameters<HttpGet>[1][] = [];
+    const get: HttpGet = (_url, options) => {
+      seen.push(options);
+      return Promise.resolve({ status: 200, body: "{}" });
+    };
+    const http = politeClient({ get, clock, sleep });
+
+    // Act
+    await http.getText(CF, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: '{"a":1}',
+    });
+    await http.getText(CF);
+
+    // Assert
+    expect(seen).toEqual([
+      {
+        timeoutMs: 60_000,
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: '{"a":1}',
+      },
+      { timeoutMs: 60_000 },
+    ]);
+  });
+
   it("polite client passes the timeout to the getter", async () => {
     // Arrange
     const clock = manualClock(START);
@@ -238,6 +269,31 @@ describe("cached client", () => {
       fetchedAt: new Date(START).toISOString(),
       body: "answer 1",
     });
+  });
+
+  it("cached client never caches a post", async () => {
+    // Arrange
+    const { dir, calls, http } = setup();
+
+    // Act
+    const first = await http.getText(CF, { method: "POST", body: "secret" });
+    const second = await http.getText(CF, { method: "POST", body: "secret" });
+
+    // Assert
+    expect([first, second]).toEqual(["answer 1", "answer 2"]);
+    expect(calls).toEqual([CF, CF]);
+    expect(existsSync(cachePath(dir, CF))).toBe(false);
+  });
+
+  it("cached client keeps the headers out of the cache file", async () => {
+    // Arrange
+    const { dir, http } = setup();
+
+    // Act
+    await http.getText(CF, { headers: { authorization: "Bearer very-secret" } });
+
+    // Assert
+    expect(readFileSync(cachePath(dir, CF), "utf8")).not.toContain("very-secret");
   });
 
   it("cached client given a failing fetch caches nothing", async () => {

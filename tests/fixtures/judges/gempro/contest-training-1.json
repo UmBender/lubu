@@ -1,0 +1,61 @@
+{
+  "slug": "training-1",
+  "title": "Training Contest 1",
+  "description": "",
+  "startsAt": "2026-10-19T22:00:00Z",
+  "endsAt": "2026-10-20T01:00:00Z",
+  "status": "final",
+  "penaltyMinutes": 20,
+  "scoreboardFreezeMinutes": 40,
+  "serverTime": "2026-11-26T15:00:00Z",
+  "problems": [
+    {
+      "slug": "training-1-a",
+      "title": "A Primeira Ala Iluminada",
+      "label": "A",
+      "solved": false
+    },
+    {
+      "slug": "training-1-b",
+      "title": "Uma Estrada sem Pedágio",
+      "label": "B",
+      "solved": false
+    },
+    {
+      "slug": "training-1-c",
+      "title": "Os Extremos da Moldura",
+      "label": "C",
+      "solved": false
+    },
+    {
+      "slug": "training-1-d",
+      "title": "Etiquetas com uma Falha",
+      "label": "D",
+      "solved": false
+    },
+    {
+      "slug": "training-1-e",
+      "title": "Sinos da Vila",
+      "label": "E",
+      "solved": false
+    },
+    {
+      "slug": "training-1-f",
+      "title": "Chaves de Dias Consecutivos",
+      "label": "F",
+      "solved": false
+    },
+    {
+      "slug": "training-1-g",
+      "title": "Encontros com uma Pausa",
+      "label": "G",
+      "solved": false
+    },
+    {
+      "slug": "training-1-h",
+      "title": "O XOR do Pico",
+      "label": "H",
+      "solved": false
+    }
+  ]
+}

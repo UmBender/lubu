@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "id": "44d225e5-9872-4d15-98f7-a2e18658ae04",
+      "slug": "tqs-bfs",
+      "title": "Tem Que Saber - BFS",
+      "visibility": "public",
+      "problemCount": 19,
+      "problemSlugs": [
+        "tqs-bfs-01",
+        "tqs-bfs-02",
+        "tqs-bfs-03",
+        "tqs-bfs-04",
+        "tqs-bfs-05",
+        "tqs-bfs-06",
+        "tqs-bfs-07",
+        "tqs-bfs-08",
+        "tqs-bfs-09",
+        "tqs-bfs-10",
+        "tqs-bfs-11",
+        "tqs-bfs-12",
+        "tqs-bfs-13",
+        "tqs-bfs-14",
+        "tqs-bfs-15",
+        "tqs-bfs-16",
+        "tqs-bfs-17",
+        "tqs-bfs-18",
+        "tqs-bfs-19"
+      ]
+    }
+  ]
+}

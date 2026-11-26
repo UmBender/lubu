@@ -1,0 +1,118 @@
+{
+  "items": [
+    {
+      "id": "b93a943b-4e29-418a-a679-e39f6b368259",
+      "problemSlug": "tqs-bfs-09",
+      "languageKey": "cpp20",
+      "status": "finished",
+      "verdict": "accepted",
+      "stale": false,
+      "submittedAt": "2026-11-24T18:59:52.928016549Z",
+      "maxTimeMs": 164,
+      "peakMemoryKb": 0
+    },
+    {
+      "id": "20a4553e-609b-49ab-a755-2f963c5fd605",
+      "problemSlug": "tqs-bfs-08",
+      "languageKey": "cpp20",
+      "status": "finished",
+      "verdict": "accepted",
+      "stale": false,
+      "submittedAt": "2026-11-24T06:57:11.149867882Z",
+      "maxTimeMs": 117,
+      "peakMemoryKb": 0
+    },
+    {
+      "id": "5c936955-254f-4e32-8b1f-39686a937b3d",
+      "problemSlug": "tqs-bfs-08",
+      "languageKey": "cpp20",
+      "status": "finished",
+      "verdict": "wrong_answer",
+      "stale": false,
+      "submittedAt": "2026-11-24T06:39:53.930453092Z",
+      "maxTimeMs": 43,
+      "peakMemoryKb": 0
+    },
+    {
+      "id": "64775e31-2f84-4c7f-b770-6e52af5dc1cb",
+      "problemSlug": "tqs-bfs-07",
+      "languageKey": "cpp20",
+      "status": "finished",
+      "verdict": "runtime_error",
+      "stale": false,
+      "submittedAt": "2026-11-24T05:59:34.869904392Z",
+      "maxTimeMs": 152,
+      "peakMemoryKb": 0
+    },
+    {
+      "id": "5d0f2bff-6f1e-4ae2-af3f-de3dd9331506",
+      "contestId": "37b17b40-4f3c-4ba9-84ae-b9b437ba985c",
+      "problemSlug": "pratica-3-f",
+      "languageKey": "cpp20",
+      "status": "finished",
+      "verdict": "accepted",
+      "stale": false,
+      "submittedAt": "2026-11-23T18:29:26.006525283Z",
+      "maxTimeMs": 29,
+      "peakMemoryKb": 0
+    },
+    {
+      "id": "12ab67e5-b620-42c5-b1a0-ebf659ca2417",
+      "contestId": "37b17b40-4f3c-4ba9-84ae-b9b437ba985c",
+      "problemSlug": "pratica-3-e",
+      "languageKey": "cpp20",
+      "status": "finished",
+      "verdict": "accepted",
+      "stale": false,
+      "submittedAt": "2026-11-23T18:27:14.016815412Z",
+      "maxTimeMs": 48,
+      "peakMemoryKb": 0
+    },
+    {
+      "id": "aba13ca2-4e83-4757-b8d0-26449611cd7c",
+      "contestId": "37b17b40-4f3c-4ba9-84ae-b9b437ba985c",
+      "problemSlug": "pratica-3-d",
+      "languageKey": "cpp20",
+      "status": "finished",
+      "verdict": "accepted",
+      "stale": false,
+      "submittedAt": "2026-11-23T18:23:53.902084174Z",
+      "maxTimeMs": 62,
+      "peakMemoryKb": 0
+    },
+    {
+      "id": "e77fba52-5112-4e55-a1ad-6d98d8e24fe6",
+      "contestId": "c9ae1178-db0d-4b99-86de-dfddb103eea4",
+      "problemSlug": "training-18-a",
+      "languageKey": "cpp20",
+      "status": "finished",
+      "verdict": "compilation_error",
+      "stale": false,
+      "submittedAt": "2026-11-18T18:50:56.280741714Z",
+      "maxTimeMs": 0,
+      "peakMemoryKb": 0
+    },
+    {
+      "id": "550dd8ea-46c0-46ee-bda6-985b0282ee1d",
+      "problemSlug": "gats-21",
+      "languageKey": "cpp20",
+      "status": "finished",
+      "verdict": "accepted",
+      "stale": false,
+      "submittedAt": "2026-08-06T20:43:56.059093313Z",
+      "maxTimeMs": 372,
+      "peakMemoryKb": 0
+    },
+    {
+      "id": "40f0bdfd-577c-4573-8e27-a6347ca4838c",
+      "problemSlug": "gats-10",
+      "languageKey": "cpp20",
+      "status": "finished",
+      "verdict": "time_limit_exceeded",
+      "stale": false,
+      "submittedAt": "2026-07-28T04:32:06.684019223Z",
+      "maxTimeMs": 3007,
+      "peakMemoryKb": 0
+    }
+  ]
+}
