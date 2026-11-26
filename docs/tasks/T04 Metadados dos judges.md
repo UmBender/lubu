@@ -318,3 +318,5 @@ provisórios e as tentativas dos judges, no
   para o futuro. Proposta [[Captura local das tentativas]]: captura
   local como fonte da verdade, API como reforço e histórico. A T04
   continua correta para o histórico; o ADR-T04-2 ganhou a consequência.
+- 2026-11-26 — Review: o dono aceitou a proposta (veredictos e as seis
+  decisões) e pediu o merge. ADR-T04-1 e ADR-T04-2 vão para `accepted`.

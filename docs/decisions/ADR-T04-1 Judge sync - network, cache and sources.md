@@ -1,7 +1,7 @@
 ---
 id: ADR-T04-1
 title: Judge sync - network, cache and sources
-status: proposed
+status: accepted
 kind: decision
 date: 2026-11-26
 task: T04

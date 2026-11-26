@@ -2,7 +2,7 @@
 title: Captura local das tentativas
 task: "[[T04 Metadados dos judges]]"
 date: 2026-11-26
-status: awaiting-verdicts
+status: decided
 tags: [proposal]
 ---
 
@@ -82,6 +82,8 @@ viável sem atrapalhar o contest. C7 depende da T07, e C8 é grande:
 `later`.
 
 ## Decisões para o dono
+
+Decididas em 2026-11-26: o dono aceitou as seis recomendações abaixo.
 
 1. **Data de corte.** A partir de quando a captura local vale como fonte?
    Recomendo: a data do primeiro `lubu submit`, gravada em
