@@ -1,5 +1,6 @@
 import { CommanderError } from "commander";
 import { systemClock } from "../core/clock.ts";
+import { agyRunner } from "../agents/runner.ts";
 import { fetchGet, realSleep } from "../judges/fetch.ts";
 import { buildProgram } from "./program.ts";
 
@@ -16,6 +17,7 @@ const program = buildProgram(
     cwd: process.cwd(),
     judgeGet: fetchGet,
     sleep: realSleep,
+    runner: agyRunner({ command: process.env["LUBU_AGY_BIN"] ?? "agy", env: process.env }),
   },
 );
 

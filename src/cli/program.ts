@@ -19,6 +19,8 @@ import {
   type Sleep,
 } from "../judges/http.ts";
 import { renderSyncReport, renderSyncSummary } from "../judges/report.ts";
+import type { Tier } from "../agents/classify/input.ts";
+import type { AgentRunner } from "../agents/runner.ts";
 import { gemproCredentials } from "../judges/gempro.ts";
 import { SOURCES, syncJudges, type Handles, type SourceId } from "../judges/sync.ts";
 import { loadUserConfig } from "../store/config.ts";
@@ -51,6 +53,8 @@ export interface ProgramDeps {
   /** The raw GET of the judge clients (fetch in main.ts, fixtures in tests). */
   judgeGet: HttpGet;
   sleep: Sleep;
+  /** The agent runner (agy in main.ts, a fake in tests). */
+  runner: AgentRunner;
 }
 
 export interface ImportCompOptions {
@@ -166,6 +170,34 @@ export function parseSources(value: string): SourceId[] {
   return SOURCES.filter((s) => wanted.includes(s));
 }
 
+export interface ClassifyCommandOptions {
+  only?: string[];
+  limit?: number;
+  dryRun?: boolean;
+  force?: boolean;
+  model?: string;
+  tier?: Tier;
+  report?: boolean;
+}
+
+/** `lubu classify`: taxonomy labels for every problem, by agent (ADR-T08-1). */
+export async function classifyCommand(
+  io: Output,
+  deps: ProgramDeps,
+  options: ClassifyCommandOptions,
+): Promise<void> {
+  void io;
+  void deps;
+  void options;
+  return Promise.reject(new Error("todo"));
+}
+
+/** A positive whole number for --limit. */
+export function parseLimit(value: string): number {
+  void value;
+  throw new Error("todo");
+}
+
 /** The `lubu` command tree. Commands are added here as tasks land. */
 export function buildProgram(io: Output, deps: ProgramDeps): Command {
   const program = new Command("lubu")
@@ -229,6 +261,26 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .action(async (options: SyncJudgesOptions, command: Command) => {
       try {
         await syncJudgesCommand(io, deps, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("classify")
+    .description("label every problem with the taxonomy, by agent (agy)")
+    .option("--only <sites>", "comma-separated sites", (v: string) => v.split(",").filter(Boolean))
+    .option("--limit <n>", "classify at most n problems", parseLimit)
+    .option("--dry-run", "ask the agent but write nothing")
+    .option("--force", "ignore the cache")
+    .addOption(
+      new Option("--tier <tier>", "send every problem to this tier").choices(["simple", "strong"]),
+    )
+    .option("--model <id>", "the model of the --tier (default: config.yaml)")
+    .option("-r, --report", "list every problem with its labels or why it has none")
+    .action(async (options: ClassifyCommandOptions, command: Command) => {
+      try {
+        await classifyCommand(io, deps, options);
       } catch (error) {
         command.error((error as Error).message);
       }

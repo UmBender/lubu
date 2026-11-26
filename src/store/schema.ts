@@ -189,6 +189,15 @@ export interface ProblemLookupTable {
   created_at: string;
 }
 
+/** One problem of a batched agent call (migration 0003, ADR-T08-1). */
+export interface AgentRunItemTable {
+  agent_run_id: number;
+  problem_id: string;
+  input_sha256: string;
+  status: string;
+  error: string | null;
+}
+
 /** An old problem id (usually a provisional one) and the problem it became. */
 export interface ProblemAliasTable {
   alias: string;
@@ -209,6 +218,7 @@ export interface Database {
   plan_item: PlanItemTable;
   problem_lookup: ProblemLookupTable;
   problem_alias: ProblemAliasTable;
+  agent_run_item: AgentRunItemTable;
 }
 
 // Every column of every table, checked by the compiler against the
@@ -353,6 +363,13 @@ const SPEC: { [T in keyof Database]: Record<keyof Database[T], true> } = {
     problem_id: true,
     source: true,
     created_at: true,
+  },
+  agent_run_item: {
+    agent_run_id: true,
+    problem_id: true,
+    input_sha256: true,
+    status: true,
+    error: true,
   },
 };
 
