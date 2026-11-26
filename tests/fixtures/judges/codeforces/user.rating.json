@@ -1,0 +1,41 @@
+{
+ "status": "OK",
+ "result": [
+  {
+   "contestId": 2162,
+   "contestName": "Codeforces Round 1059 (Div. 3)",
+   "handle": "lubu-owner",
+   "rank": 3806,
+   "ratingUpdateTimeSeconds": 1760719800,
+   "oldRating": 1540,
+   "newRating": 1500
+  },
+  {
+   "contestId": 2183,
+   "contestName": "Hello 2026",
+   "handle": "lubu-owner",
+   "rank": 741,
+   "ratingUpdateTimeSeconds": 1767807300,
+   "oldRating": 1676,
+   "newRating": 1797
+  },
+  {
+   "contestId": 1996,
+   "contestName": "Codeforces Round 962 (Div. 3)",
+   "handle": "lubu-owner",
+   "rank": 14561,
+   "ratingUpdateTimeSeconds": 1722013500,
+   "oldRating": 0,
+   "newRating": 410
+  },
+  {
+   "contestId": 2003,
+   "contestName": "Codeforces Round 968 (Div. 2)",
+   "handle": "lubu-owner",
+   "rank": 17175,
+   "ratingUpdateTimeSeconds": 1724603700,
+   "oldRating": 410,
+   "newRating": 639
+  }
+ ]
+}

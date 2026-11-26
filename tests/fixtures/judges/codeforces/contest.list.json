@@ -1,0 +1,315 @@
+{
+ "status": "OK",
+ "result": [
+  {
+   "id": 2198,
+   "name": "Kotlin Heroes: Practice 14",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 777600,
+   "startTimeSeconds": 1771684200,
+   "relativeTimeSeconds": 24018972
+  },
+  {
+   "id": 2183,
+   "name": "Hello 2026",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 10800,
+   "startTimeSeconds": 1767796500,
+   "relativeTimeSeconds": 27906672
+  },
+  {
+   "id": 2178,
+   "name": "Good Bye 2025",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 10800,
+   "startTimeSeconds": 1766846100,
+   "relativeTimeSeconds": 28857072
+  },
+  {
+   "id": 2171,
+   "name": "Codeforces Round 1065 (Div. 3)",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 9000,
+   "startTimeSeconds": 1763649300,
+   "relativeTimeSeconds": 32053872
+  },
+  {
+   "id": 2161,
+   "name": "Pinely Round 5 (Div. 1 + Div. 2)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 10800,
+   "startTimeSeconds": 1761842100,
+   "relativeTimeSeconds": 33861072
+  },
+  {
+   "id": 2167,
+   "name": "Codeforces Round 1062 (Div. 4)",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 8100,
+   "startTimeSeconds": 1761662100,
+   "relativeTimeSeconds": 34041072
+  },
+  {
+   "id": 2162,
+   "name": "Codeforces Round 1059 (Div. 3)",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 8100,
+   "startTimeSeconds": 1760711700,
+   "relativeTimeSeconds": 34991472
+  },
+  {
+   "id": 2147,
+   "name": "Codeforces Global Round 29 (Div. 1 + Div. 2)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 10800,
+   "startTimeSeconds": 1758378900,
+   "relativeTimeSeconds": 37324272
+  },
+  {
+   "id": 2144,
+   "name": "Educational Codeforces Round 182 (Rated for Div. 2)",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1757946900,
+   "relativeTimeSeconds": 37756272
+  },
+  {
+   "id": 2131,
+   "name": "Codeforces Round 1042 (Div. 3)",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 8100,
+   "startTimeSeconds": 1754836500,
+   "relativeTimeSeconds": 40866672
+  },
+  {
+   "id": 2127,
+   "name": "Atto Round 1 (Codeforces Round 1041, Div. 1 + Div. 2)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 10800,
+   "startTimeSeconds": 1754577300,
+   "relativeTimeSeconds": 41125872
+  },
+  {
+   "id": 2129,
+   "name": "Codeforces Round 1040 (Div. 1)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 10800,
+   "startTimeSeconds": 1753972500,
+   "relativeTimeSeconds": 41730672
+  },
+  {
+   "id": 2130,
+   "name": "Codeforces Round 1040 (Div. 2)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 10800,
+   "startTimeSeconds": 1753972500,
+   "relativeTimeSeconds": 41730672
+  },
+  {
+   "id": 2102,
+   "name": "Codeforces Round 1024 (Div. 2)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 9000,
+   "startTimeSeconds": 1746974100,
+   "relativeTimeSeconds": 48729072
+  },
+  {
+   "id": 2096,
+   "name": "Neowise Labs Contest 1 (Codeforces Round 1018, Div. 1 + Div. 2)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1745073300,
+   "relativeTimeSeconds": 50629872
+  },
+  {
+   "id": 2082,
+   "name": "Codeforces Round 1010 (Div. 2, Unrated)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 10800,
+   "startTimeSeconds": 1742049300,
+   "relativeTimeSeconds": 53653872
+  },
+  {
+   "id": 2059,
+   "name": "Codeforces Round 1002 (Div. 2)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1738506900,
+   "relativeTimeSeconds": 57196272
+  },
+  {
+   "id": 2035,
+   "name": "Codeforces Global Round 27",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 10800,
+   "startTimeSeconds": 1730039700,
+   "relativeTimeSeconds": 65663472
+  },
+  {
+   "id": 2003,
+   "name": "Codeforces Round 968 (Div. 2)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1724596500,
+   "relativeTimeSeconds": 71106672
+  },
+  {
+   "id": 1996,
+   "name": "Codeforces Round 962 (Div. 3)",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 9000,
+   "startTimeSeconds": 1722004500,
+   "relativeTimeSeconds": 73698672
+  },
+  {
+   "id": 1842,
+   "name": "CodeTON Round 5 (Div. 1 + Div. 2, Rated, Prizes!)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 10800,
+   "startTimeSeconds": 1687615500,
+   "relativeTimeSeconds": 108087672
+  },
+  {
+   "id": 1707,
+   "name": "Codeforces Round 808 (Div. 1)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1657982100,
+   "relativeTimeSeconds": 137721072
+  },
+  {
+   "id": 1389,
+   "name": "Educational Codeforces Round 92 (Rated for Div. 2)",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1596033300,
+   "relativeTimeSeconds": 199669872
+  },
+  {
+   "id": 1352,
+   "name": "Codeforces Round 640 (Div. 4)",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1589034900,
+   "relativeTimeSeconds": 206668272
+  },
+  {
+   "id": 1165,
+   "name": "Codeforces Round 560 (Div. 3)",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1557844500,
+   "relativeTimeSeconds": 237858673
+  },
+  {
+   "id": 1140,
+   "name": "Educational Codeforces Round 62 (Rated for Div. 2)",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1553267100,
+   "relativeTimeSeconds": 242436073
+  },
+  {
+   "id": 1110,
+   "name": "Codeforces Global Round 1",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1549546500,
+   "relativeTimeSeconds": 246156673
+  },
+  {
+   "id": 1028,
+   "name": "AIM Tech Round 5 (rated, Div. 1 + Div. 2)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 8100,
+   "startTimeSeconds": 1535387700,
+   "relativeTimeSeconds": 260315473
+  },
+  {
+   "id": 884,
+   "name": "Educational Codeforces Round 31",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1509113100,
+   "relativeTimeSeconds": 286590073
+  },
+  {
+   "id": 459,
+   "name": "Codeforces Round 261 (Div. 2)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1408116600,
+   "relativeTimeSeconds": 387586573
+  },
+  {
+   "id": 279,
+   "name": "Codeforces Round 171 (Div. 2)",
+   "type": "CF",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 7200,
+   "startTimeSeconds": 1362411000,
+   "relativeTimeSeconds": 433292173
+  }
+ ]
+}

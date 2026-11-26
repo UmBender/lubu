@@ -1,14 +1,21 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CommanderError } from "commander";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildProgram, packageVersion, type ProgramDeps } from "./program.ts";
 import { createCompFixture, hermeticGitEnv } from "../../tests/fixtures/comp-repo.ts";
+import { fixtureGet } from "../../tests/fixtures/judges.ts";
 import { read } from "../../tests/source-files.ts";
 import { fixedClock } from "../core/clock.ts";
 
-const DEPS: ProgramDeps = { clock: fixedClock(Date.UTC(2026, 10, 26)), env: {}, cwd: "/" };
+const DEPS: ProgramDeps = {
+  clock: fixedClock(Date.UTC(2026, 10, 26)),
+  env: {},
+  cwd: "/",
+  judgeGet: fixtureGet(),
+  sleep: () => Promise.resolve(),
+};
 const dirs: string[] = [];
 
 function tempDir(): string {
@@ -170,5 +177,106 @@ describe("lubu program", () => {
     expect(byDefault.err).toContain(`not a git repository: ${join(home, "comp")}`);
     expect(badRules.code).not.toBe(0);
     expect(badRules.err).toContain("x.yaml");
+  });
+
+  it("sync judges command syncs into the data dir and prints the summary", async () => {
+    // Arrange
+    const home = tempDir();
+    writeFileSync(
+      join(home, "config.yaml"),
+      "handles:\n  codeforces: lubu-owner\n  atcoder: lubu-owner\n",
+    );
+    const calls: string[] = [];
+    const deps = { ...DEPS, env: { LUBU_HOME: home }, judgeGet: fixtureGet(calls) };
+
+    // Act
+    const first = await runAsync(["sync", "judges"], deps);
+    const fetched = calls.length;
+    const second = await runAsync(["sync", "judges", "--report"], deps);
+    const refreshed = await runAsync(["sync", "judges", "--refresh"], deps);
+
+    // Assert
+    expect(first.err).toBe("");
+    expect(first.code).toBe(0);
+    expect(first.out).toContain("codeforces: ok,");
+    expect(first.out).toContain("11 attempts");
+    expect(first.out).toContain("atcoder: ok,");
+    expect(first.out).toContain("cses: ok,");
+    expect(existsSync(join(home, "lubu.db"))).toBe(true);
+    expect(readdirSync(join(home, "cache")).sort()).toEqual([
+      "codeforces.com",
+      "cses.fi",
+      "kenkoooo.com",
+    ]);
+    expect(fetched).toBe(11);
+    expect(second.code).toBe(0);
+    expect(second.out).toContain("0 attempts");
+    expect(refreshed.code).toBe(0);
+    expect(calls.length).toBe(fetched * 2);
+  });
+
+  it("sync judges with only cses skips the other sources", async () => {
+    // Arrange
+    const home = tempDir();
+    const calls: string[] = [];
+    const deps = { ...DEPS, env: { LUBU_HOME: home }, judgeGet: fixtureGet(calls) };
+
+    // Act
+    const result = await runAsync(["sync", "judges", "--only", "cses"], deps);
+    const bad = await runAsync(["sync", "judges", "--only", "cses,spoj"], deps);
+
+    // Assert
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("cses: ok,");
+    expect(result.out).not.toContain("codeforces:");
+    expect(calls.map((u) => new URL(u).hostname)).toEqual(["cses.fi"]);
+    expect(bad.code).not.toBe(0);
+    expect(bad.err).toContain("spoj");
+  });
+
+  it("sync judges flags override the config handles", async () => {
+    // Arrange
+    const home = tempDir();
+    writeFileSync(
+      join(home, "config.yaml"),
+      "handles:\n  codeforces: someone\n  atcoder: someone\n",
+    );
+    const calls: string[] = [];
+    const deps = { ...DEPS, env: { LUBU_HOME: home }, judgeGet: fixtureGet(calls) };
+
+    // Act
+    const result = await runAsync(
+      [
+        "sync",
+        "judges",
+        "--only",
+        "codeforces,atcoder",
+        "--cf-handle",
+        "me-cf",
+        "--atcoder-handle",
+        "me-ac",
+      ],
+      deps,
+    );
+
+    // Assert
+    expect(result.code).toBe(0);
+    const params = calls.map((u) => new URL(u).searchParams);
+    expect(params.flatMap((p) => p.getAll("handle"))).toEqual(["me-cf", "me-cf"]);
+    expect(params.flatMap((p) => p.getAll("user"))).toEqual(["me-ac"]);
+  });
+
+  it("sync judges given an invalid config file exits non-zero", async () => {
+    // Arrange
+    const home = tempDir();
+    writeFileSync(join(home, "config.yaml"), "handles: [\n");
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+
+    // Act
+    const result = await runAsync(["sync", "judges"], deps);
+
+    // Assert
+    expect(result.code).not.toBe(0);
+    expect(result.err).toContain(join(home, "config.yaml"));
   });
 });

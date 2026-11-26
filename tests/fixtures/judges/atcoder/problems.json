@@ -1,0 +1,72 @@
+[
+ {
+  "id": "abc020_b",
+  "contest_id": "abc020",
+  "problem_index": "B",
+  "name": "足し算",
+  "title": "B. 足し算"
+ },
+ {
+  "id": "abc021_a",
+  "contest_id": "abc021",
+  "problem_index": "A",
+  "name": "足し算",
+  "title": "A. 足し算"
+ },
+ {
+  "id": "abc221_a",
+  "contest_id": "adt_easy_20260728_2",
+  "problem_index": "A",
+  "name": "Seismic magnitude scales",
+  "title": "A. Seismic magnitude scales"
+ },
+ {
+  "id": "abc221_b",
+  "contest_id": "adt_easy_20261002_2",
+  "problem_index": "C",
+  "name": "typo",
+  "title": "C. typo"
+ },
+ {
+  "id": "abc363_a",
+  "contest_id": "adt_easy_20261119_2",
+  "problem_index": "A",
+  "name": "Piling Up",
+  "title": "A. Piling Up"
+ },
+ {
+  "id": "abc363_b",
+  "contest_id": "adt_easy_20261103_2",
+  "problem_index": "C",
+  "name": "Japanese Cursed Doll",
+  "title": "C. Japanese Cursed Doll"
+ },
+ {
+  "id": "abc363_c",
+  "contest_id": "adt_all_20261019_2",
+  "problem_index": "F",
+  "name": "Avoid K Palindrome 2",
+  "title": "F. Avoid K Palindrome 2"
+ },
+ {
+  "id": "abc382_d",
+  "contest_id": "adt_all_20261105_2",
+  "problem_index": "G",
+  "name": "Keep Distance",
+  "title": "G. Keep Distance"
+ },
+ {
+  "id": "abc389_c",
+  "contest_id": "adt_all_20261118_2",
+  "problem_index": "F",
+  "name": "Snake Queue",
+  "title": "F. Snake Queue"
+ },
+ {
+  "id": "abc436_d",
+  "contest_id": "adt_all_20260720_1",
+  "problem_index": "G",
+  "name": "Teleport Maze ",
+  "title": "G. Teleport Maze "
+ }
+]

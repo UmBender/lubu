@@ -1,0 +1,112 @@
+{
+ "abc020_b": {
+  "slope": -0.0010540129054073513,
+  "intercept": 6.736127876671902,
+  "variance": 0.7405284989972883,
+  "difficulty": 160,
+  "discrimination": 0.004479398673070138,
+  "irt_loglikelihood": -69.72232168680465,
+  "irt_users": 252,
+  "is_experimental": true
+ },
+ "abc021_a": {
+  "slope": -0.0010302612043963948,
+  "intercept": 7.546272055106039,
+  "variance": 1.2478156401431721,
+  "difficulty": -256,
+  "discrimination": 0.004479398673070138,
+  "irt_loglikelihood": -29.26114683518893,
+  "irt_users": 285,
+  "is_experimental": true
+ },
+ "abc221_a": {
+  "slope": -0.0008394587973313584,
+  "intercept": 6.069883426441476,
+  "variance": 0.8840173091795341,
+  "difficulty": -1081,
+  "discrimination": 0.004479398673070138,
+  "irt_loglikelihood": -962.1077172188105,
+  "irt_users": 7261,
+  "is_experimental": false
+ },
+ "abc221_b": {
+  "slope": -0.0009127045672163259,
+  "intercept": 7.051548993778936,
+  "variance": 0.6562609239873708,
+  "difficulty": -371,
+  "discrimination": 0.004479398673070138,
+  "irt_loglikelihood": -2344.5528647791057,
+  "irt_users": 7261,
+  "is_experimental": false
+ },
+ "abc363_a": {
+  "slope": -0.0007798029796618316,
+  "intercept": 6.0686628154698194,
+  "variance": 0.7480963238693434,
+  "difficulty": -1042,
+  "discrimination": 0.004479398673070138,
+  "irt_loglikelihood": -481.83486026354046,
+  "irt_users": 8316,
+  "is_experimental": false
+ },
+ "abc363_b": {
+  "slope": -0.0009396871525093393,
+  "intercept": 6.571545380687536,
+  "variance": 0.3756963673866256,
+  "difficulty": -616,
+  "discrimination": 0.004479398673070138,
+  "irt_loglikelihood": -1070.2862124801381,
+  "irt_users": 8316,
+  "is_experimental": false
+ },
+ "abc363_c": {
+  "slope": -0.0008601861448796506,
+  "intercept": 7.816052500269814,
+  "variance": 0.5686951930302379,
+  "difficulty": 602,
+  "discrimination": 0.004479398673070138,
+  "irt_loglikelihood": -5800.769518537522,
+  "irt_users": 9614,
+  "is_experimental": false
+ },
+ "abc382_d": {
+  "slope": -0.0008480633521340492,
+  "intercept": 8.052465341420046,
+  "variance": 0.3704440915375052,
+  "difficulty": 685,
+  "discrimination": 0.004479398673070138,
+  "irt_loglikelihood": -3202.0281182357394,
+  "irt_users": 8077,
+  "is_experimental": false
+ },
+ "abc389_c": {
+  "slope": -0.0010437144053630262,
+  "intercept": 7.829429221027994,
+  "variance": 0.3700775117341885,
+  "difficulty": 220,
+  "discrimination": 0.004479398673070138,
+  "irt_loglikelihood": -4405.879619661894,
+  "irt_users": 9521,
+  "is_experimental": false
+ },
+ "abc436_d": {
+  "slope": -0.0006489848786035847,
+  "intercept": 7.96378105448935,
+  "variance": 0.4049918818552322,
+  "difficulty": 633,
+  "discrimination": 0.004479398673070138,
+  "irt_loglikelihood": -4062.5512361554106,
+  "irt_users": 9021,
+  "is_experimental": false
+ },
+ "abc138_a": {
+  "slope": -0.0007168608759555057,
+  "intercept": 5.865100960838195,
+  "variance": 0.926552668651041,
+  "difficulty": -848,
+  "discrimination": 0.004479398673070138,
+  "irt_loglikelihood": -260.5412324380486,
+  "irt_users": 4554,
+  "is_experimental": false
+ }
+}

@@ -1,0 +1,86 @@
+[
+ {
+  "id": 55773725,
+  "epoch_second": 1721477064,
+  "problem_id": "abc363_a",
+  "contest_id": "abc363",
+  "user_id": "lubu-owner",
+  "language": "C++ 20 (gcc 12.2)",
+  "point": 100,
+  "length": 480,
+  "result": "AC",
+  "execution_time": 1
+ },
+ {
+  "id": 55781267,
+  "epoch_second": 1721477383,
+  "problem_id": "abc363_b",
+  "contest_id": "abc363",
+  "user_id": "lubu-owner",
+  "language": "C++ 20 (gcc 12.2)",
+  "point": 0,
+  "length": 546,
+  "result": "WA",
+  "execution_time": 1
+ },
+ {
+  "id": 55790044,
+  "epoch_second": 1721478204,
+  "problem_id": "abc363_b",
+  "contest_id": "abc363",
+  "user_id": "lubu-owner",
+  "language": "C++ 20 (gcc 12.2)",
+  "point": 200,
+  "length": 443,
+  "result": "AC",
+  "execution_time": 1
+ },
+ {
+  "id": 55814592,
+  "epoch_second": 1721482359,
+  "problem_id": "abc363_c",
+  "contest_id": "abc363",
+  "user_id": "lubu-owner",
+  "language": "Python (PyPy 3.10-v7.3.12)",
+  "point": 0,
+  "length": 803,
+  "result": "TLE",
+  "execution_time": 2245
+ },
+ {
+  "id": 61829857,
+  "epoch_second": 1737206762,
+  "problem_id": "abc389_c",
+  "contest_id": "abc389",
+  "user_id": "lubu-owner",
+  "language": "C++ 20 (gcc 12.2)",
+  "point": 0,
+  "length": 1073,
+  "result": "RE",
+  "execution_time": 111
+ },
+ {
+  "id": 66279589,
+  "epoch_second": 1748622277,
+  "problem_id": "abc382_d",
+  "contest_id": "abc382",
+  "user_id": "lubu-owner",
+  "language": "C++ 20 (gcc 12.2)",
+  "point": 0,
+  "length": 2115,
+  "result": "CE",
+  "execution_time": null
+ },
+ {
+  "id": 71691827,
+  "epoch_second": 1765631126,
+  "problem_id": "abc436_d",
+  "contest_id": "abc436",
+  "user_id": "lubu-owner",
+  "language": "C++23 (GCC 15.2.0)",
+  "point": 0,
+  "length": 2170,
+  "result": "MLE",
+  "execution_time": 845
+ }
+]

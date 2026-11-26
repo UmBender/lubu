@@ -1,0 +1,1142 @@
+[
+ {
+  "contest_id": "abc020",
+  "problem_id": "abc020_b",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "abc021",
+  "problem_id": "abc021_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "abc221",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "abc221",
+  "problem_id": "abc221_b",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "abc363",
+  "problem_id": "abc363_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "abc363",
+  "problem_id": "abc363_b",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "abc363",
+  "problem_id": "abc363_c",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "abc382",
+  "problem_id": "abc382_d",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "abc389",
+  "problem_id": "abc389_c",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "abc436",
+  "problem_id": "abc436_d",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20231114_1",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20231123_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20240103_1",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20240111_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20240214_2",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20240215_2",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20240402_1",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20240403_3",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20240509_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20240514_1",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20240618_1",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20240903_1",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20240910_1",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20240917_3",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20240919_2",
+  "problem_id": "abc363_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20241003_3",
+  "problem_id": "abc363_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_all_20241010_2",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20241023_3",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20241105_1",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20241126_1",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20241205_3",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20241212_1",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20241218_2",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20250107_1",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20250108_2",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_all_20250130_2",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20250212_3",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20250213_3",
+  "problem_id": "abc363_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_all_20250304_2",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20250311_2",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20250318_3",
+  "problem_id": "abc363_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20250416_2",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20250423_3",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20250506_2",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20250508_1",
+  "problem_id": "abc363_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20250529_1",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20250626_2",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20250626_3",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20250701_3",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20250708_1",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20250717_1",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20250717_3",
+  "problem_id": "abc363_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20250717_3",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_all_20250806_3",
+  "problem_id": "abc363_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_all_20250813_2",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20250916_3",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_all_20251001_3",
+  "problem_id": "abc389_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_all_20251002_2",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20251009_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20251028_3",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20251118_3",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20251120_1",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_all_20251125_1",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20251217_3",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20251223_2",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20260101_1",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20260128_1",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20260128_2",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20260203_1",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20260205_1",
+  "problem_id": "abc363_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20260218_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20260218_2",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20260303_1",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20260309_2",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20260327_2",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20260401_2",
+  "problem_id": "abc389_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_all_20260408_1",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20260501_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20260514_1",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_all_20260521_1",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_all_20260605_1",
+  "problem_id": "abc436_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_all_20260610_1",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20260708_2",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20260709_1",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20260720_1",
+  "problem_id": "abc436_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_all_20260728_2",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20260730_2",
+  "problem_id": "abc363_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20260731_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_all_20260806_2",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20260907_1",
+  "problem_id": "abc363_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_all_20260908_1",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_all_20260910_1",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20261002_2",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20261019_2",
+  "problem_id": "abc363_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_all_20261103_2",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_all_20261105_2",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_all_20261118_2",
+  "problem_id": "abc389_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_all_20261119_2",
+  "problem_id": "abc363_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20231114_1",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20231123_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20240103_1",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20240111_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20240214_2",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20240215_2",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20240402_1",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20240403_3",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20240509_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20240514_1",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20240618_1",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20240903_1",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20240910_1",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20240917_3",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20240919_2",
+  "problem_id": "abc363_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20241010_2",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20241023_3",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20241105_1",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20241126_1",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20241205_3",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20241212_1",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20241218_2",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20250107_1",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20250130_2",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20250212_3",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20250304_2",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20250311_2",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20250318_3",
+  "problem_id": "abc363_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20250416_2",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20250423_3",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20250506_2",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20250508_1",
+  "problem_id": "abc363_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20250529_1",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20250626_2",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20250626_3",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20250701_3",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20250708_1",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20250717_1",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20250717_3",
+  "problem_id": "abc363_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20250813_2",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20251002_2",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20251009_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20251028_3",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20251118_3",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20251125_1",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20251217_3",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20251223_2",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20260101_1",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20260128_1",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20260128_2",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20260203_1",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20260205_1",
+  "problem_id": "abc363_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20260218_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20260218_2",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20260303_1",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20260309_2",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20260327_2",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20260408_1",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20260501_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20260521_1",
+  "problem_id": "abc221_a",
+  "problem_index": "B"
+ },
+ {
+  "contest_id": "adt_easy_20260610_1",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20260708_2",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20260709_1",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20260728_2",
+  "problem_id": "abc221_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20260730_2",
+  "problem_id": "abc363_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20260731_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_easy_20260806_2",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20260907_1",
+  "problem_id": "abc363_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_easy_20260908_1",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_easy_20260910_1",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20261002_2",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20261103_2",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_easy_20261119_2",
+  "problem_id": "abc363_a",
+  "problem_index": "A"
+ },
+ {
+  "contest_id": "adt_hard_20241003_3",
+  "problem_id": "abc363_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_hard_20241105_1",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_hard_20241218_2",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_hard_20250108_2",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_hard_20250213_3",
+  "problem_id": "abc363_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_hard_20250416_2",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_hard_20250529_1",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_hard_20250626_2",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_hard_20250701_3",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_hard_20250717_3",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_hard_20250806_3",
+  "problem_id": "abc363_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_hard_20250916_3",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_hard_20251001_3",
+  "problem_id": "abc389_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_hard_20251120_1",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_hard_20251217_3",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_hard_20260101_1",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_hard_20260203_1",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_medium_20231123_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20240111_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20240215_2",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20240403_3",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20240509_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20240903_1",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20240910_1",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_medium_20241003_3",
+  "problem_id": "abc363_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_medium_20241010_2",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20241105_1",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_medium_20241126_1",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_medium_20241205_3",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_medium_20241218_2",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_medium_20250107_1",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_medium_20250108_2",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_medium_20250212_3",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20250213_3",
+  "problem_id": "abc363_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_medium_20250304_2",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_medium_20250416_2",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_medium_20250506_2",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20250529_1",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_medium_20250626_2",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_medium_20250626_3",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20250701_3",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_medium_20250717_1",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_medium_20250717_3",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_medium_20250806_3",
+  "problem_id": "abc363_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_medium_20250813_2",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20250916_3",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_medium_20251001_3",
+  "problem_id": "abc389_c",
+  "problem_index": "F"
+ },
+ {
+  "contest_id": "adt_medium_20251002_2",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20251009_1",
+  "problem_id": "abc221_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20251118_3",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_medium_20251120_1",
+  "problem_id": "abc382_d",
+  "problem_index": "G"
+ },
+ {
+  "contest_id": "adt_medium_20251125_1",
+  "problem_id": "abc363_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_medium_20251217_3",
+  "problem_id": "abc363_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_medium_20251223_2",
+  "problem_id": "abc221_b",
+  "problem_index": "C"
+ },
+ {
+  "contest_id": "adt_medium_20260101_1",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ },
+ {
+  "contest_id": "adt_medium_20260128_2",
+  "problem_id": "abc363_b",
+  "problem_index": "D"
+ },
+ {
+  "contest_id": "adt_medium_20260203_1",
+  "problem_id": "abc389_c",
+  "problem_index": "E"
+ }
+]

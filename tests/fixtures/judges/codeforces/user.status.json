@@ -1,0 +1,406 @@
+{
+ "status": "OK",
+ "result": [
+  {
+   "id": 397378084,
+   "contestId": 106796,
+   "creationTimeSeconds": 1793807376,
+   "relativeTimeSeconds": 13776,
+   "problem": {
+    "contestId": 106796,
+    "index": "A",
+    "name": "Acorn Quarrels",
+    "type": "PROGRAMMING",
+    "tags": []
+   },
+   "author": {
+    "contestId": 106796,
+    "participantId": 249908924,
+    "members": [
+     {
+      "handle": "lubu-owner"
+     },
+     {
+      "handle": "teammate-1"
+     }
+    ],
+    "participantType": "CONTESTANT",
+    "teamId": 163857,
+    "teamName": "team-1",
+    "ghost": false,
+    "startTimeSeconds": 1793793600
+   },
+   "programmingLanguage": "C++23 (GCC 14-64, msys2)",
+   "verdict": "OK",
+   "testset": "TESTS",
+   "passedTestCount": 37,
+   "timeConsumedMillis": 156,
+   "memoryConsumedBytes": 7782400
+  },
+  {
+   "id": 391710201,
+   "contestId": 1110,
+   "creationTimeSeconds": 1790110653,
+   "relativeTimeSeconds": 2147483647,
+   "problem": {
+    "contestId": 1110,
+    "index": "C",
+    "name": "Meaningless Operations",
+    "type": "PROGRAMMING",
+    "points": 1500,
+    "rating": 1500,
+    "tags": [
+     "constructive algorithms",
+     "math",
+     "number theory"
+    ]
+   },
+   "author": {
+    "contestId": 1110,
+    "participantId": 247156002,
+    "members": [
+     {
+      "handle": "lubu-owner"
+     }
+    ],
+    "participantType": "PRACTICE",
+    "ghost": false,
+    "startTimeSeconds": 1549546500
+   },
+   "programmingLanguage": "C++23 (GCC 14-64, msys2)",
+   "verdict": "OK",
+   "testset": "TESTS",
+   "passedTestCount": 12,
+   "timeConsumedMillis": 31,
+   "memoryConsumedBytes": 0
+  },
+  {
+   "id": 391709468,
+   "contestId": 1110,
+   "creationTimeSeconds": 1790109722,
+   "relativeTimeSeconds": 2147483647,
+   "problem": {
+    "contestId": 1110,
+    "index": "C",
+    "name": "Meaningless Operations",
+    "type": "PROGRAMMING",
+    "points": 1500,
+    "rating": 1500,
+    "tags": [
+     "constructive algorithms",
+     "math",
+     "number theory"
+    ]
+   },
+   "author": {
+    "contestId": 1110,
+    "participantId": 247156002,
+    "members": [
+     {
+      "handle": "lubu-owner"
+     }
+    ],
+    "participantType": "PRACTICE",
+    "ghost": false,
+    "startTimeSeconds": 1549546500
+   },
+   "programmingLanguage": "C++23 (GCC 14-64, msys2)",
+   "verdict": "WRONG_ANSWER",
+   "testset": "TESTS",
+   "passedTestCount": 2,
+   "timeConsumedMillis": 31,
+   "memoryConsumedBytes": 0
+  },
+  {
+   "id": 390267903,
+   "contestId": 459,
+   "creationTimeSeconds": 1789100174,
+   "relativeTimeSeconds": 2147483647,
+   "problem": {
+    "contestId": 459,
+    "index": "D",
+    "name": "Pashmak and Parmida's problem",
+    "type": "PROGRAMMING",
+    "points": 2000,
+    "rating": 1800,
+    "tags": [
+     "data structures",
+     "divide and conquer",
+     "sortings"
+    ]
+   },
+   "author": {
+    "contestId": 459,
+    "participantId": 246409015,
+    "members": [
+     {
+      "handle": "lubu-owner"
+     }
+    ],
+    "participantType": "PRACTICE",
+    "ghost": false,
+    "startTimeSeconds": 1408116600
+   },
+   "programmingLanguage": "C++23 (GCC 14-64, msys2)",
+   "verdict": "RUNTIME_ERROR",
+   "testset": "TESTS",
+   "passedTestCount": 4,
+   "timeConsumedMillis": 31,
+   "memoryConsumedBytes": 102400
+  },
+  {
+   "id": 390267686,
+   "contestId": 459,
+   "creationTimeSeconds": 1789099882,
+   "relativeTimeSeconds": 2147483647,
+   "problem": {
+    "contestId": 459,
+    "index": "D",
+    "name": "Pashmak and Parmida's problem",
+    "type": "PROGRAMMING",
+    "points": 2000,
+    "rating": 1800,
+    "tags": [
+     "data structures",
+     "divide and conquer",
+     "sortings"
+    ]
+   },
+   "author": {
+    "contestId": 459,
+    "participantId": 246409015,
+    "members": [
+     {
+      "handle": "lubu-owner"
+     }
+    ],
+    "participantType": "PRACTICE",
+    "ghost": false,
+    "startTimeSeconds": 1408116600
+   },
+   "programmingLanguage": "C++23 (GCC 14-64, msys2)",
+   "verdict": "MEMORY_LIMIT_EXCEEDED",
+   "testset": "TESTS",
+   "passedTestCount": 15,
+   "timeConsumedMillis": 1031,
+   "memoryConsumedBytes": 268390400
+  },
+  {
+   "id": 368375655,
+   "contestId": 1352,
+   "creationTimeSeconds": 1774613046,
+   "relativeTimeSeconds": 2147483647,
+   "problem": {
+    "contestId": 1352,
+    "index": "A",
+    "name": "Sum of Round Numbers",
+    "type": "PROGRAMMING",
+    "rating": 800,
+    "tags": [
+     "implementation",
+     "math"
+    ]
+   },
+   "author": {
+    "contestId": 1352,
+    "participantId": 233905200,
+    "members": [
+     {
+      "handle": "lubu-owner"
+     }
+    ],
+    "participantType": "PRACTICE",
+    "ghost": false,
+    "startTimeSeconds": 1589034900
+   },
+   "programmingLanguage": "C++17 (GCC 7-32)",
+   "verdict": "COMPILATION_ERROR",
+   "testset": "TESTS",
+   "passedTestCount": 0,
+   "timeConsumedMillis": 0,
+   "memoryConsumedBytes": 0
+  },
+  {
+   "id": 364218102,
+   "contestId": 2198,
+   "creationTimeSeconds": 1771951357,
+   "relativeTimeSeconds": 267157,
+   "problem": {
+    "contestId": 2198,
+    "index": "B",
+    "name": "Fibonacciness",
+    "type": "PROGRAMMING",
+    "tags": [
+     "*special"
+    ]
+   },
+   "author": {
+    "contestId": 2198,
+    "participantId": 231662962,
+    "members": [
+     {
+      "handle": "lubu-owner"
+     }
+    ],
+    "participantType": "CONTESTANT",
+    "ghost": false,
+    "startTimeSeconds": 1771684200
+   },
+   "programmingLanguage": "Kotlin 2.2",
+   "verdict": "OK",
+   "testset": "TESTS",
+   "passedTestCount": 3,
+   "timeConsumedMillis": 125,
+   "memoryConsumedBytes": 0
+  },
+  {
+   "id": 356849474,
+   "contestId": 2183,
+   "creationTimeSeconds": 1767804400,
+   "relativeTimeSeconds": 7900,
+   "problem": {
+    "contestId": 2183,
+    "index": "D2",
+    "name": "Tree Coloring (Hard Version)",
+    "type": "PROGRAMMING",
+    "points": 2000,
+    "rating": 2100,
+    "tags": [
+     "combinatorics",
+     "constructive algorithms",
+     "data structures",
+     "dfs and similar",
+     "greedy",
+     "implementation",
+     "trees"
+    ]
+   },
+   "author": {
+    "contestId": 2183,
+    "participantId": 227808345,
+    "members": [
+     {
+      "handle": "lubu-owner"
+     }
+    ],
+    "participantType": "CONTESTANT",
+    "ghost": false,
+    "room": 646,
+    "startTimeSeconds": 1767796500
+   },
+   "programmingLanguage": "C++20 (GCC 13-64)",
+   "verdict": "TIME_LIMIT_EXCEEDED",
+   "testset": "PRETESTS",
+   "passedTestCount": 27,
+   "timeConsumedMillis": 2000,
+   "memoryConsumedBytes": 28467200
+  },
+  {
+   "id": 344325226,
+   "contestId": 2162,
+   "creationTimeSeconds": 1760717064,
+   "relativeTimeSeconds": 5364,
+   "problem": {
+    "contestId": 2162,
+    "index": "D",
+    "name": "Beautiful Permutation",
+    "type": "PROGRAMMING",
+    "rating": 1400,
+    "tags": [
+     "binary search",
+     "interactive"
+    ]
+   },
+   "author": {
+    "contestId": 2162,
+    "participantId": 221758608,
+    "members": [
+     {
+      "handle": "lubu-owner"
+     }
+    ],
+    "participantType": "CONTESTANT",
+    "ghost": false,
+    "startTimeSeconds": 1760711700
+   },
+   "programmingLanguage": "C++20 (GCC 13-64)",
+   "verdict": "IDLENESS_LIMIT_EXCEEDED",
+   "testset": "TESTS",
+   "passedTestCount": 1,
+   "timeConsumedMillis": 46,
+   "memoryConsumedBytes": 0
+  },
+  {
+   "id": 328213235,
+   "contestId": 2102,
+   "creationTimeSeconds": 1752053982,
+   "relativeTimeSeconds": 2082,
+   "problem": {
+    "contestId": 2102,
+    "index": "B",
+    "name": "The Picky Cat",
+    "type": "PROGRAMMING",
+    "points": 500,
+    "rating": 900,
+    "tags": [
+     "implementation",
+     "sortings"
+    ]
+   },
+   "author": {
+    "contestId": 2102,
+    "participantId": 214439005,
+    "members": [
+     {
+      "handle": "lubu-owner"
+     }
+    ],
+    "participantType": "VIRTUAL",
+    "ghost": false,
+    "startTimeSeconds": 1752051900
+   },
+   "programmingLanguage": "C++23 (GCC 14-64, msys2)",
+   "verdict": "OK",
+   "testset": "TESTS",
+   "passedTestCount": 10,
+   "timeConsumedMillis": 62,
+   "memoryConsumedBytes": 102400
+  },
+  {
+   "id": 328211403,
+   "contestId": 2102,
+   "creationTimeSeconds": 1752053230,
+   "relativeTimeSeconds": 1330,
+   "problem": {
+    "contestId": 2102,
+    "index": "A",
+    "name": "Dinner Time",
+    "type": "PROGRAMMING",
+    "points": 250,
+    "rating": 900,
+    "tags": [
+     "constructive algorithms",
+     "math"
+    ]
+   },
+   "author": {
+    "contestId": 2102,
+    "participantId": 214439005,
+    "members": [
+     {
+      "handle": "lubu-owner"
+     }
+    ],
+    "participantType": "VIRTUAL",
+    "ghost": false,
+    "startTimeSeconds": 1752051900
+   },
+   "programmingLanguage": "C++23 (GCC 14-64, msys2)",
+   "verdict": "OK",
+   "testset": "TESTS",
+   "passedTestCount": 3,
+   "timeConsumedMillis": 62,
+   "memoryConsumedBytes": 0
+  }
+ ]
+}

@@ -1,0 +1,513 @@
+{
+ "status": "OK",
+ "result": {
+  "problems": [
+   {
+    "contestId": 2183,
+    "index": "D2",
+    "name": "Tree Coloring (Hard Version)",
+    "type": "PROGRAMMING",
+    "points": 2000,
+    "rating": 2100,
+    "tags": [
+     "combinatorics",
+     "constructive algorithms",
+     "data structures",
+     "dfs and similar",
+     "greedy",
+     "implementation",
+     "trees"
+    ]
+   },
+   {
+    "contestId": 2178,
+    "index": "A",
+    "name": "Yes or Yes",
+    "type": "PROGRAMMING",
+    "points": 500,
+    "rating": 800,
+    "tags": [
+     "greedy",
+     "strings"
+    ]
+   },
+   {
+    "contestId": 2171,
+    "index": "C2",
+    "name": "Renako Amaori and XOR Game (hard version)",
+    "type": "PROGRAMMING",
+    "rating": 1400,
+    "tags": [
+     "bitmasks",
+     "games",
+     "greedy"
+    ]
+   },
+   {
+    "contestId": 2171,
+    "index": "C1",
+    "name": "Renako Amaori and XOR Game (easy version)",
+    "type": "PROGRAMMING",
+    "rating": 1100,
+    "tags": [
+     "bitmasks",
+     "games",
+     "greedy"
+    ]
+   },
+   {
+    "contestId": 2171,
+    "index": "A",
+    "name": "Shizuku Hoshikawa and Farm Legs",
+    "type": "PROGRAMMING",
+    "rating": 800,
+    "tags": [
+     "brute force",
+     "math"
+    ]
+   },
+   {
+    "contestId": 2162,
+    "index": "D",
+    "name": "Beautiful Permutation",
+    "type": "PROGRAMMING",
+    "rating": 1400,
+    "tags": [
+     "binary search",
+     "interactive"
+    ]
+   },
+   {
+    "contestId": 2144,
+    "index": "A",
+    "name": "Cut the Array",
+    "type": "PROGRAMMING",
+    "rating": 800,
+    "tags": [
+     "brute force",
+     "constructive algorithms",
+     "math",
+     "number theory"
+    ]
+   },
+   {
+    "contestId": 2131,
+    "index": "C",
+    "name": "Make it Equal",
+    "type": "PROGRAMMING",
+    "rating": 1100,
+    "tags": [
+     "math",
+     "number theory"
+    ]
+   },
+   {
+    "contestId": 2131,
+    "index": "B",
+    "name": "Alternating Series",
+    "type": "PROGRAMMING",
+    "rating": 800,
+    "tags": [
+     "constructive algorithms",
+     "greedy",
+     "math"
+    ]
+   },
+   {
+    "contestId": 2131,
+    "index": "A",
+    "name": "Lever",
+    "type": "PROGRAMMING",
+    "rating": 800,
+    "tags": [
+     "math"
+    ]
+   },
+   {
+    "contestId": 2130,
+    "index": "A",
+    "name": "Submission is All You Need",
+    "type": "PROGRAMMING",
+    "points": 500,
+    "rating": 800,
+    "tags": [
+     "greedy",
+     "math"
+    ]
+   },
+   {
+    "contestId": 2129,
+    "index": "A",
+    "name": "Double Perspective",
+    "type": "PROGRAMMING",
+    "points": 500,
+    "rating": 1300,
+    "tags": [
+     "constructive algorithms",
+     "dp",
+     "dsu",
+     "graphs",
+     "greedy",
+     "sortings"
+    ]
+   },
+   {
+    "contestId": 2127,
+    "index": "B",
+    "name": "Hamiiid, Haaamid... Hamid?",
+    "type": "PROGRAMMING",
+    "points": 1000,
+    "rating": 1300,
+    "tags": [
+     "games",
+     "greedy"
+    ]
+   },
+   {
+    "contestId": 2127,
+    "index": "A",
+    "name": "Mix Mex Max",
+    "type": "PROGRAMMING",
+    "points": 500,
+    "rating": 800,
+    "tags": [
+     "constructive algorithms",
+     "greedy",
+     "math"
+    ]
+   },
+   {
+    "contestId": 2102,
+    "index": "B",
+    "name": "The Picky Cat",
+    "type": "PROGRAMMING",
+    "points": 500,
+    "rating": 900,
+    "tags": [
+     "implementation",
+     "sortings"
+    ]
+   },
+   {
+    "contestId": 2102,
+    "index": "A",
+    "name": "Dinner Time",
+    "type": "PROGRAMMING",
+    "points": 250,
+    "rating": 900,
+    "tags": [
+     "constructive algorithms",
+     "math"
+    ]
+   },
+   {
+    "contestId": 2082,
+    "index": "A",
+    "name": "Binary Matrix",
+    "type": "PROGRAMMING",
+    "points": 500,
+    "rating": 800,
+    "tags": [
+     "constructive algorithms",
+     "greedy"
+    ]
+   },
+   {
+    "contestId": 2059,
+    "index": "A",
+    "name": "Milya and Two Arrays",
+    "type": "PROGRAMMING",
+    "points": 500,
+    "rating": 800,
+    "tags": [
+     "constructive algorithms",
+     "greedy",
+     "sortings"
+    ]
+   },
+   {
+    "contestId": 2035,
+    "index": "C",
+    "name": "Alya and Permutation",
+    "type": "PROGRAMMING",
+    "points": 1000,
+    "rating": 1400,
+    "tags": [
+     "bitmasks",
+     "constructive algorithms",
+     "math"
+    ]
+   },
+   {
+    "contestId": 1996,
+    "index": "D",
+    "name": "Fun",
+    "type": "PROGRAMMING",
+    "rating": 1500,
+    "tags": [
+     "binary search",
+     "brute force",
+     "combinatorics",
+     "math",
+     "number theory"
+    ]
+   },
+   {
+    "contestId": 1707,
+    "index": "A",
+    "name": "Doremy's IQ",
+    "type": "PROGRAMMING",
+    "points": 500,
+    "rating": 1600,
+    "tags": [
+     "binary search",
+     "constructive algorithms",
+     "greedy",
+     "implementation"
+    ]
+   },
+   {
+    "contestId": 1389,
+    "index": "C",
+    "name": "Good String",
+    "type": "PROGRAMMING",
+    "rating": 1500,
+    "tags": [
+     "brute force",
+     "dp",
+     "greedy",
+     "two pointers"
+    ]
+   },
+   {
+    "contestId": 1352,
+    "index": "A",
+    "name": "Sum of Round Numbers",
+    "type": "PROGRAMMING",
+    "rating": 800,
+    "tags": [
+     "implementation",
+     "math"
+    ]
+   },
+   {
+    "contestId": 1165,
+    "index": "C",
+    "name": "Good String",
+    "type": "PROGRAMMING",
+    "rating": 1300,
+    "tags": [
+     "greedy"
+    ]
+   },
+   {
+    "contestId": 1140,
+    "index": "B",
+    "name": "Good String",
+    "type": "PROGRAMMING",
+    "rating": 1200,
+    "tags": [
+     "implementation",
+     "strings"
+    ]
+   },
+   {
+    "contestId": 1110,
+    "index": "C",
+    "name": "Meaningless Operations",
+    "type": "PROGRAMMING",
+    "points": 1500,
+    "rating": 1500,
+    "tags": [
+     "constructive algorithms",
+     "math",
+     "number theory"
+    ]
+   },
+   {
+    "contestId": 884,
+    "index": "E",
+    "name": "Binary Matrix",
+    "type": "PROGRAMMING",
+    "rating": 2500,
+    "tags": [
+     "dsu"
+    ]
+   },
+   {
+    "contestId": 459,
+    "index": "D",
+    "name": "Pashmak and Parmida's problem",
+    "type": "PROGRAMMING",
+    "points": 2000,
+    "rating": 1800,
+    "tags": [
+     "data structures",
+     "divide and conquer",
+     "sortings"
+    ]
+   },
+   {
+    "contestId": 279,
+    "index": "B",
+    "name": "Books",
+    "type": "PROGRAMMING",
+    "points": 1000,
+    "rating": 1400,
+    "tags": [
+     "binary search",
+     "brute force",
+     "implementation",
+     "two pointers"
+    ]
+   }
+  ],
+  "problemStatistics": [
+   {
+    "contestId": 2183,
+    "index": "D2",
+    "solvedCount": 2697
+   },
+   {
+    "contestId": 2178,
+    "index": "A",
+    "solvedCount": 27209
+   },
+   {
+    "contestId": 2171,
+    "index": "C2",
+    "solvedCount": 12924
+   },
+   {
+    "contestId": 2171,
+    "index": "C1",
+    "solvedCount": 20603
+   },
+   {
+    "contestId": 2171,
+    "index": "A",
+    "solvedCount": 39571
+   },
+   {
+    "contestId": 2162,
+    "index": "D",
+    "solvedCount": 13252
+   },
+   {
+    "contestId": 2144,
+    "index": "A",
+    "solvedCount": 22679
+   },
+   {
+    "contestId": 2131,
+    "index": "C",
+    "solvedCount": 22827
+   },
+   {
+    "contestId": 2131,
+    "index": "B",
+    "solvedCount": 31912
+   },
+   {
+    "contestId": 2131,
+    "index": "A",
+    "solvedCount": 40365
+   },
+   {
+    "contestId": 2130,
+    "index": "A",
+    "solvedCount": 29349
+   },
+   {
+    "contestId": 2129,
+    "index": "A",
+    "solvedCount": 19475
+   },
+   {
+    "contestId": 2127,
+    "index": "B",
+    "solvedCount": 15336
+   },
+   {
+    "contestId": 2127,
+    "index": "A",
+    "solvedCount": 22302
+   },
+   {
+    "contestId": 2102,
+    "index": "B",
+    "solvedCount": 20658
+   },
+   {
+    "contestId": 2102,
+    "index": "A",
+    "solvedCount": 22402
+   },
+   {
+    "contestId": 2082,
+    "index": "A",
+    "solvedCount": 11431
+   },
+   {
+    "contestId": 2059,
+    "index": "A",
+    "solvedCount": 29698
+   },
+   {
+    "contestId": 2035,
+    "index": "C",
+    "solvedCount": 11977
+   },
+   {
+    "contestId": 1996,
+    "index": "D",
+    "solvedCount": 20411
+   },
+   {
+    "contestId": 1707,
+    "index": "A",
+    "solvedCount": 15921
+   },
+   {
+    "contestId": 1389,
+    "index": "C",
+    "solvedCount": 21061
+   },
+   {
+    "contestId": 1352,
+    "index": "A",
+    "solvedCount": 112488
+   },
+   {
+    "contestId": 1165,
+    "index": "C",
+    "solvedCount": 14705
+   },
+   {
+    "contestId": 1140,
+    "index": "B",
+    "solvedCount": 11929
+   },
+   {
+    "contestId": 1110,
+    "index": "C",
+    "solvedCount": 10184
+   },
+   {
+    "contestId": 884,
+    "index": "E",
+    "solvedCount": 842
+   },
+   {
+    "contestId": 459,
+    "index": "D",
+    "solvedCount": 14513
+   },
+   {
+    "contestId": 279,
+    "index": "B",
+    "solvedCount": 83006
+   }
+  ]
+ }
+}
