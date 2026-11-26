@@ -27,7 +27,7 @@ export function loadUserConfig(dataDir: string): UserConfig {
   try {
     raw = parse(readFileSync(file, "utf8"));
   } catch (error) {
-    throw new Error(`invalid YAML in ${file}: ${(error as Error).message}`);
+    throw new Error(`invalid YAML in ${file}: ${(error as Error).message}`, { cause: error });
   }
   const parsed = UserConfigSchema.safeParse(raw ?? {});
   if (!parsed.success) {

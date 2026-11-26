@@ -234,6 +234,18 @@ describe("lubu program", () => {
     expect(bad.err).toContain("spoj");
   });
 
+  it("sync judges given an empty source list exits non-zero", async () => {
+    // Arrange
+    const deps = { ...DEPS, env: { LUBU_HOME: tempDir() } };
+
+    // Act
+    const result = await runAsync(["sync", "judges", "--only", ","], deps);
+
+    // Assert
+    expect(result.code).not.toBe(0);
+    expect(result.err).toContain("unknown source (none)");
+  });
+
   it("sync judges flags override the config handles", async () => {
     // Arrange
     const home = tempDir();

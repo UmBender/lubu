@@ -71,6 +71,8 @@ export function politeClient(options: PoliteOptions): JudgeHttp {
     return get(url, { timeoutMs });
   }
 
+  const retryable = (status: number) => status === 429 || status >= 500;
+
   return {
     async getText(url) {
       for (let attempt = 0; ; attempt++) {
@@ -79,12 +81,10 @@ export function politeClient(options: PoliteOptions): JudgeHttp {
           const response = await once(url);
           if (response.status >= 200 && response.status < 300) return response.body;
           failure = new HttpStatusError(url, response.status);
-          const retryable = response.status === 429 || response.status >= 500;
-          if (!retryable) throw failure;
+          if (!retryable(response.status)) throw failure;
         } catch (error) {
-          if (error instanceof HttpStatusError && error.status < 500 && error.status !== 429) {
-            throw error;
-          }
+          // A network failure is retried like a 5xx; a final status is not.
+          if (error instanceof HttpStatusError && !retryable(error.status)) throw error;
           failure = error as Error;
         }
         if (attempt >= retries) throw failure;
