@@ -1,7 +1,7 @@
 ---
 id: T04
 title: Metadados dos judges
-status: review
+status: done
 wave: 0
 branch: task/T04-judge-metadata
 depends_on: [T02, T03]
