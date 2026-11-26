@@ -1,7 +1,7 @@
 ---
 id: T01
 title: Inventário do comp
-status: in-progress
+status: review
 wave: 0
 branch: task/T01-comp-inventory
 depends_on: []
@@ -64,12 +64,12 @@ Task só de documentação: cada critério é provado por uma seção de
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T01): specify comp inventory acceptance criteria`
-- [ ] tests — pulado: task sem código (ver *Log*)
-- [ ] models — pulado: task sem código
-- [ ] behaviour — pulado: task sem código
-- [ ] quality — pulado: nada a verificar além do `pnpm check`
-- [ ] docs — `docs(T01): record the comp inventory`
+- [x] spec — `docs(T01): specify comp inventory acceptance criteria`
+- [x] tests — pulado: task sem código (ver *Log*)
+- [x] models — pulado: task sem código
+- [x] behaviour — pulado: task sem código
+- [x] quality — pulado: nada a verificar além do `pnpm check`
+- [x] docs — `docs(T01): record the comp inventory`
 
 ## Notas para o batch
 
@@ -79,4 +79,30 @@ Task só de documentação: cada critério é provado por uma seção de
 - Não cabe em batch: as perguntas para o dono pedem revisão no meio.
 
 ## Log
+
+- 2026-11-26 — Passos 3 a 6 pulados: a task não tem código (só o
+  inventário), então não há teste vermelho, modelo, comportamento nem
+  cobertura a mudar. Os ACs são provados por seções do documento.
+- 2026-11-26 — Só leitura (AC-8): `git log`, `git show`, `git ls-files`,
+  `ls`, `find`, `grep` e `du` no `~/comp`. As contagens foram feitas por
+  um script descartável que lê os dumps desses comandos no scratchpad da
+  sessão (não versionado e fora do projeto). `git status --short` do
+  `~/comp` deu as mesmas 19 linhas antes e depois (6 apagados e 13 não
+  rastreados, do dono), e o `HEAD` continuou em `685b0e0`.
+- 2026-11-26 — Surpresas:
+  - quatro commits em massa ("migration to new OS", "fix: base stuff",
+    "asdf", "the questions were in the wrong directory") criaram 132
+    soluções sem origem;
+  - `contest/<n>` é numeração própria, não o id do judge;
+  - só 103 dos 648 READMEs têm link;
+  - o `~/comp` não guarda as tentativas erradas, só a versão final;
+  - há cópias da AtCoder Library dentro de 16 pastas de problema, além
+    de `refs/`.
+- 2026-11-26 — Desvio de método: um primeiro corte classificou como
+  "sem lógica" quase 500 arquivos, por causa de um regex de comentário
+  que engolia o arquivo depois de `// clang-format off`. Corrigido, o
+  número real é de cerca de 12. Isso fica registrado aqui para o
+  importador não repetir o erro (os comentários de linha não podem usar
+  um `.` que casa quebra de linha).
+- 2026-11-26 — `pnpm check` verde (nada de código mudou).
 
