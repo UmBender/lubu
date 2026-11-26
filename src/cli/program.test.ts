@@ -359,4 +359,17 @@ describe("lubu program", () => {
       expect(written).not.toContain(secret);
     }
   });
+
+  it("sync gempro given an invalid config file exits non-zero", async () => {
+    // Arrange
+    const home = tempDir();
+    writeFileSync(join(home, "config.yaml"), "handles: [\n");
+
+    // Act
+    const result = await runAsync(["sync", "gempro"], { ...DEPS, env: { LUBU_HOME: home } });
+
+    // Assert
+    expect(result.code).not.toBe(0);
+    expect(result.err).toContain(join(home, "config.yaml"));
+  });
 });

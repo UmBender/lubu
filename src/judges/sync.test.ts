@@ -1065,6 +1065,43 @@ describe("judge sync gempro", () => {
     expect(reasons["local:gempro-training-contest-19-z"]).toMatch(/no problem Z in training-19/);
   });
 
+  it("sync leaves a gempro contest with two matches on the site unresolved", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProvisional(
+      db,
+      "local:gempro-training-contest-19-a",
+      gemproLookup({ contestName: "training contest 19", idx: "A" }),
+    );
+    const twin = {
+      ...(fixtureJson("gempro/contest-training-19.json") as object),
+      slug: "training-19-twin",
+    };
+    const http = fixtureHttp({
+      override: (url) => {
+        const path = new URL(url).pathname;
+        if (path.endsWith("/contests/training-19-twin")) return JSON.stringify(twin);
+        if (path.endsWith("/contests")) {
+          const list = fixtureJson("gempro/contests.json") as { items: { slug: string }[] };
+          const original = list.items.find((c) => c.slug === "training-19");
+          return JSON.stringify({
+            items: [...list.items, { ...original, slug: "training-19-twin" }],
+          });
+        }
+        return null;
+      },
+    });
+
+    // Act
+    const report = await sync(db, { http, sources: ["gempro"] });
+
+    // Assert
+    expect(report.resolutions[0]?.target).toBeNull();
+    expect(report.resolutions[0]?.reason).toMatch(
+      /2 gempro contests or lists match "training contest 19"/,
+    );
+  });
+
   it("sync fills gempro problems and creates contests and lists", async () => {
     // Arrange
     const db = await freshDb();

@@ -166,8 +166,10 @@ export function gemproApi(http: JudgeHttp): GemproApi {
           body: JSON.stringify({ handleOrEmail: credentials.user, password: credentials.password }),
         });
       } catch (error) {
-        // Only the status: the request carried the password.
+        // Only the status, and no cause: the request carried the password,
+        // and a network error may describe the request (ADR-T05-1).
         const why = error instanceof HttpStatusError ? `HTTP ${error.status}` : "request failed";
+        // eslint-disable-next-line preserve-caught-error
         throw new Error(`gempro: login refused (${why})`);
       }
       let answer: unknown = null;

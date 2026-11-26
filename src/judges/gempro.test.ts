@@ -117,6 +117,16 @@ describe("gempro client", () => {
     });
   });
 
+  it("gempro client given an answer that is not JSON throws", async () => {
+    // Arrange
+    const http = fixtureHttp({ override: () => "<html>maintenance</html>" });
+
+    // Act and Assert
+    await expect(gemproApi(http).contests()).rejects.toThrow(
+      "gempro: contests did not answer JSON",
+    );
+  });
+
   it("gempro client given an unexpected shape throws", async () => {
     // Arrange
     const http = fixtureHttp({ override: () => '{"items":"nope"}' });
