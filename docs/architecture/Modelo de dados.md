@@ -170,4 +170,23 @@ sobrescrito.
 ## Diretório de dados
 
 `LUBU_HOME`, senão `$XDG_DATA_HOME/lubu`, senão `~/.local/share/lubu`.
-Dentro dele: `lubu.db`, `code/` e `cache/` (respostas das APIs com data).
+Dentro dele:
+
+- `lubu.db`;
+- `code/`;
+- `cache/<host>/<sha256 da url>.json`: respostas das APIs com url e data
+  ([[ADR-T04-1 Judge sync - network, cache and sources]]);
+- `config.yaml`: as configurações do usuário, fora do git. Por enquanto,
+  `handles: {codeforces: …, atcoder: …}` para o `lubu sync judges`.
+
+## Dados dos judges (T04)
+
+- `problem.metadata_source`: `codeforces`, `atcoder-problems` ou `cses`
+  quando os metadados vieram do judge; `comp` quando vieram só do comp.
+- Tentativas com origem `cf-api` e `atcoder-api`: sem código, data
+  `exact`, `external_id` = id da submissão.
+- `participation` com `source = 'cf-api'` e `external_id` = id do contest.
+- `problem_alias` com `source = 'sync-judges'`: provisórios resolvidos
+  ([[ADR-T04-2 Resolving provisional problems and judge attempts]]).
+- `problem_label` com `source = 'judge-tag'` e `source_detail`
+  `<fonte>:<tags>`.

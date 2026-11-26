@@ -12,7 +12,8 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.ts"],
       // Entry point: only wires argv to the program; tested by spawning bin/lubu.js.
-      exclude: ["src/**/*.test.ts", "src/cli/main.ts"],
+      // fetch.ts is the real network, which tests never reach (ADR-T04-1).
+      exclude: ["src/**/*.test.ts", "src/cli/main.ts", "src/judges/fetch.ts"],
       reporter: ["text-summary", "text"],
       // Ratchet: raise these when coverage rises, never lower them without an ADR.
       thresholds: {
@@ -21,6 +22,9 @@ export default defineConfig({
         // Below 100: `?? ""` fallbacks forced by noUncheckedIndexedAccess and
         // defensive guards (alias loops, truncated git output); see the T02 Log.
         "src/ingest/**": { lines: 98, statements: 97, functions: 100, branches: 84 },
+        // Below 100: `?? null` fallbacks for optional judge fields and guards
+        // for answers the recorded fixtures never give; see the T04 Log.
+        "src/judges/**": { lines: 99, statements: 98, functions: 100, branches: 84 },
         "src/store/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
         "src/taxonomy/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
       },

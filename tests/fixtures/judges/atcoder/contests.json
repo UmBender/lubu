@@ -1,0 +1,1570 @@
+[
+ {
+  "id": "abc020",
+  "start_epoch_second": 1426939200,
+  "duration_second": 7200,
+  "title": "AtCoder Beginner Contest 020",
+  "rate_change": "-"
+ },
+ {
+  "id": "abc021",
+  "start_epoch_second": 1428753600,
+  "duration_second": 7200,
+  "title": "AtCoder Beginner Contest 021",
+  "rate_change": "-"
+ },
+ {
+  "id": "abc221",
+  "start_epoch_second": 1633176000,
+  "duration_second": 6000,
+  "title": "AtCoder Beginner Contest 221",
+  "rate_change": "~ 1999"
+ },
+ {
+  "id": "abc363",
+  "start_epoch_second": 1721476800,
+  "duration_second": 6000,
+  "title": "AtCoder Beginner Contest 363",
+  "rate_change": "~ 1999"
+ },
+ {
+  "id": "abc382",
+  "start_epoch_second": 1732968000,
+  "duration_second": 6000,
+  "title": "AtCoder プログラミングコンテスト2024（AtCoder Beginner Contest 382）",
+  "rate_change": "~ 1999"
+ },
+ {
+  "id": "abc389",
+  "start_epoch_second": 1737201600,
+  "duration_second": 6000,
+  "title": "トヨタ自動車プログラミングコンテスト2025（AtCoder Beginner Contest 389）",
+  "rate_change": "~ 1999"
+ },
+ {
+  "id": "abc436",
+  "start_epoch_second": 1765627200,
+  "duration_second": 6000,
+  "title": "AtCoder Beginner Contest 436",
+  "rate_change": "~ 1999"
+ },
+ {
+  "id": "adt_all_20231114_1",
+  "start_epoch_second": 1699943400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2023/11/14 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20231123_1",
+  "start_epoch_second": 1700724600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2023/11/23 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240103_1",
+  "start_epoch_second": 1704265200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/1/3 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240111_1",
+  "start_epoch_second": 1704958200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/1/11 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240214_2",
+  "start_epoch_second": 1707901200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/02/14 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240215_2",
+  "start_epoch_second": 1707989400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/02/15 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240402_1",
+  "start_epoch_second": 1712039400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/04/02 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240403_3",
+  "start_epoch_second": 1712142000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/04/03 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240509_1",
+  "start_epoch_second": 1715239800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/05/09 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240514_1",
+  "start_epoch_second": 1715668200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/05/14 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240618_1",
+  "start_epoch_second": 1718692200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/06/18 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240903_1",
+  "start_epoch_second": 1725345000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/09/03 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240910_1",
+  "start_epoch_second": 1725949800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/09/10 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240917_3",
+  "start_epoch_second": 1726569000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/09/17 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20240919_2",
+  "start_epoch_second": 1726738200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/09/19 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20241003_3",
+  "start_epoch_second": 1727955000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/10/03 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20241010_2",
+  "start_epoch_second": 1728552600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/10/10 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20241023_3",
+  "start_epoch_second": 1729681200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/10/23 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20241105_1",
+  "start_epoch_second": 1730788200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/11/05 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20241126_1",
+  "start_epoch_second": 1732602600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/11/26 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20241205_3",
+  "start_epoch_second": 1733398200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/12/05 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20241212_1",
+  "start_epoch_second": 1733988600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/12/12 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20241218_2",
+  "start_epoch_second": 1734512400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2024/12/18 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250107_1",
+  "start_epoch_second": 1736231400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/01/07 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250108_2",
+  "start_epoch_second": 1736326800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/01/08 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250130_2",
+  "start_epoch_second": 1738229400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/01/30 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250212_3",
+  "start_epoch_second": 1739358000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/02/12 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250213_3",
+  "start_epoch_second": 1739446200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/02/13 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250304_2",
+  "start_epoch_second": 1741077000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/03/04 17:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250311_2",
+  "start_epoch_second": 1741681800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/03/11 17:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250318_3",
+  "start_epoch_second": 1742293800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/03/18 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250416_2",
+  "start_epoch_second": 1744794000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/04/16 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250423_3",
+  "start_epoch_second": 1745406000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/04/23 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250506_2",
+  "start_epoch_second": 1746520200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/05/06 17:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250508_1",
+  "start_epoch_second": 1746689400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/05/08 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250529_1",
+  "start_epoch_second": 1748503800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/05/29 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250626_2",
+  "start_epoch_second": 1750930200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/06/26 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250626_3",
+  "start_epoch_second": 1750937400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/06/26 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250701_3",
+  "start_epoch_second": 1751365800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/07/01 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250708_1",
+  "start_epoch_second": 1751956200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/07/08 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250717_1",
+  "start_epoch_second": 1752737400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/07/17 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250717_3",
+  "start_epoch_second": 1752751800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/07/17 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250806_3",
+  "start_epoch_second": 1754478000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/08/06 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250813_2",
+  "start_epoch_second": 1755075600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/08/13 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20250916_3",
+  "start_epoch_second": 1758018600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/09/16 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20251001_3",
+  "start_epoch_second": 1759316400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/10/01 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20251002_2",
+  "start_epoch_second": 1759397400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/10/02 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20251009_1",
+  "start_epoch_second": 1759995000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/10/09 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20251028_3",
+  "start_epoch_second": 1761647400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/10/28 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20251118_3",
+  "start_epoch_second": 1763461800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/11/18 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20251120_1",
+  "start_epoch_second": 1763623800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/11/20 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20251125_1",
+  "start_epoch_second": 1764052200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/11/25 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20251217_3",
+  "start_epoch_second": 1765969200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/12/17 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20251223_2",
+  "start_epoch_second": 1766478600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2025/12/23 17:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260101_1",
+  "start_epoch_second": 1767252600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/01/01 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260128_1",
+  "start_epoch_second": 1769583600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/01/28 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260128_2",
+  "start_epoch_second": 1769590800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/01/28 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260203_1",
+  "start_epoch_second": 1770100200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/02/03 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260205_1",
+  "start_epoch_second": 1770276600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/02/05 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260218_1",
+  "start_epoch_second": 1771398000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/02/18 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260218_2",
+  "start_epoch_second": 1771405200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/02/18 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260303_1",
+  "start_epoch_second": 1772521200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/03/03 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260309_2",
+  "start_epoch_second": 1773046800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/03/09 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260327_2",
+  "start_epoch_second": 1774602000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/03/27 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260401_2",
+  "start_epoch_second": 1775034000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/04/01 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260408_1",
+  "start_epoch_second": 1775631600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/04/08 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260501_1",
+  "start_epoch_second": 1777618800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/05/01 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260514_1",
+  "start_epoch_second": 1778742000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/05/14 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260521_1",
+  "start_epoch_second": 1779346800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/05/21 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260605_1",
+  "start_epoch_second": 1780642800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/06/05 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260610_1",
+  "start_epoch_second": 1781074800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/06/10 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260708_2",
+  "start_epoch_second": 1783501200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/07/08 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260709_1",
+  "start_epoch_second": 1783580400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/07/09 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260720_1",
+  "start_epoch_second": 1784530800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/07/20 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260728_2",
+  "start_epoch_second": 1785229200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/07/28 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260730_2",
+  "start_epoch_second": 1785402000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/07/30 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260731_1",
+  "start_epoch_second": 1785481200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/07/31 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260806_2",
+  "start_epoch_second": 1786006800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/08/06 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260907_1",
+  "start_epoch_second": 1788764400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/09/07 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260908_1",
+  "start_epoch_second": 1788850800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/09/08 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20260910_1",
+  "start_epoch_second": 1789023600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/09/10 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20261002_2",
+  "start_epoch_second": 1790931600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/10/02 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20261019_2",
+  "start_epoch_second": 1792400400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/10/19 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20261103_2",
+  "start_epoch_second": 1793696400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/11/03 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20261105_2",
+  "start_epoch_second": 1793869200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/11/05 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20261118_2",
+  "start_epoch_second": 1794992400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/11/18 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_all_20261119_2",
+  "start_epoch_second": 1795078800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training ALL 2026/11/19 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20231114_1",
+  "start_epoch_second": 1699943400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2023/11/14 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20231123_1",
+  "start_epoch_second": 1700724600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2023/11/23 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240103_1",
+  "start_epoch_second": 1704265200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/1/3 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240111_1",
+  "start_epoch_second": 1704958200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/1/11 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240214_2",
+  "start_epoch_second": 1707901200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/02/14 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240215_2",
+  "start_epoch_second": 1707989400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/02/15 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240402_1",
+  "start_epoch_second": 1712039400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/04/02 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240403_3",
+  "start_epoch_second": 1712142000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/04/03 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240509_1",
+  "start_epoch_second": 1715239800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/05/09 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240514_1",
+  "start_epoch_second": 1715668200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/05/14 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240618_1",
+  "start_epoch_second": 1718692200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/06/18 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240903_1",
+  "start_epoch_second": 1725345000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/09/03 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240910_1",
+  "start_epoch_second": 1725949800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/09/10 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240917_3",
+  "start_epoch_second": 1726569000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/09/17 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20240919_2",
+  "start_epoch_second": 1726738200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/09/19 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20241010_2",
+  "start_epoch_second": 1728552600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/10/10 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20241023_3",
+  "start_epoch_second": 1729681200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/10/23 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20241105_1",
+  "start_epoch_second": 1730788200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/11/05 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20241126_1",
+  "start_epoch_second": 1732602600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/11/26 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20241205_3",
+  "start_epoch_second": 1733398200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/12/05 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20241212_1",
+  "start_epoch_second": 1733988600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/12/12 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20241218_2",
+  "start_epoch_second": 1734512400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2024/12/18 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250107_1",
+  "start_epoch_second": 1736231400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/01/07 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250130_2",
+  "start_epoch_second": 1738229400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/01/30 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250212_3",
+  "start_epoch_second": 1739358000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/02/12 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250304_2",
+  "start_epoch_second": 1741077000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/03/04 17:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250311_2",
+  "start_epoch_second": 1741681800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/03/11 17:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250318_3",
+  "start_epoch_second": 1742293800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/03/18 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250416_2",
+  "start_epoch_second": 1744794000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/04/16 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250423_3",
+  "start_epoch_second": 1745406000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/04/23 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250506_2",
+  "start_epoch_second": 1746520200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/05/06 17:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250508_1",
+  "start_epoch_second": 1746689400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/05/08 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250529_1",
+  "start_epoch_second": 1748503800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/05/29 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250626_2",
+  "start_epoch_second": 1750930200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/06/26 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250626_3",
+  "start_epoch_second": 1750937400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/06/26 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250701_3",
+  "start_epoch_second": 1751365800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/07/01 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250708_1",
+  "start_epoch_second": 1751956200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/07/08 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250717_1",
+  "start_epoch_second": 1752737400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/07/17 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250717_3",
+  "start_epoch_second": 1752751800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/07/17 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20250813_2",
+  "start_epoch_second": 1755075600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/08/13 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20251002_2",
+  "start_epoch_second": 1759397400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/10/02 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20251009_1",
+  "start_epoch_second": 1759995000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/10/09 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20251028_3",
+  "start_epoch_second": 1761647400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/10/28 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20251118_3",
+  "start_epoch_second": 1763461800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/11/18 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20251125_1",
+  "start_epoch_second": 1764052200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/11/25 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20251217_3",
+  "start_epoch_second": 1765969200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/12/17 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20251223_2",
+  "start_epoch_second": 1766478600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2025/12/23 17:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260101_1",
+  "start_epoch_second": 1767252600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/01/01 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260128_1",
+  "start_epoch_second": 1769583600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/01/28 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260128_2",
+  "start_epoch_second": 1769590800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/01/28 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260203_1",
+  "start_epoch_second": 1770100200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/02/03 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260205_1",
+  "start_epoch_second": 1770276600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/02/05 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260218_1",
+  "start_epoch_second": 1771398000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/02/18 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260218_2",
+  "start_epoch_second": 1771405200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/02/18 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260303_1",
+  "start_epoch_second": 1772521200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/03/03 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260309_2",
+  "start_epoch_second": 1773046800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/03/09 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260327_2",
+  "start_epoch_second": 1774602000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/03/27 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260408_1",
+  "start_epoch_second": 1775631600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/04/08 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260501_1",
+  "start_epoch_second": 1777618800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/05/01 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260521_1",
+  "start_epoch_second": 1779346800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/05/21 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260610_1",
+  "start_epoch_second": 1781074800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/06/10 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260708_2",
+  "start_epoch_second": 1783501200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/07/08 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260709_1",
+  "start_epoch_second": 1783580400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/07/09 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260728_2",
+  "start_epoch_second": 1785229200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/07/28 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260730_2",
+  "start_epoch_second": 1785402000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/07/30 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260731_1",
+  "start_epoch_second": 1785481200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/07/31 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260806_2",
+  "start_epoch_second": 1786006800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/08/06 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260907_1",
+  "start_epoch_second": 1788764400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/09/07 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260908_1",
+  "start_epoch_second": 1788850800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/09/08 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20260910_1",
+  "start_epoch_second": 1789023600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/09/10 16:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20261002_2",
+  "start_epoch_second": 1790931600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/10/02 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20261103_2",
+  "start_epoch_second": 1793696400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/11/03 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_easy_20261119_2",
+  "start_epoch_second": 1795078800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training EASY 2026/11/19 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20241003_3",
+  "start_epoch_second": 1727955000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2024/10/03 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20241105_1",
+  "start_epoch_second": 1730788200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2024/11/05 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20241218_2",
+  "start_epoch_second": 1734512400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2024/12/18 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20250108_2",
+  "start_epoch_second": 1736326800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2025/01/08 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20250213_3",
+  "start_epoch_second": 1739446200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2025/02/13 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20250416_2",
+  "start_epoch_second": 1744794000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2025/04/16 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20250529_1",
+  "start_epoch_second": 1748503800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2025/05/29 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20250626_2",
+  "start_epoch_second": 1750930200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2025/06/26 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20250701_3",
+  "start_epoch_second": 1751365800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2025/07/01 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20250717_3",
+  "start_epoch_second": 1752751800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2025/07/17 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20250806_3",
+  "start_epoch_second": 1754478000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2025/08/06 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20250916_3",
+  "start_epoch_second": 1758018600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2025/09/16 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20251001_3",
+  "start_epoch_second": 1759316400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2025/10/01 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20251120_1",
+  "start_epoch_second": 1763623800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2025/11/20 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20251217_3",
+  "start_epoch_second": 1765969200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2025/12/17 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20260101_1",
+  "start_epoch_second": 1767252600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2026/01/01 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_hard_20260203_1",
+  "start_epoch_second": 1770100200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training HARD 2026/02/03 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20231123_1",
+  "start_epoch_second": 1700724600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2023/11/2316:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20240111_1",
+  "start_epoch_second": 1704958200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2024/1/11 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20240215_2",
+  "start_epoch_second": 1707989400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2024/02/15 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20240403_3",
+  "start_epoch_second": 1712142000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2024/04/03 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20240509_1",
+  "start_epoch_second": 1715239800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2024/05/09 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20240903_1",
+  "start_epoch_second": 1725345000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2024/09/03 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20240910_1",
+  "start_epoch_second": 1725949800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2024/09/10 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20241003_3",
+  "start_epoch_second": 1727955000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2024/10/03 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20241010_2",
+  "start_epoch_second": 1728552600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2024/10/10 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20241105_1",
+  "start_epoch_second": 1730788200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2024/11/05 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20241126_1",
+  "start_epoch_second": 1732602600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2024/11/26 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20241205_3",
+  "start_epoch_second": 1733398200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2024/12/05 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20241218_2",
+  "start_epoch_second": 1734512400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2024/12/18 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250107_1",
+  "start_epoch_second": 1736231400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/01/07 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250108_2",
+  "start_epoch_second": 1736326800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/01/08 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250212_3",
+  "start_epoch_second": 1739358000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/02/12 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250213_3",
+  "start_epoch_second": 1739446200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/02/13 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250304_2",
+  "start_epoch_second": 1741077000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/03/04 17:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250416_2",
+  "start_epoch_second": 1744794000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/04/16 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250506_2",
+  "start_epoch_second": 1746520200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/05/06 17:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250529_1",
+  "start_epoch_second": 1748503800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/05/29 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250626_2",
+  "start_epoch_second": 1750930200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/06/26 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250626_3",
+  "start_epoch_second": 1750937400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/06/26 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250701_3",
+  "start_epoch_second": 1751365800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/07/01 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250717_1",
+  "start_epoch_second": 1752737400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/07/17 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250717_3",
+  "start_epoch_second": 1752751800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/07/17 20:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250806_3",
+  "start_epoch_second": 1754478000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/08/06 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250813_2",
+  "start_epoch_second": 1755075600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/08/13 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20250916_3",
+  "start_epoch_second": 1758018600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/09/16 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20251001_3",
+  "start_epoch_second": 1759316400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/10/01 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20251002_2",
+  "start_epoch_second": 1759397400,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/10/02 18:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20251009_1",
+  "start_epoch_second": 1759995000,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/10/09 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20251118_3",
+  "start_epoch_second": 1763461800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/11/18 19:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20251120_1",
+  "start_epoch_second": 1763623800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/11/20 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20251125_1",
+  "start_epoch_second": 1764052200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/11/25 15:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20251217_3",
+  "start_epoch_second": 1765969200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/12/17 20:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20251223_2",
+  "start_epoch_second": 1766478600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2025/12/23 17:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20260101_1",
+  "start_epoch_second": 1767252600,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2026/01/01 16:30start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20260128_2",
+  "start_epoch_second": 1769590800,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2026/01/28 18:00start",
+  "rate_change": "-"
+ },
+ {
+  "id": "adt_medium_20260203_1",
+  "start_epoch_second": 1770100200,
+  "duration_second": 3600,
+  "title": "AtCoder Daily Training MEDIUM 2026/02/03 15:30start",
+  "rate_change": "-"
+ }
+]

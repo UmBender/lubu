@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { Command, Option } from "commander";
+import { Command, InvalidArgumentError, Option } from "commander";
 import { z } from "zod";
 import type { Clock } from "../core/clock.ts";
 import { importComp } from "../ingest/comp-import.ts";
@@ -11,6 +11,16 @@ import {
   OVERRIDES_PATH,
 } from "../ingest/config.ts";
 import { renderReport, renderSummary } from "../ingest/report.ts";
+import {
+  cachedClient,
+  judgeMaxAgeMs,
+  politeClient,
+  type HttpGet,
+  type Sleep,
+} from "../judges/http.ts";
+import { renderSyncReport, renderSyncSummary } from "../judges/report.ts";
+import { SOURCES, syncJudges, type Handles, type SourceId } from "../judges/sync.ts";
+import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
@@ -32,11 +42,14 @@ export interface Output {
   err(text: string): void;
 }
 
-/** Time, environment and working folder, wired by main.ts and pinned by tests. */
+/** Time, environment, working folder and network, wired by main.ts and pinned by tests. */
 export interface ProgramDeps {
   clock: Clock;
   env: Env;
   cwd: string;
+  /** The raw GET of the judge clients (fetch in main.ts, fixtures in tests). */
+  judgeGet: HttpGet;
+  sleep: Sleep;
 }
 
 export interface ImportCompOptions {
@@ -88,6 +101,69 @@ export async function importCompCommand(
   }
 }
 
+export interface SyncJudgesOptions {
+  only?: SourceId[];
+  cfHandle?: string;
+  atcoderHandle?: string;
+  refresh?: boolean;
+  report?: boolean;
+}
+
+/** `lubu sync judges`: judge metadata, provisional problems, my submissions and tags. */
+export async function syncJudgesCommand(
+  io: Output,
+  deps: ProgramDeps,
+  options: SyncJudgesOptions,
+): Promise<void> {
+  const { env, cwd, clock } = deps;
+  const dataDir = resolveDataDir(env, cwd);
+  const config = loadUserConfig(dataDir);
+  const handles: Handles = {};
+  const codeforces = options.cfHandle ?? config.handles.codeforces;
+  const atcoder = options.atcoderHandle ?? config.handles.atcoder;
+  if (codeforces !== undefined) handles.codeforces = codeforces;
+  if (atcoder !== undefined) handles.atcoder = atcoder;
+  const taxonomy = loadTaxonomy();
+  mkdirSync(dataDir, { recursive: true });
+  const http = cachedClient(politeClient({ get: deps.judgeGet, clock, sleep: deps.sleep }), {
+    dir: dataPaths(dataDir).cache,
+    clock,
+    maxAgeMs: judgeMaxAgeMs,
+    refresh: options.refresh === true,
+  });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    const report = await syncJudges({
+      db,
+      http,
+      clock,
+      taxonomy,
+      handles,
+      sources: options.only ?? SOURCES,
+    });
+    io.out(options.report === true ? renderSyncReport(report) : renderSyncSummary(report));
+  } finally {
+    await db.destroy();
+  }
+}
+
+/** "cses,atcoder" → the source ids, rejecting unknown ones. */
+export function parseSources(value: string): SourceId[] {
+  const wanted = value
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s !== "");
+  const known: readonly string[] = SOURCES;
+  const unknown = wanted.filter((s) => !known.includes(s));
+  if (unknown.length > 0 || wanted.length === 0) {
+    throw new InvalidArgumentError(
+      `unknown source ${unknown.join(", ") || "(none)"}; use ${SOURCES.join(", ")}`,
+    );
+  }
+  return SOURCES.filter((s) => wanted.includes(s));
+}
+
 /** The `lubu` command tree. Commands are added here as tasks land. */
 export function buildProgram(io: Output, deps: ProgramDeps): Command {
   const program = new Command("lubu")
@@ -123,6 +199,23 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
         await importCompCommand(io, deps, options);
       } catch (error) {
         // Everything the import throws is an Error (ours, node's, git's).
+        command.error((error as Error).message);
+      }
+    });
+
+  const syncCmd = program.command("sync").description("bring data in from the judges");
+  syncCmd
+    .command("judges")
+    .description("judge metadata, provisional problems, my old submissions and judge tags")
+    .option("--only <sources>", `comma-separated sources (${SOURCES.join(", ")})`, parseSources)
+    .option("--cf-handle <handle>", "Codeforces handle (default: config.yaml)")
+    .option("--atcoder-handle <handle>", "AtCoder handle (default: config.yaml)")
+    .option("--refresh", "ignore the cache")
+    .option("-r, --report", "list the provisional problems left unresolved")
+    .action(async (options: SyncJudgesOptions, command: Command) => {
+      try {
+        await syncJudgesCommand(io, deps, options);
+      } catch (error) {
         command.error((error as Error).message);
       }
     });

@@ -1,0 +1,19 @@
+{
+ "status": "OK",
+ "result": [
+  {
+   "id": 106796,
+   "name": "2025-2026 ICPC North America Championship (NAC 2026)",
+   "type": "ICPC",
+   "phase": "FINISHED",
+   "frozen": false,
+   "durationSeconds": 18000,
+   "startTimeSeconds": 1793793600,
+   "relativeTimeSeconds": 1909951,
+   "difficulty": 4,
+   "kind": "Official ICPC Contest",
+   "country": "United States",
+   "season": "2025-2026"
+  }
+ ]
+}

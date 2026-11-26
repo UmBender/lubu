@@ -1,0 +1,38 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parse } from "yaml";
+import { z } from "zod";
+
+// The user's own settings, outside git: `<data dir>/config.yaml` (T04).
+
+export const UserConfigSchema = z.object({
+  handles: z
+    .object({
+      codeforces: z.string().min(1).optional(),
+      atcoder: z.string().min(1).optional(),
+    })
+    .default({}),
+});
+export type UserConfig = z.infer<typeof UserConfigSchema>;
+
+export function configPath(dataDir: string): string {
+  return join(dataDir, "config.yaml");
+}
+
+/** The config file; a missing or empty file is an empty config. */
+export function loadUserConfig(dataDir: string): UserConfig {
+  const file = configPath(dataDir);
+  if (!existsSync(file)) return { handles: {} };
+  let raw: unknown;
+  try {
+    raw = parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    throw new Error(`invalid YAML in ${file}: ${(error as Error).message}`, { cause: error });
+  }
+  const parsed = UserConfigSchema.safeParse(raw ?? {});
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    throw new Error(`invalid config ${file}: ${issues.join("; ")}`);
+  }
+  return parsed.data;
+}
