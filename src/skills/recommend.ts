@@ -40,9 +40,8 @@ export function cfProblemUrl(contestId: string, idx: string): string {
   return `${CF_SITE_URL}/contest/${contestNumber(contestId)}/problem/${idx}`;
 }
 
-export function csesProblemUrl(_code: string): string {
-  void CSES_SITE_URL;
-  throw new Error("todo");
+export function csesProblemUrl(code: string): string {
+  return `${CSES_SITE_URL}/problemset/task/${code}`;
 }
 
 /** Node → catalog problems whose tags map to it or to a descendant. */
@@ -84,13 +83,28 @@ export function compareCatalogEntries(a: CatalogEntry, b: CatalogEntry): number 
 
 /** Picks exact target first, else closest to rawTarget within tolerance, skipping taken. */
 export function pickCatalogEntry(
-  _candidates: readonly CatalogEntry[],
-  _target: number,
-  _rawTarget: number,
-  _tolerance: number,
-  _taken: ReadonlySet<string>,
+  candidates: readonly CatalogEntry[],
+  target: number,
+  rawTarget: number,
+  tolerance: number,
+  taken: ReadonlySet<string>,
 ): CatalogEntry | null {
-  throw new Error("todo");
+  const usable = candidates.filter(
+    (e) =>
+      e.rating !== null &&
+      e.contestId !== null &&
+      e.idx !== null &&
+      !taken.has(`cf:${e.code}`) &&
+      Math.abs(e.rating - target) <= tolerance,
+  );
+  usable.sort((a, b) => {
+    const exact = (a.rating === target ? 0 : 1) - (b.rating === target ? 0 : 1);
+    if (exact !== 0) return exact;
+    const dist = Math.abs((a.rating ?? 0) - rawTarget) - Math.abs((b.rating ?? 0) - rawTarget);
+    if (dist !== 0) return dist;
+    return compareCatalogEntries(a, b);
+  });
+  return usable[0] ?? null;
 }
 
 /**

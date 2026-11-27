@@ -33,6 +33,15 @@ import { loadTaxonomy } from "../taxonomy/load.ts";
 import { DIMENSIONS, renderTree, type Dimension } from "../taxonomy/taxonomy.ts";
 import { computeSkills } from "../skills/model.ts";
 import { renderSkills } from "../skills/render.ts";
+import { generatePlan } from "../plan/plan.ts";
+import { renderGeneratedPlan, renderPendingPlan, renderSkippedItem } from "../plan/render.ts";
+import {
+  loadPendingPlan,
+  reconcilePlanCompletions,
+  saveNewPlan,
+  skipPlanItem,
+} from "../plan/store.ts";
+import { resolvePlanSettings } from "../plan/types.ts";
 
 const PackageJson = z.object({ version: z.string().min(1) });
 
@@ -276,11 +285,64 @@ export interface PlanCommandOptions {
 
 /** `lubu plan`: deterministic study plan from the skill model (ADR-T10-1). */
 export async function planCommand(
-  _io: Output,
-  _deps: ProgramDeps,
-  _options: PlanCommandOptions,
+  io: Output,
+  deps: ProgramDeps,
+  options: PlanCommandOptions,
 ): Promise<void> {
-  throw new Error("todo");
+  if (options.skip !== undefined && (options.new === true || options.dryRun === true)) {
+    throw new Error("--skip cannot be used with --new or --dry-run");
+  }
+  const dataDir = resolveDataDir(deps.env, deps.cwd);
+  const config = loadUserConfig(dataDir);
+  const settings = resolvePlanSettings(config.plan);
+  const taxonomy = loadTaxonomy();
+  mkdirSync(dataDir, { recursive: true });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    if (options.dryRun === true) {
+      const generation = await generatePlan({ db, taxonomy, clock: deps.clock, settings });
+      io.out(renderGeneratedPlan({ generation, dryRun: true, report: options.report === true }));
+      return;
+    }
+    if (options.skip !== undefined) {
+      await reconcilePlanCompletions(db);
+      const skipped = await skipPlanItem(db, options.skip);
+      io.out(renderSkippedItem(skipped));
+      return;
+    }
+    if (options.new === true) {
+      const completed = await reconcilePlanCompletions(db);
+      const generation = await generatePlan({ db, taxonomy, clock: deps.clock, settings });
+      const saved = await saveNewPlan(db, generation.items, deps.clock);
+      io.out(
+        renderGeneratedPlan({
+          generation,
+          savedItems: saved.items,
+          completed,
+          expired: saved.expired,
+          dryRun: false,
+          report: options.report === true,
+        }),
+      );
+      return;
+    }
+    const completed = await reconcilePlanCompletions(db);
+    const pending = await loadPendingPlan(db);
+    const counts =
+      options.report === true
+        ? (await generatePlan({ db, taxonomy, clock: deps.clock, settings })).counts
+        : undefined;
+    io.out(
+      renderPendingPlan({
+        completed,
+        pending,
+        ...(counts === undefined ? {} : { counts }),
+      }),
+    );
+  } finally {
+    await db.destroy();
+  }
 }
 
 /** A positive whole number for --limit. */

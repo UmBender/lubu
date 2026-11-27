@@ -155,6 +155,15 @@ export interface PlanItemView {
   createdAt: string;
 }
 
-export function resolvePlanSettings(_config?: UserConfig["plan"]): PlanSettings {
-  throw new Error("todo");
+export function resolvePlanSettings(config?: UserConfig["plan"]): PlanSettings {
+  return {
+    size: config?.size ?? DEFAULT_PLAN_SETTINGS.size,
+    mix: {
+      upsolve: config?.mix?.upsolve ?? DEFAULT_PLAN_SETTINGS.mix.upsolve,
+      "weak-topic": config?.mix?.["weak-topic"] ?? DEFAULT_PLAN_SETTINGS.mix["weak-topic"],
+      review: config?.mix?.review ?? DEFAULT_PLAN_SETTINGS.mix.review,
+      "new-problem": config?.mix?.["new-problem"] ?? DEFAULT_PLAN_SETTINGS.mix["new-problem"],
+    },
+    contestOffset: config?.contestOffset ?? DEFAULT_PLAN_SETTINGS.contestOffset,
+  };
 }
