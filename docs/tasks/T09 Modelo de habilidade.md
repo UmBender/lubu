@@ -384,4 +384,12 @@ troca depois da execução real.)
   rating depois daquele contest foi 1797. Em contest rendo cerca de 120
   abaixo da global e 200 abaixo dos nós. Três decisões pedidas na
   proposta; nenhuma mudança de código.
+- 2026-11-27 — Sugestões refeitas a pedido do dono: contest mais recente
+  primeiro (antes, o mais resolvido repetia clássicos como 5C e 1187E em
+  vários nós), cada problema uma vez só, com os nós mais profundos
+  escolhendo primeiro. Um teste novo do modelo supunha candidato em todo
+  alvo, mas a semente tem um problema por rating e os de 1800 e 2000
+  foram tentados; corrigido em commit `test` próprio antes do código. Na
+  execução real: 42 nós com sugestão, nenhuma repetida, todas de contests
+  de 2025–2026. Gates: `pnpm check` (391 testes) e `pnpm coverage` verdes.
 

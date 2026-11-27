@@ -20,8 +20,9 @@ pedidas*).
 
 - Banco de desenvolvimento (cópia de `.lubu/lubu.db`, 2026-11-27),
   modelo v1 da ADR-T09-1, sem mudar código do `lubu`. O script está em
-  `.lubu/analysis/backtest-T09.ts` (fora do git) e roda com
-  `pnpm exec tsx .lubu/analysis/backtest-T09.ts <cópia do banco>`.
+  `~/.local/share/lubu-analysis/backtest-T09.ts` (fora do repositório:
+  dentro dele o lint o pegaria) e roda com
+  `pnpm exec tsx ~/.local/share/lubu-analysis/backtest-T09.ts <cópia do banco>`.
 - 103 participações do CF (81 ao vivo, 22 virtuais), de 2024-07 a
   2026-01 com catálogo; dois contests (cf:2198 e o gym cf:106796) não
   têm problemas no catálogo e ficaram de fora.
