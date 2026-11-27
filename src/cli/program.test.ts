@@ -676,16 +676,57 @@ describe("lubu program", () => {
     const first = await runAsync(["estimate"], deps);
     const second = await runAsync(["estimate", "--report"], deps);
     const pilot = await runAsync(["estimate", "--pilot", "1", "--report"], deps);
+    const pilotOnly = await runAsync(["estimate", "--pilot", "1", "--only", "cf"], deps);
 
     // Assert
     expect(first.err).toBe("");
     expect(first.code).toBe(0);
     expect(first.out).toContain("local: 1 estimated");
-    expect(models).toEqual(["cfg-est", "cfg-est"]);
+    expect(models).toEqual(["cfg-est", "cfg-est", "cfg-est"]);
     expect(second.out).toContain("1 cached");
     expect(pilot.code).toBe(0);
     expect(pilot.out).toContain("MAE ");
     expect(pilot.out).toContain("cf:10A");
+    expect(pilotOnly.code).toBe(0);
+  });
+
+  it("estimate flags filter sites, read statements, handle string config and invalid config", async () => {
+    // Arrange
+    const home = tempDir();
+    await estimateHome(home);
+    const db = openDatabase(join(home, "lubu.db"));
+    await db
+      .insertInto("problem")
+      .values({
+        id: "cf:9999Z",
+        site: "cf",
+        code: "9999Z",
+        name: "No code",
+        created_at: "x",
+        updated_at: "x",
+      })
+      .execute();
+    await db.destroy();
+    writeFileSync(join(home, "config.yaml"), "agents:\n  estimate: cfg-str\n");
+    const models: string[] = [];
+    const deps = { ...DEPS, env: { LUBU_HOME: home }, runner: estimateRunner(models) };
+
+    const badHome = join(tempDir(), "not-a-dir");
+    writeFileSync(badHome, "");
+
+    // Act
+    const dry = await runAsync(
+      ["estimate", "--only", "cf,local", "--limit", "2", "--dry-run", "--force", "--report"],
+      deps,
+    );
+    const broken = await runAsync(["estimate"], { ...DEPS, env: { LUBU_HOME: badHome } });
+
+    // Assert
+    expect(dry.code).toBe(0);
+    expect(dry.out).toContain("cf:9999Z skipped: no AC code and no statement");
+    expect(models).toEqual(["cfg-str"]);
+    expect(broken.code).not.toBe(0);
+    expect(broken.err).toContain("EEXIST");
   });
 
   it("estimate given a bad limit or pilot count exits non-zero", async () => {

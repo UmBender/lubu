@@ -27,9 +27,30 @@ describe("pilot", () => {
   it("computes mae, bias, pearson correlation and worst misses", () => {
     // Arrange
     const samples: PilotSample[] = [
-      { problemId: "cf:1A", site: "cf", actual: 1000, predicted: 1100, confidence: 0.8, reason: "a" },
-      { problemId: "cf:2A", site: "cf", actual: 1400, predicted: 1400, confidence: 0.9, reason: "b" },
-      { problemId: "atcoder:a", site: "atcoder", actual: 1800, predicted: 2100, confidence: 0.7, reason: "c" },
+      {
+        problemId: "cf:1A",
+        site: "cf",
+        actual: 1000,
+        predicted: 1100,
+        confidence: 0.8,
+        reason: "a",
+      },
+      {
+        problemId: "cf:2A",
+        site: "cf",
+        actual: 1400,
+        predicted: 1400,
+        confidence: 0.9,
+        reason: "b",
+      },
+      {
+        problemId: "atcoder:a",
+        site: "atcoder",
+        actual: 1800,
+        predicted: 2100,
+        confidence: 0.7,
+        reason: "c",
+      },
     ];
 
     // Act
@@ -70,7 +91,11 @@ describe("pilot", () => {
           updated_at: STAMP,
         })
         .execute();
-      const stored = storeCode(dataDir, Buffer.from(`int f_${site}() { return ${difficulty}; }`), "cpp");
+      const stored = storeCode(
+        dataDir,
+        Buffer.from(`int f_${site}() { return ${difficulty}; }`),
+        "cpp",
+      );
       await db
         .insertInto("attempt")
         .values({
@@ -133,5 +158,120 @@ describe("pilot", () => {
       expect(refSection).not.toContain(targetId);
     }
     expect(await db.selectFrom("difficulty_estimate").selectAll().execute()).toEqual([]);
+  });
+
+  it("pilot handles empty samples, failed calls, quota stops and retries", async () => {
+    // Arrange
+    expect(computePilotMetrics([])).toEqual({
+      n: 0,
+      mae: 0,
+      bias: 0,
+      correlation: null,
+      worst: [],
+    });
+
+    const db = openDatabase(":memory:");
+    dbs.push(db);
+    await migrateToLatest(db);
+    const dataDir = mkdtempSync(join(tmpdir(), "lubu-pilot-edge-"));
+    dirs.push(dataDir);
+    await db
+      .insertInto("problem")
+      .values({
+        id: "cf:50A",
+        site: "cf",
+        code: "50A",
+        difficulty: 1200,
+        difficulty_scale: "cf-rating",
+        created_at: STAMP,
+        updated_at: STAMP,
+      })
+      .execute();
+    const stored = storeCode(dataDir, Buffer.from("int main() {}"), "cpp");
+    await db
+      .insertInto("attempt")
+      .values({
+        problem_id: "cf:50A",
+        origin: "comp",
+        verdict: "AC",
+        code_sha256: stored.sha256,
+        code_path: stored.path,
+        created_at: STAMP,
+      })
+      .execute();
+
+    const failRunner: AgentRunner = {
+      agent: "agy",
+      run: () => Promise.resolve({ status: "failed", raw: "", error: "err" }),
+    };
+    const quotaRunner: AgentRunner = {
+      agent: "agy",
+      run: () => Promise.resolve({ status: "quota", raw: "", error: "quota" }),
+    };
+    let tries = 0;
+    const retryRunner: AgentRunner = {
+      agent: "agy",
+      run<T>(call: AgentCall<T>): Promise<AgentResult<T>> {
+        tries++;
+        if (tries === 1) {
+          return Promise.resolve({ status: "invalid-output", raw: "bad", error: "bad" });
+        }
+        const results = [
+          { problem: "cf:50A", rating: 1200, confidence: 0.9, comparable: [], reason: "exact" },
+        ];
+        return Promise.resolve({
+          status: "ok",
+          output: call.schema.parse({ results }),
+          raw: "{}",
+          usage: null,
+        });
+      },
+    };
+
+    // Act
+    const failed = await runPilot({
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: failRunner,
+      clock: fixedClock(NOW),
+      model: "m",
+      count: 1,
+      only: ["cf"],
+    });
+    const quota = await runPilot({
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: quotaRunner,
+      clock: fixedClock(NOW),
+      model: "m",
+      count: 1,
+    });
+    const retried = await runPilot({
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: retryRunner,
+      clock: fixedClock(NOW),
+      model: "m",
+      count: 1,
+    });
+    const none = await runPilot({
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: failRunner,
+      clock: fixedClock(NOW),
+      model: "m",
+      count: 1,
+      only: ["local"],
+    });
+
+    // Assert
+    expect(failed.failed).toBe(1);
+    expect(quota.stoppedByQuota).toBe(true);
+    expect(retried.metrics.n).toBe(1);
+    expect(none.requested).toBe(0);
   });
 });

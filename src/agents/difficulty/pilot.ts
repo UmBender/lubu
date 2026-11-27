@@ -96,10 +96,7 @@ export function computePilotMetrics(samples: readonly PilotSample[]): PilotMetri
   };
 }
 
-function selectPilotSample(
-  candidates: readonly PilotCandidate[],
-  count: number,
-): PilotCandidate[] {
+function selectPilotSample(candidates: readonly PilotCandidate[], count: number): PilotCandidate[] {
   const sorted = [...candidates].sort((a, b) =>
     a.actualRating !== b.actualRating
       ? a.actualRating - b.actualRating

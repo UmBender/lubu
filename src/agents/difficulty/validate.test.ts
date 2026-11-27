@@ -15,9 +15,9 @@ describe("estimate schema and validation", () => {
     };
 
     // Act and Assert
-    expect(
-      EstimateAnswer.safeParse({ results: [{ problem: "local:p", ...item }] }).success,
-    ).toBe(true);
+    expect(EstimateAnswer.safeParse({ results: [{ problem: "local:p", ...item }] }).success).toBe(
+      true,
+    );
     expect(validateEstimate(item, REFS)).toEqual([]);
   });
 

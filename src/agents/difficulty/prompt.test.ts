@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { PROMPT_ID, PROMPT_VERSION, promptEstimateProblemIds, renderEstimatePrompt } from "./prompt.ts";
+import {
+  PROMPT_ID,
+  PROMPT_VERSION,
+  promptEstimateProblemIds,
+  renderEstimatePrompt,
+} from "./prompt.ts";
 
 describe("estimate prompt", () => {
   it("renders target problems and deduplicated references with exact ids", () => {

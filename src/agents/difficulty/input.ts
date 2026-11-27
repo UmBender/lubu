@@ -98,7 +98,9 @@ async function loadBaseData(
 
   const effective = effectiveLabels(
     labels
-      .filter((l) => l.source !== "agent" || (l.prompt_id === "classify-problem" && l.status === "ok"))
+      .filter(
+        (l) => l.source !== "agent" || (l.prompt_id === "classify-problem" && l.status === "ok"),
+      )
       .map((l) => ({
         problemId: l.problem_id,
         nodeId: l.node_id,

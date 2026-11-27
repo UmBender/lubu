@@ -22,10 +22,7 @@ import { renderSyncReport, renderSyncSummary } from "../judges/report.ts";
 import { classifyProblems, DEFAULT_CLASSIFY_MODELS } from "../agents/classify/classify.ts";
 import type { Tier } from "../agents/classify/input.ts";
 import { renderClassifyReport, renderClassifySummary } from "../agents/classify/report.ts";
-import {
-  DEFAULT_ESTIMATE_MODEL,
-  estimateDifficulties,
-} from "../agents/difficulty/estimate.ts";
+import { DEFAULT_ESTIMATE_MODEL, estimateDifficulties } from "../agents/difficulty/estimate.ts";
 import { runPilot } from "../agents/difficulty/pilot.ts";
 import {
   renderEstimateReport,
@@ -304,8 +301,7 @@ export async function estimateCommand(
   const dataDir = resolveDataDir(env, cwd);
   const config = loadUserConfig(dataDir);
   const cfgEst = config.agents?.estimate;
-  const model =
-    typeof cfgEst === "string" ? cfgEst : (cfgEst?.model ?? DEFAULT_ESTIMATE_MODEL);
+  const model = typeof cfgEst === "string" ? cfgEst : (cfgEst?.model ?? DEFAULT_ESTIMATE_MODEL);
   const taxonomy = loadTaxonomy();
   mkdirSync(dataDir, { recursive: true });
   const db = openDatabase(dataPaths(dataDir).db);

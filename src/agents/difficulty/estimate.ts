@@ -4,11 +4,7 @@ import { isoNow, type Clock } from "../../core/clock.ts";
 import type { Database } from "../../store/schema.ts";
 import type { Taxonomy } from "../../taxonomy/types.ts";
 import type { AgentResult, AgentRunner } from "../runner.ts";
-import {
-  estimateInputHash,
-  loadEstimateContext,
-  type EstimateCandidate,
-} from "./input.ts";
+import { estimateInputHash, loadEstimateContext, type EstimateCandidate } from "./input.ts";
 import { PROMPT_ID, PROMPT_VERSION, renderEstimatePrompt } from "./prompt.ts";
 import { selectReferences, type Reference } from "./references.ts";
 import { EstimateAnswer } from "./schema.ts";
@@ -149,7 +145,12 @@ export async function estimateDifficulties(options: EstimateOptions): Promise<Es
     startedAt: string,
     batch: QueueItem[],
     result: AgentResult<EstimateAnswer>,
-    items: { item: QueueItem; status: string; error: string | null; estimate: ValidEstimate | null }[],
+    items: {
+      item: QueueItem;
+      status: string;
+      error: string | null;
+      estimate: ValidEstimate | null;
+    }[],
   ): Promise<void> {
     if (dryRun) return;
     const finishedAt = isoNow(clock);

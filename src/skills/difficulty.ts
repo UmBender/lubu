@@ -132,7 +132,11 @@ export function problemDifficulty(
   }
   const estimated = problem.site === "cses" ? cses.get(problem.code) : undefined;
   if (estimated !== undefined) {
-    return { rating: estimated, reliability: RELIABILITY["cses-estimate"], source: "cses-estimate" };
+    return {
+      rating: estimated,
+      reliability: RELIABILITY["cses-estimate"],
+      source: "cses-estimate",
+    };
   }
   const agentRating =
     RELIABILITY["agent-estimate"] > 0

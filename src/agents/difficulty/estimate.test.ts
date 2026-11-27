@@ -134,7 +134,12 @@ function fakeRunner(
       const parsed = call.schema.safeParse({ results });
       return Promise.resolve(
         parsed.success
-          ? { status: "ok", output: parsed.data, raw, usage: { inputTokens: 100, outputTokens: 20 } }
+          ? {
+              status: "ok",
+              output: parsed.data,
+              raw,
+              usage: { inputTokens: 100, outputTokens: 20 },
+            }
           : { status: "invalid-output", raw, error: parsed.error.message },
       );
     },
@@ -341,5 +346,68 @@ describe("estimateDifficulties", () => {
       status: "estimated",
       rating: 1500,
     });
+  });
+
+  it("estimate handles failed calls, missing items, double invalid answers, limit and skill center", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.db
+      .insertInto("contest")
+      .values({ id: "cf:100", site: "cf", name: "Round 100", created_at: STAMP, updated_at: STAMP })
+      .execute();
+    await ctx.db
+      .updateTable("problem")
+      .set({ contest_id: "cf:100", idx: "A" })
+      .where("id", "=", "cf:100A")
+      .execute();
+    await ctx.db
+      .insertInto("problem_label")
+      .values({
+        problem_id: "local:l1",
+        node_id: "dp",
+        role: "primary",
+        confidence: 0.9,
+        source: "judge-tag",
+        source_detail: "codeforces:dp",
+        taxonomy_version: TAXONOMY.version,
+        created_at: STAMP,
+      })
+      .execute();
+    await ctx.db
+      .insertInto("skill_estimate")
+      .values({
+        node_id: "dp",
+        model_version: 1,
+        computed_at: STAMP,
+        value: 1700,
+        uncertainty: 100,
+        evidence_count: 5,
+        taxonomy_version: TAXONOMY.version,
+      })
+      .execute();
+
+    const failRunner = fakeRunner(undefined, () => ({
+      status: "failed",
+      raw: "",
+      error: "boom",
+    }));
+    const missingTwice = fakeRunner(() => null);
+    const badEnvelope = fakeRunner(undefined, () => ({
+      status: "invalid-output",
+      raw: "bad",
+      error: "bad json",
+    }));
+
+    // Act
+    const failed = await runEstimate(ctx, failRunner, { only: ["local"], limit: 1 });
+    const missed = await runEstimate(ctx, missingTwice, { only: ["dmoj"] });
+    const bad = await runEstimate(ctx, badEnvelope, { only: ["gempro"] });
+    const empty = await runEstimate(ctx, fakeRunner(), { only: ["cses"] });
+
+    // Assert
+    expect(failed.outcomes[0]).toMatchObject({ status: "failed", reason: "boom" });
+    expect(missed.outcomes[0]?.status).toBe("failed");
+    expect(bad.outcomes[0]?.status).toBe("failed");
+    expect(empty.outcomes).toEqual([]);
   });
 });

@@ -14,19 +14,22 @@ const sampleArb = fc.record({
 describe("computePilotMetrics properties", () => {
   it("satisfies |bias| <= mae, mae >= 0 and correlation in [-1, 1]", () => {
     fc.assert(
-      fc.property(fc.array(sampleArb, { minLength: 1, maxLength: 50 }), (samples: PilotSample[]) => {
-        // Act
-        const m = computePilotMetrics(samples);
+      fc.property(
+        fc.array(sampleArb, { minLength: 1, maxLength: 50 }),
+        (samples: PilotSample[]) => {
+          // Act
+          const m = computePilotMetrics(samples);
 
-        // Assert
-        expect(m.n).toBe(samples.length);
-        expect(m.mae).toBeGreaterThanOrEqual(0);
-        expect(Math.abs(m.bias)).toBeLessThanOrEqual(m.mae + 1e-9);
-        if (m.correlation !== null) {
-          expect(m.correlation).toBeGreaterThanOrEqual(-1 - 1e-9);
-          expect(m.correlation).toBeLessThanOrEqual(1 + 1e-9);
-        }
-      }),
+          // Assert
+          expect(m.n).toBe(samples.length);
+          expect(m.mae).toBeGreaterThanOrEqual(0);
+          expect(Math.abs(m.bias)).toBeLessThanOrEqual(m.mae + 1e-9);
+          if (m.correlation !== null) {
+            expect(m.correlation).toBeGreaterThanOrEqual(-1 - 1e-9);
+            expect(m.correlation).toBeLessThanOrEqual(1 + 1e-9);
+          }
+        },
+      ),
     );
   });
 
