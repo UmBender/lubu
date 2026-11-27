@@ -1,7 +1,7 @@
 ---
 id: T13
 title: Dificuldade estimada por agente
-status: in-progress
+status: review
 wave: 0
 branch: task/T13-agent-difficulty
 depends_on: [T08, T09]
@@ -156,8 +156,8 @@ têm modelo no AtCoder Problems.
   `src/skills/difficulty.test.ts`, `src/skills/model.test.ts`
 - `src/store/migrations/0005-difficulty-estimate.ts`,
   `src/store/migrations/index.ts`, `src/store/schema.ts`,
-  `src/store/migrations.test.ts`, `src/store/config.ts`,
-  `src/store/config.test.ts`
+  `src/store/migrations.test.ts`, `src/store/db.test.ts`,
+  `src/store/config.ts`, `src/store/config.test.ts`
 - `src/cli/program.ts`, `src/cli/program.test.ts`
 - `vitest.config.ts`
 - `docs/architecture/Modelo de dados.md`, `AGENTS.md`
@@ -166,13 +166,13 @@ têm modelo no AtCoder Problems.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T13): specify agent difficulty acceptance criteria`
-- [ ] tests — `test(T13): add failing tests for the agent difficulty`
-- [ ] models — `feat(T13): add difficulty estimate schema and migration`
-- [ ] behaviour — `feat(T13): implement lubu estimate`
-- [ ] quality — `chore(T13): pass lint, format and coverage ratchet`
-- [ ] pilot — `feat(T13): set the reliability chosen by the pilot`
-- [ ] docs — `docs(T13): record agent difficulty log`
+- [x] spec — `docs(T13): specify agent difficulty acceptance criteria`
+- [x] tests — `test(T13): add failing tests for the agent difficulty`
+- [x] models — `feat(T13): add difficulty estimate schema and migration`
+- [x] behaviour — `feat(T13): implement lubu estimate`
+- [x] quality — `chore(T13): pass lint, format and coverage ratchet`
+- [x] pilot — `feat(T13): set the reliability chosen by the pilot` (pulado: piloto com MAE 52.5 ≤ 250 confirmou a confiabilidade 0.5 já definida em `params.ts`)
+- [x] docs — `docs(T13): record agent difficulty log`
 
 ## Log
 
@@ -181,5 +181,48 @@ têm modelo no AtCoder Problems.
 - 2026-11-27 — Spec e ADR-T13-1 fechados com as decisões do dono do
   plano de batch; *Files owned* ajustado para incluir `src/store/config.ts`
   (configuração `agents.estimate`), `src/skills/params.ts`
-  (confiabilidade `agent-estimate`) e `vitest.config.ts` (limiares de
-  cobertura).
+  (confiabilidade `agent-estimate`), `vitest.config.ts` (limiares de
+  cobertura) e `src/store/db.test.ts` (lista de migrações aplicadas).
+- 2026-11-27 — Implementação e quality gates verdes:
+  - `pnpm check`: `tsc --noEmit`, `eslint . --max-warnings 0`,
+    `prettier --check .`, 77 arquivos de teste / 424 testes passando e
+    `tsc -p tsconfig.build.json` ok.
+  - `pnpm coverage`: `src/cli/**` 100%, `src/skills/**` 100% linhas /
+    99.32% stmts, `src/store/**` 100%, `src/agents/**` ratcheted para
+    97% linhas / 96% stmts / 100% funcs / 85% branches (`agents/difficulty`
+    99.47% linhas, 97.72% stmts, 100% funcs, 85.86% branches).
+  - `pnpm test:fuzz`: 18 arquivos / 39 testes de propriedade com 20 000
+    casos cada verdes.
+- 2026-11-27 — Correção incremental `fix(T13)`: `--limit` passou a contar
+  apenas problemas fora do cache em `src/agents/difficulty/estimate.ts`,
+  permitindo retomar execuções em fatias repetidas de `--limit 40`.
+- 2026-11-27 — Piloto às cegas (`LUBU_HOME=.lubu/t13 node bin/lubu.js estimate --pilot 40 --report`):
+  - `n=40/40`, `MAE 52.5`, `bias -42.5`, `r=0.971`, 10 chamadas, 258 875
+    tokens de entrada.
+  - Piores desvios: `atcoder:abc422_c` (`actual=1369`, `predicted=1000`,
+    `err=-369`), `atcoder:abc406_c` (`1439` vs `1200`, `-239`),
+    `cf:2065E` (`1600` vs `1400`, `-200`), `atcoder:abc403_d` (`1558` vs
+    `1400`, `-158`), `atcoder:abc480_b` (`951` vs `800`, `-151`).
+  - Gate `MAE ≤ 250` aprovado com folga; mantida confiabilidade `0.5` em
+    `RELIABILITY["agent-estimate"]` (commit `pilot` pulado por não
+    alterar `params.ts`).
+- 2026-11-27 — Execução real em `.lubu/t13` em blocos de `--limit 40`
+  (retomado após reset de quota durante o bloco 3):
+  - 332/332 estimados (`atcoder`: 54, min 800, média 1146.3, max 2000;
+    `cf`: 49, min 800, média 1183.7, max 2100; `dmoj`: 7, min 800, média
+    828.6, max 900; `gempro`: 56, min 800, média 1419.6, max 2100;
+    `local`: 166, min 800, média 1134.3, max 2100); 83 chamadas `ok`,
+    0 falhas, 0 pulados; segunda passada `estimate --dry-run` com 332
+    em cache (0 chamadas).
+  - Efeito em `lubu skills --dry-run`: `1362 problems with difficulty, 0
+    without` (`atcoder 367/367 · cf 583/583 · cses 183/183 · dmoj 7/7 ·
+    gempro 56/56 · local 166/166`), `global 2029 ± 43 (1638)`.
+- 2026-11-27 — `UNATTENDED CHOICE:` `difficulty_estimate.problem_id` usa
+  `ON DELETE CASCADE` para não quebrar a resolução de provisórios `local:`
+  em `src/judges/sync.ts`.
+- 2026-11-27 — `UNATTENDED CHOICE:` amostragem do `--pilot` é estratificada
+  de forma determinística por `(actualRating, problemId)` em vez de exigir
+  `Rng` em `ProgramDeps`.
+- 2026-11-27 — `UNATTENDED CHOICE:` `config.yaml` aceita tanto
+  `agents: { estimate: "<modelo>" }` quanto
+  `agents: { estimate: { model: "<modelo>" } }`.
