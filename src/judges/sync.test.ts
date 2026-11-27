@@ -619,6 +619,44 @@ describe("judge sync submissions", () => {
     expect(second.sources.map((s) => s.participationsAdded)).toEqual([0, 0, 0, 0]);
   });
 
+  it("sync judges writes the codeforces and cses catalogs once", async () => {
+    // Arrange
+    const db = await freshDb();
+
+    // Act
+    await sync(db, { sources: ["codeforces", "cses"] });
+    await sync(db, { sources: ["codeforces", "cses"] });
+    const rows = await db.selectFrom("catalog_problem").selectAll().execute();
+
+    // Assert
+    expect(rows.filter((r) => r.site === "cf")).toHaveLength(29);
+    expect(rows.filter((r) => r.site === "cses")).toHaveLength(60);
+    expect(rows.find((r) => r.site === "cf" && r.code === "2171A")).toEqual({
+      site: "cf",
+      code: "2171A",
+      contest_id: "cf:2171",
+      idx: "A",
+      name: "Shizuku Hoshikawa and Farm Legs",
+      rating: 800,
+      solved_count: 39571,
+      category: null,
+      tags_json: JSON.stringify(["brute force", "math"]),
+      updated_at: STAMP,
+    });
+    expect(rows.find((r) => r.site === "cses" && r.code === "1072")).toEqual({
+      site: "cses",
+      code: "1072",
+      contest_id: null,
+      idx: null,
+      name: "Two Knights",
+      rating: null,
+      solved_count: 62728,
+      category: "Introductory Problems",
+      tags_json: "[]",
+      updated_at: STAMP,
+    });
+  });
+
   it("sync creates the problem of a submission outside the database", async () => {
     // Arrange
     const db = await freshDb();

@@ -520,4 +520,57 @@ describe("lubu program", () => {
     expect(result.out).toContain("cf:9999Z skipped: no AC code and no statement");
     expect(models).toEqual([]);
   });
+
+  it("skills command prints the estimates and saves a snapshot unless dry run", async () => {
+    // Arrange
+    const home = tempDir();
+    writeFileSync(
+      join(home, "config.yaml"),
+      "handles:\n  codeforces: lubu-owner\n  atcoder: lubu-owner\n",
+    );
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+    await runAsync(["sync", "judges", "--only", "codeforces,cses"], deps);
+    const snapshots = async () => {
+      const db = openDatabase(join(home, "lubu.db"));
+      const rows = await db.selectFrom("skill_estimate").select("node_id").execute();
+      await db.destroy();
+      return rows.length;
+    };
+
+    // Act
+    const saved = await runAsync(["skills"], deps);
+    const afterSave = await snapshots();
+    const dry = await runAsync(
+      ["skills", "--dry-run", "--report", "--dimension", "subject", "--min-evidence", "2"],
+      deps,
+    );
+    const afterDry = await snapshots();
+    const ideas = await runAsync(["skills", "--dimension", "idea", "--dry-run"], deps);
+
+    // Assert
+    expect(saved.err).toBe("");
+    expect(saved.code).toBe(0);
+    expect(saved.out).toContain("skill model v1 · 2026-11-26");
+    expect(saved.out).toContain("\nglobal  ");
+    expect(saved.out).toContain("  check: ");
+    expect(afterSave).toBeGreaterThan(0);
+    expect(dry.code).toBe(0);
+    expect(dry.out).toContain("cses fit: a=");
+    expect(dry.out).toContain("dry run: nothing was written");
+    expect(afterDry).toBe(afterSave);
+    expect(ideas.code).toBe(0);
+  });
+
+  it("skills given a bad dimension or minimum evidence exits non-zero", async () => {
+    // Arrange
+    const deps = { ...DEPS, env: { LUBU_HOME: tempDir() } };
+
+    // Act
+    const badMin = await runAsync(["skills", "--min-evidence", "zero"], deps);
+    const badDim = await runAsync(["skills", "--dimension", "pitfall"], deps);
+
+    // Assert
+    expect(badMin.code).not.toBe(0);
+    expect(badDim.code).not.toBe(0);
+  });
 });
