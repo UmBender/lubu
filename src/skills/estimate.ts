@@ -35,7 +35,10 @@ export function recencyWeight(date: string | null, nowMs: number): number {
 
 /**
  * The root of the log-posterior's derivative, which falls strictly in s:
- * Newton steps, kept inside a shrinking bracket by bisection.
+ * Newton steps inside a shrinking bracket, with a bisection whenever a
+ * step leaves the bracket or fails to halve the step before last, so the
+ * bracket at least halves every two iterations (Numerical Recipes'
+ * rtsafe).
  */
 export function estimateSkill(observations: readonly Observation[], prior: Prior): Estimate {
   const obs = observations.filter((o) => o.weight > 0);
@@ -56,15 +59,19 @@ export function estimateSkill(observations: readonly Observation[], prior: Prior
   let lo = prior.mean - reach;
   let hi = prior.mean + reach;
   let s = prior.mean;
+  let lastStep = hi - lo;
+  let stepBefore = lastStep;
   for (let i = 0; i < 200; i++) {
     const [g, h] = slopeAndCurvature(s);
+    if (g === 0) break;
     if (g > 0) lo = s;
     else hi = s;
     let next = s - g / h;
-    if (!(next > lo && next < hi)) next = (lo + hi) / 2;
-    const step = Math.abs(next - s);
+    if (!(next > lo && next < hi) || Math.abs(next - s) > stepBefore / 2) next = (lo + hi) / 2;
+    stepBefore = lastStep;
+    lastStep = Math.abs(next - s);
     s = next;
-    if (step < 1e-10 || hi - lo < 1e-10) break;
+    if (lastStep < 1e-10 || hi - lo < 1e-10) break;
   }
   const [, h] = slopeAndCurvature(s);
   return { value: s, uncertainty: 1 / Math.sqrt(-h) };
