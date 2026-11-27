@@ -365,4 +365,10 @@ candidato, o alvo fica vazio. O link é
   statements 99, funções 100, branches 87; o que falta são fallbacks
   `?? 0` do `noUncheckedIndexedAccess` e empates que os dados não
   produzem), `pnpm test:fuzz` verde.
+- 2026-11-27 — Backtest de calibração, antes da conferência do dono:
+  [[Calibração do modelo de habilidade]]. Com o modelo da véspera de cada
+  contest do CF, a estimativa global chegou a 1795 em 2026-01, e o meu
+  rating depois daquele contest foi 1797. Em contest rendo cerca de 120
+  abaixo da global e 200 abaixo dos nós. Três decisões pedidas na
+  proposta; nenhuma mudança de código.
 
