@@ -34,14 +34,19 @@ para eu conferir se a estimativa bate. Cada execução grava um retrato em
      do CF (tabela da ADR-T09-1);
    - CSES: rating ajustado por `ln(resolvedores)` nos problemas do CF
      (rating e `solvedCount`), aplicado ao número de resolvedores do CSES
-     com um deslocamento por seção, marcado como estimado e com mais
-     incerteza. O deslocamento corrige a evasão: menos gente chega às
-     seções do fim (ADR-T09-1);
+     **mais 300** (a população do CSES resolve mais por usuário que a do
+     CF), marcado como estimado e com mais incerteza (ADR-T09-1). A
+     primeira versão tinha um deslocamento de evasão por seção, que a
+     execução real derrubou (ver *Log*);
    - gempro (e `local:`, dmoj): sem dificuldade na T09. Uma task futura,
      com um agente que estima o rating comparando com problemas do CF,
      vem depois que a ferramenta existir.
 3. **Falhas:** WA, TLE, MLE, RE (e PE) são negativas; CE e UNKNOWN são
    ignoradas. Tentar e nunca resolver pesa mais que um WA antes do AC.
+   **Problemas de um contest do CF de que participei** (ao vivo ou
+   virtual) que nunca tentei nem resolvi contam como falha com metade do
+   peso de "tentado e não resolvido" (decidido depois da execução real,
+   ver *Log*).
 4. **Recência:** meia-vida de cerca de 6 meses.
 5. **Sem peso por modo do contest.** Depois eu digo como encarei cada
    contest (com conhecimento prévio ou não); sem essa informação, tudo
@@ -107,11 +112,9 @@ Por problema, a partir das tentativas:
 
 - `cf-rating`: o próprio valor;
 - `atcoder-difficulty`: a tabela linear por partes da ADR-T09-1;
-- CSES: `a + b·ln(resolvedores) + deslocamento(seção)`, com `a` e `b` por
-  mínimos quadrados nos problemas do catálogo do CF com rating e
-  `solved_count ≥ 1`, e
-  `deslocamento = 0,5 · b · ln(topo do conjunto / topo da seção)`, em que
-  "topo" é o maior número de resolvedores (da seção, ou de todo o CSES);
+- CSES: `a + b·ln(resolvedores) + 300`, com `a` e `b` por mínimos
+  quadrados nos problemas do catálogo do CF com rating e
+  `solved_count ≥ 1`;
 - tudo é limitado a [800, 3500];
 - **confiabilidade**, que multiplica o peso da observação: CF 1,0;
   AtCoder 0,8; CSES 0,6;
@@ -146,12 +149,19 @@ por Newton (côncava, então converge), com:
 - observações de um problema resolvido: `y = 1` com o peso de sucesso;
   e `y = 0` com o peso de falha × 0,25 por falha antes do AC, até 0,75;
 - problema não resolvido: `y = 0` com o peso de falha × 1;
+- **problema perdido num contest** (um problema do catálogo do CF, com
+  rating, de um contest em que tenho participação, que nunca tentei):
+  `y = 0` com peso × 0,5, na data da participação (a mais recente, se
+  houver mais de uma). Ele não tem rótulos de agente: as tags do CF dele,
+  mapeadas pela taxonomia, contam como primárias de confiança 1 só para
+  dividir a falha;
 - `w = crédito × confiabilidade × 2^(−idade / 182,5 dias)`;
 - prior: primeiro uma estimativa **global** com todos os problemas (peso
   1 cada) e prior N(1500, 500²); depois cada nó com prior
   N(global, 300²), que puxa nós com pouca evidência para o global;
 - incerteza = `1 / √(informação de Fisher + 1/σ²)` no ponto MAP;
-- `evidence_count` = problemas com dificuldade e peso > 0 no nó;
+- `evidence_count` = problemas com dificuldade e peso > 0 no nó
+  (incluindo os perdidos);
   `last_evidence_at` = a data mais recente entre eles.
 
 ### Sugestões para conferência (`src/skills/recommend.ts`)
@@ -175,6 +185,7 @@ candidato, o alvo fica vazio. O link é
   ancestrais deles), uma linha por nó `id  valor ± incerteza  (n)`, e
   embaixo a linha das três sugestões. O cabeçalho diz a versão do modelo,
   a data, quantos problemas têm dificuldade e quantos não têm, por site.
+  Uma linha diz quantos problemas perdidos em contests entraram.
   `--min-evidence` (padrão 1) esconde nós com menos problemas. `--report`
   acrescenta o ajuste do CSES (`a`, `b`, desvio do resíduo) e a mediana
   estimada por seção.
@@ -195,7 +206,7 @@ candidato, o alvo fica vazio. O link é
   *Test:* `src/skills/outcomes.test.ts`; `src/skills/outcomes.prop.test.ts`
   › "outcome of a problem does not depend on attempt order".
 - **AC-3** — Dificuldade: CF direto; AtCoder pela tabela (monótona e
-  contínua); CSES pelo ajuste com o deslocamento de evasão; limites
+  contínua); CSES pelo ajuste mais 300; limites
   [800, 3500]; confiabilidade por site; outros sites sem dificuldade.
   *Test:* `src/skills/difficulty.test.ts`;
   `src/skills/difficulty.prop.test.ts` › "atcoder conversion is
@@ -228,6 +239,14 @@ candidato, o alvo fica vazio. O link é
 - **AC-9** — `lubu skills [--dimension subject|idea] [--min-evidence n]
   [--dry-run] [--report]` liga tudo.
   *Test:* `src/cli/program.test.ts`.
+- **AC-11** — Problemas perdidos: cada problema do catálogo do CF, com
+  rating, de um contest em que participei e que nunca tentei conta como
+  falha de peso 0,5 na data da participação, com as tags do CF como
+  primárias da falha; um problema tentado ou resolvido depois não conta
+  como perdido.
+  *Test:* `src/skills/model.test.ts` › "skill model counts the untried
+  problems of my contests as half failures"; `src/skills/credit.test.ts`
+  › "missed labels map codeforces tags to primaries".
 - **AC-10** — Execução real (`LUBU_HOME=.lubu`, depois de um
   `lubu sync judges` que enche o catálogo), com o resumo no *Log* e a
   conferência do dono em alguns nós. *Prova:* o *Log*.
@@ -257,11 +276,13 @@ candidato, o alvo fica vazio. O link é
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T09): specify skill model acceptance criteria`
-- [ ] tests — `test(T09): add failing tests for the skill model`
-- [ ] models — `feat(T09): add skill model types and catalog migration`
-- [ ] behaviour — `feat(T09): implement lubu skills`
-- [ ] quality — `chore(T09): pass lint, format and coverage ratchet`
+- [x] spec — `docs(T09): specify skill model acceptance criteria`
+- [x] tests — `test(T09): add failing tests for the skill model`
+- [x] models — `feat(T09): add skill model types and catalog migration`
+- [x] behaviour — `feat(T09): implement lubu skills`
+- [x] quality — `chore(T09): pass lint, format and coverage ratchet`
+- [ ] revisão da execução real — `docs`, `test` e `feat(T09)` para os
+      problemas perdidos e o CSES sem deslocamento
 - [ ] docs — `docs(T09): record skill model log`
 
 ## Notas para o batch
@@ -277,3 +298,23 @@ candidato, o alvo fica vazio. O link é
   anterior). Duas escolhas novas nesta sessão: o deslocamento do CSES
   corrige a evasão pela metade, e a tabela AtCoder → CF da ADR-T09-1 foi
   aceita como heurística.
+- 2026-11-27 — Passos 1 a 6 feitos (`pnpm check` e `pnpm coverage`
+  verdes). Teste novo no passo de qualidade: "skills given a data folder
+  that cannot be created exits non-zero" (o ramo de erro do comando).
+- 2026-11-27 — Primeira execução real (`sync judges --only
+  codeforces,cses` encheu o catálogo: 11 541 problemas do CF, 11 194 com
+  rating, e 400 do CSES; `skills --dry-run --report`):
+  - estimativa global **2000 ± 55**, contra o meu rating atual do CF de
+    1797 e a média de 1144 dos problemas do CF que resolvi. Com 1 030 AC
+    e 21 tentados sem AC, só o prior e esses 21 seguram a estimativa, e
+    todo nó fica entre 1850 e 2150;
+  - CSES baixo demais no meio: medianas DP 841, Grafos 1000, Ordenação
+    871; ajuste `a = 5173`, `b = −402`, desvio do resíduo 365; o
+    deslocamento de evasão ia de −130 a −906 e piorava o quadro.
+  O dono decidiu: (1) os problemas de contests do CF de que participei
+  e que nunca tentei contam como falha de peso 0,5 (282 problemas,
+  média 2386), com as tags do CF dividindo a falha; (2) o CSES perde o
+  deslocamento e ganha +300. A ADR-T09-1 ainda é `proposed`, então foi
+  editada no lugar (sem versão nova do modelo: nenhum retrato foi
+  gravado com a primeira versão).
+

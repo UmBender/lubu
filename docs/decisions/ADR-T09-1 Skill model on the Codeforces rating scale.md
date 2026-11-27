@@ -54,13 +54,12 @@ a T09. As respostas do dono estão na nota da T09.
   | CF | 800 | 1100 | 1400 | 1650 | 1900 | 2150 | 2400 | 2700 |
 
   Acima de 2800, inclinação 0,75.
-- **CSES:** `a + b·ln(resolvedores)`, com `a` e `b` ajustados por mínimos
-  quadrados no catálogo do CF (rating × `ln(solvedCount)`), mais o
-  deslocamento de evasão por seção
-  `0,5 · b · ln(topo do CSES / topo da seção)`, em que "topo" é o maior
-  número de resolvedores. Menos gente chega às seções do fim, então os
-  resolvedores subestimam a facilidade; como as seções do fim também são
-  de fato mais difíceis, a correção vale pela metade. Confiabilidade 0,6.
+- **CSES:** `a + b·ln(resolvedores) + 300`, com `a` e `b` ajustados por
+  mínimos quadrados no catálogo do CF (rating × `ln(solvedCount)`).
+  Sem o +300, as seções do meio saíam baixas demais (DP com mediana
+  841): a população do CSES resolve mais problemas por usuário que a do
+  CF, então o mesmo número de resolvedores indica um problema mais
+  difícil. Confiabilidade 0,6.
 - **Gempro, `local:`, dmoj:** sem dificuldade nesta versão; não entram na
   estimativa.
 - Tudo limitado a [800, 3500].
@@ -72,6 +71,14 @@ a T09. As respostas do dono estão na nota da T09.
 - Resolvido: `y = 1` com o peso de sucesso, mais `y = 0` com o peso de
   falha × 0,25 por falha antes do AC (até 0,75).
 - Não resolvido: `y = 0` com o peso de falha × 1.
+- **Perdido num contest:** um problema com rating de um contest do CF em
+  que tenho participação (ao vivo ou virtual) e que nunca tentei conta
+  `y = 0` com peso × 0,5, na data da participação. Sem isso, com quase só
+  AC (1 030 contra 21), a estimativa global ficava em 2000 com o meu
+  rating em 1797. Ele não tem rótulos de agente; as tags do CF dele,
+  mapeadas pela taxonomia, contam como primárias de confiança 1 só para
+  dividir a falha (exceção à regra da ADR-T03-3 de que tag de judge é
+  secundária, porque é a única informação do problema).
 - WA, TLE, MLE, RE e PE são falhas; CE e UNKNOWN não contam.
 - Recência: × `2^(−idade/182,5 dias)`; sem data, × 0,5.
 - Sem peso por modo de contest.
@@ -105,8 +112,13 @@ a T09. As respostas do dono estão na nota da T09.
   de testar.
 - **Ignorar o CSES** — perde 183 problemas, muitos de técnicas
   específicas.
-- **Deslocamento do CSES por tabela manual** — não há dado para fixar os
-  números; a correção de evasão sai dos próprios resolvedores.
+- **Deslocamento de evasão por seção no CSES**
+  (`0,5 · b · ln(topo do CSES / topo da seção)`) — foi a primeira versão;
+  na execução real ia de −130 a −906 e deixava as seções do fim mais
+  fáceis que as do começo do CF.
+- **Ancorar o prior global no rating do CF** — depende de um rating
+  antigo; os problemas perdidos nos contests já trazem essa informação
+  para cada nó.
 - **AtCoder + 300 fixo** — ignora o achatamento da dificuldade do
   AtCoder Problems na parte de baixo.
 
@@ -116,8 +128,10 @@ a T09. As respostas do dono estão na nota da T09.
   sugestões permitem conferir uma estimativa na prática.
 - Nós com pouca evidência ficam perto da estimativa global, com incerteza
   alta, em vez de virar 0 ou 100%.
-- A tabela do AtCoder e o deslocamento do CSES são heurísticas: o
-  `--report` mostra o ajuste e as medianas por seção para revisão.
+- A tabela do AtCoder e o +300 do CSES são heurísticas: o `--report`
+  mostra o ajuste e as medianas por seção para revisão.
+- Os problemas perdidos dependem do catálogo do CF e das participações do
+  `sync judges`; contests de outros sites ainda não contam.
 - Problemas sem dificuldade (gempro, `local:`) não contam até uma task
   futura estimar a dificuldade deles.
 - O `sync judges` passa a gravar uns 10 mil problemas do catálogo do CF a
