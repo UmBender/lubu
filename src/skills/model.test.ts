@@ -308,7 +308,10 @@ describe("skill model", () => {
     );
     expect(new Set(ids).size).toBe(ids.length);
     const paths = node(report, "shortest-paths")?.suggestions ?? [];
-    expect(paths.every((s) => s.problem !== null)).toBe(true);
+    // The seed has one "shortest paths" problem per rating and I tried the
+    // ones at 1800 and 2000, so only those targets may stay empty.
+    expect(paths).toHaveLength(3);
+    for (const s of paths) expect(s.problem === null).toBe(s.target === 1800 || s.target === 2000);
   });
 
   it("skill model suggests unattempted catalog problems of the node", async () => {
