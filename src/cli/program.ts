@@ -31,6 +31,8 @@ import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import { DIMENSIONS, renderTree, type Dimension } from "../taxonomy/taxonomy.ts";
+import { computeSkills } from "../skills/model.ts";
+import { renderSkills } from "../skills/render.ts";
 
 const PackageJson = z.object({ version: z.string().min(1) });
 
@@ -237,12 +239,32 @@ export interface SkillsCommandOptions {
 }
 
 /** `lubu skills`: the skill estimate of every taxonomy node (ADR-T09-1). */
-export function skillsCommand(
-  _io: Output,
-  _deps: ProgramDeps,
-  _options: SkillsCommandOptions,
+export async function skillsCommand(
+  io: Output,
+  deps: ProgramDeps,
+  options: SkillsCommandOptions,
 ): Promise<void> {
-  throw new Error("todo");
+  const dataDir = resolveDataDir(deps.env, deps.cwd);
+  const taxonomy = loadTaxonomy();
+  mkdirSync(dataDir, { recursive: true });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    const dryRun = options.dryRun === true;
+    const report = await computeSkills({ db, taxonomy, clock: deps.clock, dryRun });
+    io.out(
+      renderSkills(report, taxonomy, {
+        dimension: options.dimension,
+        minEvidence: options.minEvidence,
+        report: options.report === true,
+      }),
+    );
+    io.out(
+      dryRun ? "dry run: nothing was written\n" : `snapshot: ${report.saved} estimates saved\n`,
+    );
+  } finally {
+    await db.destroy();
+  }
 }
 
 /** A positive whole number for --limit. */

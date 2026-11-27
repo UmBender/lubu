@@ -111,8 +111,15 @@ export function codeforcesApi(http: JudgeHttp): CodeforcesApi {
   const handle = (h: string) => `?handle=${encodeURIComponent(h)}`;
   return {
     problemset: async () => (await call("problemset.problems", "", Problemset)).problems,
-    catalog: () => {
-      throw new Error("todo");
+    catalog: async () => {
+      const answer = await call("problemset.problems", "", Problemset);
+      const solvedCounts = new Map<string, number>();
+      for (const stat of answer.problemStatistics) {
+        if (stat.contestId !== undefined) {
+          solvedCounts.set(`${stat.contestId}${stat.index}`, stat.solvedCount);
+        }
+      }
+      return { problems: answer.problems, solvedCounts };
     },
     contests: (gym) => call("contest.list", `?gym=${String(gym)}`, z.array(CfContest)),
     userStatus: (h) => call("user.status", handle(h), z.array(CfSubmission)),

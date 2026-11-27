@@ -1,5 +1,5 @@
-import type { Taxonomy } from "../taxonomy/types.ts";
-import type { SkillReport } from "./model.ts";
+import { LEVELS, type Taxonomy } from "../taxonomy/types.ts";
+import type { NodeSkill, SkillReport } from "./model.ts";
 
 export interface RenderOptions {
   dimension: "subject" | "idea";
@@ -7,10 +7,66 @@ export interface RenderOptions {
   report: boolean;
 }
 
+const r = (x: number) => String(Math.round(x));
+
+function checkLine(node: NodeSkill): string {
+  return node.suggestions
+    .map((s) =>
+      s.problem === null ? `${s.target} —` : `${s.target} ${s.problem.id} ${s.problem.url}`,
+    )
+    .join(" · ");
+}
+
+/** The header, the global estimate, the tree of one dimension and, on request, the CSES fit. */
 export function renderSkills(
-  _report: SkillReport,
-  _taxonomy: Taxonomy,
-  _options: RenderOptions,
+  report: SkillReport,
+  taxonomy: Taxonomy,
+  options: RenderOptions,
 ): string {
-  throw new Error("todo");
+  const rated = report.sites.reduce((t, s) => t + s.rated, 0);
+  const unrated = report.sites.reduce((t, s) => t + s.unrated, 0);
+  const lines = [
+    `skill model v${report.modelVersion} · ${report.computedAt.slice(0, 10)} · ${rated} problems with difficulty, ${unrated} without`,
+  ];
+  if (report.sites.length > 0) {
+    lines.push(
+      `  ${report.sites.map((s) => `${s.site} ${s.rated}/${s.rated + s.unrated}`).join(" · ")}`,
+    );
+  }
+  const g = report.global;
+  lines.push(`global  ${r(g.value)} ± ${r(g.uncertainty)}  (${g.evidence})`, "");
+
+  const shown = report.nodes.filter(
+    (n) =>
+      taxonomy.nodes.get(n.nodeId)?.dimension === options.dimension &&
+      n.evidence >= options.minEvidence,
+  );
+  if (shown.length === 0)
+    lines.push("no estimates yet: run lubu classify and lubu sync judges first");
+  for (const n of shown) {
+    const level = taxonomy.nodes.get(n.nodeId)?.level ?? null;
+    const indent = "  ".repeat(level === null ? 0 : LEVELS.indexOf(level));
+    lines.push(`${indent}${n.nodeId}  ${r(n.value)} ± ${r(n.uncertainty)}  (${n.evidence})`);
+    lines.push(`${indent}  check: ${checkLine(n)}`);
+  }
+
+  if (options.report) {
+    lines.push("");
+    const fit = report.csesFit;
+    if (fit === null) lines.push("cses fit: not enough rated codeforces catalog problems");
+    else {
+      lines.push(
+        `cses fit: a=${r(fit.a)} b=${fit.b.toFixed(1)} residual sd=${r(fit.residualSd)} n=${fit.n}`,
+      );
+    }
+    if (report.csesSections.length > 0) {
+      lines.push("cses sections: median estimated rating, drop-off shift");
+      for (const s of report.csesSections) {
+        lines.push(
+          `  ${s.category}  median ${r(s.median)}  shift ${r(s.shift)}  (${s.tasks} tasks)`,
+        );
+      }
+    }
+  }
+  return `${lines.join("\n")}\n`;
 }

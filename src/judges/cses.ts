@@ -29,8 +29,15 @@ export function parseCsesList(html: string): CsesTask[] {
 }
 
 /** Task code → how many users solved it (the first number of its detail). */
-export function parseCsesSolvers(_html: string): Map<string, number> {
-  throw new Error("todo");
+export function parseCsesSolvers(html: string): Map<string, number> {
+  const $ = load(html);
+  const solvers = new Map<string, number>();
+  $("li.task").each((_, task) => {
+    const code = /\/problemset\/task\/(\d+)/.exec($(task).find("a").attr("href") ?? "")?.[1];
+    const solved = /^\s*(\d+)\s*\//.exec($(task).find("span.detail").first().text())?.[1];
+    if (code !== undefined && solved !== undefined) solvers.set(code, Number(solved));
+  });
+  return solvers;
 }
 
 export interface CsesCatalog {
@@ -44,14 +51,14 @@ export interface CsesApi {
 }
 
 export function csesApi(http: JudgeHttp): CsesApi {
+  const catalog = async (): Promise<CsesCatalog> => {
+    const html = await http.getText(CSES_LIST_URL);
+    const tasks = parseCsesList(html);
+    if (tasks.length === 0) throw new Error("cses: the problem set page has no tasks");
+    return { tasks, solvers: parseCsesSolvers(html) };
+  };
   return {
-    tasks: async () => {
-      const tasks = parseCsesList(await http.getText(CSES_LIST_URL));
-      if (tasks.length === 0) throw new Error("cses: the problem set page has no tasks");
-      return tasks;
-    },
-    catalog: () => {
-      throw new Error("todo");
-    },
+    tasks: async () => (await catalog()).tasks,
+    catalog,
   };
 }

@@ -1,6 +1,6 @@
-import type { Kysely, Transaction } from "kysely";
+import type { Insertable, Kysely, Transaction } from "kysely";
 import { isoNow, type Clock } from "../core/clock.ts";
-import type { Database, LookupMethod } from "../store/schema.ts";
+import type { CatalogProblemTable, Database, LookupMethod } from "../store/schema.ts";
 import { normalizeTag } from "../taxonomy/tags.ts";
 import type { MappingSource, Taxonomy } from "../taxonomy/types.ts";
 import {
@@ -19,7 +19,7 @@ import {
   type CfRatingChange,
   type CfSubmission,
 } from "./codeforces.ts";
-import { csesApi, CSES_SITE_URL, type CsesTask } from "./cses.ts";
+import { csesApi, CSES_SITE_URL, type CsesCatalog, type CsesTask } from "./cses.ts";
 import {
   gemproApi,
   GEMPRO_SITE_URL,
@@ -457,6 +457,8 @@ function groupBy<T>(items: readonly T[], key: (item: T) => string): Map<string, 
 
 interface CfData {
   problems: CfProblem[];
+  /** `<contestId><index>` → solve count, for the catalog (ADR-T09-1). */
+  solvedCounts: Map<string, number>;
   contests: CfContest[];
   gyms: CfContest[];
   submissions: CfSubmission[];
@@ -465,22 +467,42 @@ interface CfData {
 
 async function fetchCodeforces(o: SyncOptions, report: SourceReport): Promise<CfData> {
   const api = codeforcesApi(o.http);
-  const problems = await api.problemset();
+  const { problems, solvedCounts } = await api.catalog();
   const contests = await api.contests(false);
   const gyms = await api.contests(true);
   const handle = o.handles.codeforces;
   if (handle === undefined) {
     report.warnings.push("no codeforces handle: my submissions were skipped");
-    return { problems, contests, gyms, submissions: [], ratings: [] };
+    return { problems, solvedCounts, contests, gyms, submissions: [], ratings: [] };
   }
   const submissions = await api.userStatus(handle);
   const ratings = await api.userRating(handle);
-  return { problems, contests, gyms, submissions, ratings };
+  return { problems, solvedCounts, contests, gyms, submissions, ratings };
 }
 
 const isGym = (contestId: number) => contestId >= 100_000;
 
 async function applyCodeforces(w: Writer, data: CfData): Promise<void> {
+  await writeCatalog(
+    w,
+    data.problems.flatMap((p) => {
+      if (p.contestId === undefined) return [];
+      const code = `${p.contestId}${p.index}`;
+      return [
+        {
+          site: "cf",
+          code,
+          contest_id: `cf:${p.contestId}`,
+          idx: p.index,
+          name: p.name,
+          rating: p.rating ?? null,
+          solved_count: data.solvedCounts.get(code) ?? null,
+          category: null,
+          tags_json: JSON.stringify(p.tags),
+        },
+      ];
+    }),
+  );
   const contestById = new Map([...data.contests, ...data.gyms].map((c) => [c.id, c]));
   const problemByCode = new Map<string, CfProblem & { contestId: number }>();
   for (const p of data.problems) {
@@ -874,6 +896,49 @@ async function applyCses(w: Writer, tasks: CsesTask[]): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// Catalog (migration 0004, ADR-T09-1): every public problem, tried or not.
+
+type CatalogRow = Omit<Insertable<CatalogProblemTable>, "updated_at">;
+/** Rows per statement, well under SQLite's limit of bound variables. */
+const CATALOG_CHUNK = 500;
+
+async function writeCatalog(w: Writer, rows: readonly CatalogRow[]): Promise<void> {
+  for (let i = 0; i < rows.length; i += CATALOG_CHUNK) {
+    const chunk = rows.slice(i, i + CATALOG_CHUNK).map((r) => ({ ...r, updated_at: w.now }));
+    await w.trx
+      .insertInto("catalog_problem")
+      .values(chunk)
+      .onConflict((oc) =>
+        oc.columns(["site", "code"]).doUpdateSet((eb) => ({
+          contest_id: eb.ref("excluded.contest_id"),
+          idx: eb.ref("excluded.idx"),
+          name: eb.ref("excluded.name"),
+          rating: eb.ref("excluded.rating"),
+          solved_count: eb.ref("excluded.solved_count"),
+          category: eb.ref("excluded.category"),
+          tags_json: eb.ref("excluded.tags_json"),
+          updated_at: eb.ref("excluded.updated_at"),
+        })),
+      )
+      .execute();
+  }
+}
+
+function csesCatalogRows(catalog: CsesCatalog): CatalogRow[] {
+  return catalog.tasks.map((t) => ({
+    site: "cses",
+    code: t.code,
+    contest_id: null,
+    idx: null,
+    name: t.name,
+    rating: null,
+    solved_count: catalog.solvers.get(t.code) ?? null,
+    category: t.category,
+    tags_json: "[]",
+  }));
+}
+
+// ---------------------------------------------------------------------------
 // Gempro (ADR-T05-1).
 
 interface GpData {
@@ -1120,8 +1185,11 @@ async function runSource(
     const data = await fetchAtcoder(o, report);
     apply = (w) => applyAtcoder(w, data);
   } else if (source === "cses") {
-    const tasks = await csesApi(o.http).tasks();
-    apply = (w) => applyCses(w, tasks);
+    const catalog = await csesApi(o.http).catalog();
+    apply = async (w) => {
+      await applyCses(w, catalog.tasks);
+      await writeCatalog(w, csesCatalogRows(catalog));
+    };
   } else {
     const data = await fetchGempro(o, report);
     apply = (w) => applyGempro(w, data);
