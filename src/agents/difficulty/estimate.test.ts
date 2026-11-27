@@ -409,5 +409,18 @@ describe("estimateDifficulties", () => {
     expect(missed.outcomes[0]?.status).toBe("failed");
     expect(bad.outcomes[0]?.status).toBe("failed");
     expect(empty.outcomes).toEqual([]);
+
+    const firstLimit = await runEstimate(ctx, fakeRunner(), {
+      only: ["local", "gempro", "dmoj"],
+      force: true,
+      limit: 1,
+    });
+    const secondLimit = await runEstimate(ctx, fakeRunner(), {
+      only: ["local", "gempro", "dmoj"],
+      limit: 1,
+    });
+    expect(firstLimit.outcomes.filter((o) => o.status === "estimated")).toHaveLength(1);
+    expect(secondLimit.outcomes.filter((o) => o.status === "estimated")).toHaveLength(1);
+    expect(secondLimit.outcomes.filter((o) => o.status === "cached")).toHaveLength(1);
   });
 });

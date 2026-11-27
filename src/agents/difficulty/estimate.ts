@@ -100,17 +100,18 @@ export async function estimateDifficulties(options: EstimateOptions): Promise<Es
   const ctx = await loadEstimateContext(db, options.dataDir, taxonomy, {
     ...(options.only === undefined ? {} : { only: options.only }),
   });
-  const candidates =
-    options.limit === undefined ? ctx.candidates : ctx.candidates.slice(0, options.limit);
 
   const cached = options.force === true ? new Set<string>() : await cachedHashes(db);
   const queue: QueueItem[] = [];
-  for (const candidate of candidates) {
+  let uncached = 0;
+  for (const candidate of ctx.candidates) {
     const hash = estimateInputHash(candidate);
     if (cached.has(`${candidate.problemId} ${hash}`)) {
       set({ problemId: candidate.problemId, site: candidate.site, status: "cached" });
       continue;
     }
+    if (options.limit !== undefined && uncached >= options.limit) continue;
+    uncached++;
     let statement: string | null = null;
     if (candidate.code === null) {
       statement = await options.statement(candidate);
