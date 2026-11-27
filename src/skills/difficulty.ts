@@ -1,7 +1,7 @@
 import {
   ATCODER_SLOPE_ABOVE,
   ATCODER_TO_CF,
-  CSES_DROP_OFF,
+  CSES_OFFSET,
   RATING_MAX,
   RATING_MIN,
   RELIABILITY,
@@ -78,27 +78,12 @@ export function fitLogSolves(points: readonly SolvePoint[]): LogFit | null {
   return { a, b, residualSd: Math.sqrt(sse / n), n };
 }
 
-/** Drop-off shift of each CSES section (0 for the section with the most solvers). */
-export function csesShifts(tasks: readonly CsesTaskStat[], fit: LogFit): Map<string, number> {
-  const tops = new Map<string, number>();
-  for (const t of tasks) {
-    if (t.solved < 1) continue;
-    tops.set(t.category, Math.max(tops.get(t.category) ?? 0, t.solved));
-  }
-  const top = Math.max(0, ...tops.values());
-  // `+ 0` turns the -0 of the top section into 0.
-  return new Map(
-    [...tops].map(([category, t]) => [category, CSES_DROP_OFF * fit.b * Math.log(top / t) + 0]),
-  );
-}
-
 /** Task code → estimated rating, for tasks somebody solved. */
 export function csesRatings(tasks: readonly CsesTaskStat[], fit: LogFit): Map<string, number> {
-  const shifts = csesShifts(tasks, fit);
   const ratings = new Map<string, number>();
   for (const t of tasks) {
     if (t.solved < 1) continue;
-    const raw = fit.a + fit.b * Math.log(t.solved) + (shifts.get(t.category) ?? 0);
+    const raw = fit.a + fit.b * Math.log(t.solved) + CSES_OFFSET;
     ratings.set(t.code, Math.round(clampRating(raw)));
   }
   return ratings;

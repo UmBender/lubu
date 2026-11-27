@@ -33,6 +33,9 @@ export function renderSkills(
       `  ${report.sites.map((s) => `${s.site} ${s.rated}/${s.rated + s.unrated}`).join(" · ")}`,
     );
   }
+  if (report.missed > 0) {
+    lines.push(`  ${report.missed} untried problems of my contests count as misses`);
+  }
   const g = report.global;
   lines.push(`global  ${r(g.value)} ± ${r(g.uncertainty)}  (${g.evidence})`, "");
 
@@ -60,11 +63,9 @@ export function renderSkills(
       );
     }
     if (report.csesSections.length > 0) {
-      lines.push("cses sections: median estimated rating, drop-off shift");
+      lines.push("cses sections: median estimated rating");
       for (const s of report.csesSections) {
-        lines.push(
-          `  ${s.category}  median ${r(s.median)}  shift ${r(s.shift)}  (${s.tasks} tasks)`,
-        );
+        lines.push(`  ${s.category}  median ${r(s.median)}  (${s.tasks} tasks)`);
       }
     }
   }

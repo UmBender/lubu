@@ -2,10 +2,10 @@ import type { Kysely } from "kysely";
 import { isoNow, type Clock } from "../core/clock.ts";
 import type { Database } from "../store/schema.ts";
 import type { Taxonomy } from "../taxonomy/types.ts";
-import { effectiveLabels, nodeCredit } from "./credit.ts";
+import { effectiveLabels, missedLabels, nodeCredit } from "./credit.ts";
 import {
+  clampRating,
   csesRatings,
-  csesShifts,
   fitLogSolves,
   problemDifficulty,
   type CsesTaskStat,
@@ -17,8 +17,10 @@ import {
   FAIL_BEFORE_AC,
   FAIL_BEFORE_AC_CAP,
   GLOBAL_PRIOR,
+  MISSED_FAIL,
   MODEL_VERSION,
   NODE_PRIOR_SD,
+  RELIABILITY,
   UNSOLVED_FAIL,
 } from "./params.ts";
 import { buildTagIndex, suggest, type CatalogEntry, type Suggestion } from "./recommend.ts";
@@ -52,7 +54,6 @@ export interface CsesSection {
   category: string;
   tasks: number;
   median: number;
-  shift: number;
 }
 
 export interface SkillReport {
@@ -64,6 +65,8 @@ export interface SkillReport {
   sites: SiteCount[];
   csesFit: LogFit | null;
   csesSections: CsesSection[];
+  /** Untried rated problems of my Codeforces contests, counted as misses. */
+  missed: number;
   /** Snapshot rows written (0 on a dry run). */
   saved: number;
 }
@@ -113,20 +116,15 @@ function csesDifficulty(
   );
   if (fit === null) return { fit, ratings: new Map(), sections: [] };
   const ratings = csesRatings(tasks, fit);
-  const shifts = csesShifts(tasks, fit);
-  const sections = [...shifts.keys()].sort().map((category) => {
+  const categories = new Set(tasks.filter((t) => ratings.has(t.code)).map((t) => t.category));
+  const sections = [...categories].sort().map((category) => {
     const values = tasks
       .filter((t) => t.category === category)
       .flatMap((t) => {
         const r = ratings.get(t.code);
         return r === undefined ? [] : [r];
       });
-    return {
-      category,
-      tasks: values.length,
-      median: median(values),
-      shift: shifts.get(category) ?? 0,
-    };
+    return { category, tasks: values.length, median: median(values) };
   });
   return { fit, ratings, sections };
 }
@@ -165,6 +163,10 @@ export async function computeSkills(options: SkillOptions): Promise<SkillReport>
     ])
     .execute();
   const catalog = await db.selectFrom("catalog_problem").selectAll().execute();
+  const participations = await db
+    .selectFrom("participation")
+    .select(["contest_id", "started_at"])
+    .execute();
 
   const cses = csesDifficulty(catalog);
   const problemById = new Map(problems.map((p) => [p.id, p]));
@@ -252,26 +254,47 @@ export async function computeSkills(options: SkillOptions): Promise<SkillReport>
     }
   }
 
-  const globalEstimate = estimateSkill(global, GLOBAL_PRIOR);
-  const index = buildTagIndex(
-    catalog.flatMap((r): CatalogEntry[] =>
-      r.site === "cf"
-        ? [
-            {
-              code: r.code,
-              contestId: r.contest_id,
-              idx: r.idx,
-              name: r.name,
-              rating: r.rating,
-              solvedCount: r.solved_count,
-              tags: JSON.parse(r.tags_json) as string[],
-            },
-          ]
-        : [],
-    ),
-    taxonomy,
+  const cfCatalog = catalog.flatMap((r): CatalogEntry[] =>
+    r.site === "cf"
+      ? [
+          {
+            code: r.code,
+            contestId: r.contest_id,
+            idx: r.idx,
+            name: r.name,
+            rating: r.rating,
+            solvedCount: r.solved_count,
+            tags: JSON.parse(r.tags_json) as string[],
+          },
+        ]
+      : [],
   );
   const attempted = new Set(attempts.map((a) => a.problem_id));
+
+  // Misses: untried rated problems of the Codeforces contests I took part in,
+  // dated by my latest participation (ADR-T09-1).
+  const contestDate = new Map<string, string | null>();
+  for (const p of participations) {
+    if (!p.contest_id.startsWith("cf:")) continue;
+    contestDate.set(p.contest_id, later(contestDate.get(p.contest_id) ?? null, p.started_at));
+  }
+  let missed = 0;
+  for (const entry of cfCatalog) {
+    const id = `cf:${entry.code}`;
+    if (entry.rating === null || attempted.has(id)) continue;
+    if (entry.contestId === null || !contestDate.has(entry.contestId)) continue;
+    missed++;
+    const date = contestDate.get(entry.contestId) ?? null;
+    const d = clampRating(entry.rating);
+    const weight = recencyWeight(date, now) * RELIABILITY["cf-rating"] * MISSED_FAIL;
+    global.push({ difficulty: d, outcome: 0, weight });
+    for (const [node, c] of nodeCredit(missedLabels(entry.tags, taxonomy), taxonomy).failure) {
+      observe(node, id, date, { difficulty: d, outcome: 0, weight: weight * c });
+    }
+  }
+
+  const globalEstimate = estimateSkill(global, GLOBAL_PRIOR);
+  const index = buildTagIndex(cfCatalog, taxonomy);
   const nodes: NodeSkill[] = [];
   for (const id of taxonomy.nodes.keys()) {
     const e = evidence.get(id);
@@ -313,11 +336,15 @@ export async function computeSkills(options: SkillOptions): Promise<SkillReport>
   return {
     modelVersion: MODEL_VERSION,
     computedAt,
-    global: { ...globalEstimate, evidence: [...sites.values()].reduce((t, s) => t + s.rated, 0) },
+    global: {
+      ...globalEstimate,
+      evidence: [...sites.values()].reduce((t, s) => t + s.rated, 0) + missed,
+    },
     nodes,
     sites: [...sites.values()].sort((a, b) => (a.site < b.site ? -1 : 1)),
     csesFit: cses.fit,
     csesSections: cses.sections,
+    missed,
     saved,
   };
 }

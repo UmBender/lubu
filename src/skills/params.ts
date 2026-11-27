@@ -23,8 +23,8 @@ export const ATCODER_TO_CF: readonly (readonly [number, number])[] = [
 /** Slope of the AtCoder conversion above the last point. */
 export const ATCODER_SLOPE_ABOVE = 0.75;
 
-/** Share of the CSES drop-off correction applied (0.5 = half). */
-export const CSES_DROP_OFF = 0.5;
+/** Added to every CSES estimate: CSES users solve more per head than CF's. */
+export const CSES_OFFSET = 300;
 
 /** Half-life of an observation, in days, and the recency of an undated one. */
 export const HALF_LIFE_DAYS = 182.5;
@@ -35,6 +35,8 @@ export const FAIL_BEFORE_AC = 0.25;
 export const FAIL_BEFORE_AC_CAP = 0.75;
 /** Failure weight of a problem tried and never solved. */
 export const UNSOLVED_FAIL = 1;
+/** Failure weight of an untried problem of a contest I took part in. */
+export const MISSED_FAIL = 0.5;
 
 /** Label weight by the level of its node; ideas are specific observations. */
 export const LEVEL_WEIGHT = { area: 0.3, topic: 0.6, technique: 1, variation: 1 } as const;

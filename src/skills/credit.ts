@@ -1,3 +1,4 @@
+import { mapTag } from "../taxonomy/taxonomy.ts";
 import type { Dimension, Taxonomy, TaxonomyNode } from "../taxonomy/types.ts";
 import {
   ANCESTOR_FACTOR,
@@ -77,6 +78,15 @@ export function effectiveLabels(
     else list.push(l);
   }
   return new Map([...byProblem].map(([id, list]) => [id, effectiveOf(list, taxonomy)]));
+}
+
+/**
+ * Labels of a problem missed in a contest: no agent ever saw it, so its
+ * Codeforces tags count as primaries of confidence 1 (ADR-T09-1).
+ */
+export function missedLabels(tags: readonly string[], taxonomy: Taxonomy): EffectiveLabel[] {
+  const nodes = new Set(tags.flatMap((tag) => mapTag(taxonomy, "codeforces", tag) ?? []));
+  return [...nodes].sort().map((nodeId) => ({ nodeId, role: "primary" as const, confidence: 1 }));
 }
 
 function levelWeight(node: TaxonomyNode): number {
