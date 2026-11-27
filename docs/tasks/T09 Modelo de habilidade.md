@@ -172,10 +172,19 @@ Para um nó com estimativa `s`, os alvos são `r = round(s/100)·100 − 200`,
 `r` e `r + 200`, limitados a [800, 3500]. Para cada alvo: entre os
 problemas do catálogo do CF com rating exatamente `r`, que eu **nunca
 tentei** e cujas tags mapeiam (`data/taxonomy.yaml`, `mappings.codeforces`)
-para o nó ou um descendente dele, o de maior `solved_count` (o mais
-"clássico"); no empate, o contest mais recente, depois a letra. Sem
+para o nó ou um descendente dele, o do **contest mais recente** (o
+problema que tenho menos chance de já ter visto); no empate, o de maior
+`solved_count`, depois a letra. **Um problema aparece uma vez só** em toda
+a saída: os nós escolhem do mais profundo para o mais raso (variação,
+técnica, tópico, área; ideias por último), na ordem da taxonomia dentro
+do mesmo nível, e um problema já escolhido sai da lista dos seguintes
+(inclusive dos outros alvos do mesmo nó). Assim o problema com a tag
+`shortest paths` fica em `shortest-paths`, e não em `graphs`. Sem
 candidato, o alvo fica vazio. O link é
 `https://codeforces.com/contest/<contest>/problem/<letra>`.
+(A primeira versão escolhia o de maior `solved_count`, o que repetia os
+mesmos clássicos antigos, como 5C e 1187E, em vários nós; o dono pediu a
+troca depois da execução real.)
 
 ### Retrato e saída
 
@@ -226,9 +235,13 @@ candidato, o alvo fica vazio. O link é
   prior.
   *Test:* `src/skills/estimate.test.ts`; `src/skills/estimate.prop.test.ts`.
 - **AC-6** — Sugestões: alvos −200/0/+200 arredondados; só problemas do CF
-  não tentados, com tag que mapeia para o nó ou um descendente; maior
-  `solved_count` com desempate estável; alvo sem candidato fica vazio.
-  *Test:* `src/skills/recommend.test.ts`.
+  não tentados, com tag que mapeia para o nó ou um descendente; contest
+  mais recente, com desempate estável; nenhum problema repetido na saída,
+  com os nós mais profundos escolhendo primeiro; alvo sem candidato fica
+  vazio.
+  *Test:* `src/skills/recommend.test.ts`; `src/skills/model.test.ts` ›
+  "skill model never suggests one problem twice and lets deeper nodes
+  pick first".
 - **AC-7** — O modelo lê o banco (problemas, tentativas, rótulos,
   catálogo), calcula a global e os nós, e grava um retrato em
   `skill_estimate` (nada com `--dry-run`); a mesma entrada e o mesmo
