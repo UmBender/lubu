@@ -35,9 +35,9 @@ para eu conferir se a estimativa bate. Cada execução grava um retrato em
    - CSES: rating ajustado por `ln(resolvedores)` nos problemas do CF
      (rating e `solvedCount`), aplicado ao número de resolvedores do CSES
      **mais 300** (a população do CSES resolve mais por usuário que a do
-     CF), marcado como estimado e com mais incerteza (ADR-T09-1). A
-     primeira versão tinha um deslocamento de evasão por seção, que a
-     execução real derrubou (ver *Log*);
+     CF) e com um deslocamento por seção que corrige metade da evasão
+     (menos gente chega às seções do fim), marcado como estimado e com
+     mais incerteza (ADR-T09-1; o +300 veio da execução real, ver *Log*);
    - gempro (e `local:`, dmoj): sem dificuldade na T09. Uma task futura,
      com um agente que estima o rating comparando com problemas do CF,
      vem depois que a ferramenta existir.
@@ -112,9 +112,11 @@ Por problema, a partir das tentativas:
 
 - `cf-rating`: o próprio valor;
 - `atcoder-difficulty`: a tabela linear por partes da ADR-T09-1;
-- CSES: `a + b·ln(resolvedores) + 300`, com `a` e `b` por mínimos
-  quadrados nos problemas do catálogo do CF com rating e
-  `solved_count ≥ 1`;
+- CSES: `a + b·ln(resolvedores) + 300 + deslocamento(seção)`, com `a` e
+  `b` por mínimos quadrados nos problemas do catálogo do CF com rating e
+  `solved_count ≥ 1`, e
+  `deslocamento = 0,5 · b · ln(topo do conjunto / topo da seção)`, em que
+  "topo" é o maior número de resolvedores (da seção, ou de todo o CSES);
 - tudo é limitado a [800, 3500];
 - **confiabilidade**, que multiplica o peso da observação: CF 1,0;
   AtCoder 0,8; CSES 0,6;
@@ -187,8 +189,8 @@ candidato, o alvo fica vazio. O link é
   a data, quantos problemas têm dificuldade e quantos não têm, por site.
   Uma linha diz quantos problemas perdidos em contests entraram.
   `--min-evidence` (padrão 1) esconde nós com menos problemas. `--report`
-  acrescenta o ajuste do CSES (`a`, `b`, desvio do resíduo) e a mediana
-  estimada por seção.
+  acrescenta o ajuste do CSES (`a`, `b`, desvio do resíduo) e, por seção,
+  a mediana estimada e o deslocamento.
 
 ### Critérios
 
@@ -206,7 +208,7 @@ candidato, o alvo fica vazio. O link é
   *Test:* `src/skills/outcomes.test.ts`; `src/skills/outcomes.prop.test.ts`
   › "outcome of a problem does not depend on attempt order".
 - **AC-3** — Dificuldade: CF direto; AtCoder pela tabela (monótona e
-  contínua); CSES pelo ajuste mais 300; limites
+  contínua); CSES pelo ajuste mais 300 e metade da evasão; limites
   [800, 3500]; confiabilidade por site; outros sites sem dificuldade.
   *Test:* `src/skills/difficulty.test.ts`;
   `src/skills/difficulty.prop.test.ts` › "atcoder conversion is
@@ -282,7 +284,7 @@ candidato, o alvo fica vazio. O link é
 - [x] behaviour — `feat(T09): implement lubu skills`
 - [x] quality — `chore(T09): pass lint, format and coverage ratchet`
 - [ ] revisão da execução real — `docs`, `test` e `feat(T09)` para os
-      problemas perdidos e o CSES sem deslocamento
+      problemas perdidos e o +300 do CSES
 - [ ] docs — `docs(T09): record skill model log`
 
 ## Notas para o batch
@@ -317,4 +319,12 @@ candidato, o alvo fica vazio. O link é
   deslocamento e ganha +300. A ADR-T09-1 ainda é `proposed`, então foi
   editada no lugar (sem versão nova do modelo: nenhum retrato foi
   gravado com a primeira versão).
+- 2026-11-27 — Segunda execução real (perdidos contando, CSES +300 sem
+  deslocamento): 276 problemas perdidos entraram, mas a global **subiu**
+  para 2128. Sem o deslocamento, as seções do fim do CSES ficaram altas
+  demais (Counting 3169, Additional II 3021, Advanced Techniques 2538); só
+  sem o CSES a global seria 1904. Um perdido em ~2386 diz pouco sobre quem
+  está perto de 2100, então os perdidos puxam pouco. O dono decidiu
+  **+300 e metade da evasão juntos** (Intro 1110, DP 1141, Grafos 1303,
+  Matemática 1741, Advanced Techniques 1926, Additional II 2267).
 

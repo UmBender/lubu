@@ -54,12 +54,17 @@ a T09. As respostas do dono estão na nota da T09.
   | CF | 800 | 1100 | 1400 | 1650 | 1900 | 2150 | 2400 | 2700 |
 
   Acima de 2800, inclinação 0,75.
-- **CSES:** `a + b·ln(resolvedores) + 300`, com `a` e `b` ajustados por
-  mínimos quadrados no catálogo do CF (rating × `ln(solvedCount)`).
-  Sem o +300, as seções do meio saíam baixas demais (DP com mediana
-  841): a população do CSES resolve mais problemas por usuário que a do
-  CF, então o mesmo número de resolvedores indica um problema mais
-  difícil. Confiabilidade 0,6.
+- **CSES:** `a + b·ln(resolvedores) + 300 + deslocamento(seção)`, com
+  `a` e `b` ajustados por mínimos quadrados no catálogo do CF (rating ×
+  `ln(solvedCount)`) e o deslocamento de evasão
+  `0,5 · b · ln(topo do CSES / topo da seção)`, em que "topo" é o maior
+  número de resolvedores. A população do CSES resolve mais problemas por
+  usuário que a do CF, então o mesmo número de resolvedores indica um
+  problema mais difícil (+300; sem ele, DP saía com mediana 841). Menos
+  gente chega às seções do fim, então os resolvedores ali subestimam a
+  facilidade; como essas seções também são de fato mais difíceis, a
+  correção vale pela metade (sem ela, Counting saía com mediana 3169).
+  Confiabilidade 0,6.
 - **Gempro, `local:`, dmoj:** sem dificuldade nesta versão; não entram na
   estimativa.
 - Tudo limitado a [800, 3500].
@@ -112,10 +117,11 @@ a T09. As respostas do dono estão na nota da T09.
   de testar.
 - **Ignorar o CSES** — perde 183 problemas, muitos de técnicas
   específicas.
-- **Deslocamento de evasão por seção no CSES**
-  (`0,5 · b · ln(topo do CSES / topo da seção)`) — foi a primeira versão;
-  na execução real ia de −130 a −906 e deixava as seções do fim mais
-  fáceis que as do começo do CF.
+- **Só o ajuste com o deslocamento, sem o +300** — foi a primeira versão;
+  na execução real as seções do meio saíam baixas demais (DP 841, Grafos
+  1000).
+- **Só o ajuste com o +300, sem o deslocamento** — as seções do fim saíam
+  acima de 3000 e levavam a estimativa global para 2128.
 - **Ancorar o prior global no rating do CF** — depende de um rating
   antigo; os problemas perdidos nos contests já trazem essa informação
   para cada nó.
@@ -128,8 +134,9 @@ a T09. As respostas do dono estão na nota da T09.
   sugestões permitem conferir uma estimativa na prática.
 - Nós com pouca evidência ficam perto da estimativa global, com incerteza
   alta, em vez de virar 0 ou 100%.
-- A tabela do AtCoder e o +300 do CSES são heurísticas: o `--report`
-  mostra o ajuste e as medianas por seção para revisão.
+- A tabela do AtCoder, o +300 e o deslocamento do CSES são heurísticas:
+  o `--report` mostra o ajuste e, por seção, a mediana e o deslocamento
+  para revisão.
 - Os problemas perdidos dependem do catálogo do CF e das participações do
   `sync judges`; contests de outros sites ainda não contam.
 - Problemas sem dificuldade (gempro, `local:`) não contam até uma task
