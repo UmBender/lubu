@@ -24,6 +24,22 @@ describe("codeforces client", () => {
     );
   });
 
+  it("codeforces problemset given statistics returns the solved counts", async () => {
+    // Arrange
+    const http = fixtureHttp();
+    const api = codeforcesApi(http);
+
+    // Act
+    const catalog = await api.catalog();
+
+    // Assert
+    expect(catalog.problems).toHaveLength(29);
+    expect(catalog.solvedCounts.size).toBe(29);
+    expect(catalog.solvedCounts.get("2178A")).toBe(27209);
+    expect(catalog.solvedCounts.get("2183D2")).toBe(2697);
+    expect(http.calls).toHaveLength(1);
+  });
+
   it("codeforces client parses the recorded contest list", async () => {
     // Arrange
     const http = fixtureHttp();

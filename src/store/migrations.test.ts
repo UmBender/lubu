@@ -389,4 +389,44 @@ describe("database migrations", () => {
     await expect(badStatus).rejects.toThrow(/CHECK/);
     await expect(badHash).rejects.toThrow(/CHECK/);
   });
+
+  it("catalog problem keeps one row per site and code with valid counts and tags", async () => {
+    // Arrange
+    const db = await freshDb();
+    const row = (fields: Record<string, unknown>) => ({
+      site: "cf",
+      code: "2154B",
+      contest_id: "cf:2154",
+      idx: "B",
+      name: "B",
+      rating: 1500,
+      solved_count: 100,
+      category: null,
+      tags_json: "[]",
+      updated_at: NOW,
+      ...fields,
+    });
+
+    // Act
+    await db.insertInto("catalog_problem").values(row({})).execute();
+    const twice = db.insertInto("catalog_problem").values(row({})).execute();
+    const negative = db
+      .insertInto("catalog_problem")
+      .values(row({ code: "1A", solved_count: -1 }))
+      .execute();
+    const notList = db
+      .insertInto("catalog_problem")
+      .values(row({ code: "1B", tags_json: '{"a":1}' }))
+      .execute();
+    const notJson = db
+      .insertInto("catalog_problem")
+      .values(row({ code: "1C", tags_json: "nope" }))
+      .execute();
+
+    // Assert
+    await expect(twice).rejects.toThrow(/UNIQUE|PRIMARY KEY/);
+    await expect(negative).rejects.toThrow(/CHECK/);
+    await expect(notList).rejects.toThrow(/CHECK/);
+    await expect(notJson).rejects.toThrow(/CHECK|JSON/);
+  });
 });

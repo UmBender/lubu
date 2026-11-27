@@ -31,6 +31,8 @@ import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import { DIMENSIONS, renderTree, type Dimension } from "../taxonomy/taxonomy.ts";
+import { computeSkills } from "../skills/model.ts";
+import { renderSkills } from "../skills/render.ts";
 
 const PackageJson = z.object({ version: z.string().min(1) });
 
@@ -229,6 +231,42 @@ export async function classifyCommand(
   }
 }
 
+export interface SkillsCommandOptions {
+  dimension: "subject" | "idea";
+  minEvidence: number;
+  dryRun?: boolean;
+  report?: boolean;
+}
+
+/** `lubu skills`: the skill estimate of every taxonomy node (ADR-T09-1). */
+export async function skillsCommand(
+  io: Output,
+  deps: ProgramDeps,
+  options: SkillsCommandOptions,
+): Promise<void> {
+  const dataDir = resolveDataDir(deps.env, deps.cwd);
+  const taxonomy = loadTaxonomy();
+  mkdirSync(dataDir, { recursive: true });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    const dryRun = options.dryRun === true;
+    const report = await computeSkills({ db, taxonomy, clock: deps.clock, dryRun });
+    io.out(
+      renderSkills(report, taxonomy, {
+        dimension: options.dimension,
+        minEvidence: options.minEvidence,
+        report: options.report === true,
+      }),
+    );
+    io.out(
+      dryRun ? "dry run: nothing was written\n" : `snapshot: ${report.saved} estimates saved\n`,
+    );
+  } finally {
+    await db.destroy();
+  }
+}
+
 /** A positive whole number for --limit. */
 export function parseLimit(value: string): number {
   if (!/^\d+$/.test(value) || Number(value) < 1) {
@@ -320,6 +358,25 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .action(async (options: ClassifyCommandOptions, command: Command) => {
       try {
         await classifyCommand(io, deps, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("skills")
+    .description("estimate my skill in every taxonomy node, on the Codeforces rating scale")
+    .addOption(
+      new Option("-d, --dimension <dimension>", "which dimension to print")
+        .choices(["subject", "idea"])
+        .default("subject"),
+    )
+    .option("--min-evidence <n>", "hide nodes with fewer problems", parseLimit, 1)
+    .option("--dry-run", "compute and print but save no snapshot")
+    .option("-r, --report", "add the CSES difficulty fit and its sections")
+    .action(async (options: SkillsCommandOptions, command: Command) => {
+      try {
+        await skillsCommand(io, deps, options);
       } catch (error) {
         command.error((error as Error).message);
       }

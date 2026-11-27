@@ -91,6 +91,15 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `config.yaml` (`agents: {classify: {simple: …, strong: …}}`); o
   executável do `agy` vem de `LUBU_AGY_BIN` (padrão `agy`). Rodar de novo
   só chama o agente para o que mudou.
+- `lubu skills [--dimension subject|idea] [--min-evidence n] [--dry-run]
+  [--report]` estima a habilidade em cada nó da taxonomia na escala de
+  rating do CF, com a incerteza (ADR-T09-1): um resultado por problema,
+  dificuldade do CF, do AtCoder (tabela) e do CSES (ajuste no catálogo do
+  CF), recência com meia-vida de 6 meses, e os problemas não tentados dos
+  meus contests do CF como falhas. Ao lado de cada nó vêm três problemas
+  do CF não tentados (estimativa −200, 0, +200) para conferir. Cada
+  execução sem `--dry-run` grava um retrato em `skill_estimate`. O
+  catálogo (`catalog_problem`) vem do `lubu sync judges`.
 
 ## Skills de agente
 

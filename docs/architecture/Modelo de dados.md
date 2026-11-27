@@ -138,6 +138,7 @@ pelo código.
 | `plan_item` | um item do plano de estudos, com a justificativa | — |
 | `problem_lookup` | a pendência de um problema provisório `local:` (fonte, site alvo, método, contest, divisão, letra, nome), migração `0002` ([[ADR-T02-2 Provisional problems for comp solutions]]) | `problem_id` |
 | `agent_run_item` | um problema de uma chamada em lote a um agente, com o hash da entrada do problema e o status do item; migração `0003`, sem chave estrangeira para `problem` (é histórico) ([[ADR-T08-1 Agent classifier with two model tiers]]) | `(agent_run_id, problem_id)` |
+| `catalog_problem` | os metadados públicos de um problema do problem set do CF ou da lista do CSES, tentado ou não (rating, resolvedores, seção, tags); migração `0004`, gravada pelo `lubu sync judges`, sem chave estrangeira para `problem` ([[ADR-T09-1 Skill model on the Codeforces rating scale]]) | `(site, code)` |
 | `problem_alias` | um id antigo (em geral `local:`) e o problema real em que ele virou; a importação segue o alias | `alias` |
 
 ## Regras que o banco garante
@@ -191,3 +192,12 @@ Dentro dele:
   ([[ADR-T04-2 Resolving provisional problems and judge attempts]]).
 - `problem_label` com `source = 'judge-tag'` e `source_detail`
   `<fonte>:<tags>`.
+
+## Modelo de habilidade (T09)
+
+- `catalog_problem`: o problem set inteiro do CF (rating, `solvedCount`,
+  tags) e a lista do CSES (seção, resolvedores), atualizados a cada
+  `sync judges`.
+- `skill_estimate`: um retrato por execução de `lubu skills`, uma linha
+  por nó com evidência, `model_version = 1`
+  ([[ADR-T09-1 Skill model on the Codeforces rating scale]]).
