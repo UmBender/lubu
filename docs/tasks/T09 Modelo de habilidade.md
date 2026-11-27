@@ -1,7 +1,7 @@
 ---
 id: T09
 title: Modelo de habilidade
-status: in-progress
+status: review
 wave: 0
 branch: task/T09-skill-model
 depends_on: [T03, T04, T05, T08]
@@ -283,9 +283,9 @@ candidato, o alvo fica vazio. O link é
 - [x] models — `feat(T09): add skill model types and catalog migration`
 - [x] behaviour — `feat(T09): implement lubu skills`
 - [x] quality — `chore(T09): pass lint, format and coverage ratchet`
-- [ ] revisão da execução real — `docs`, `test` e `feat(T09)` para os
+- [x] revisão da execução real — `docs`, `test` e `feat(T09)` para os
       problemas perdidos e o +300 do CSES
-- [ ] docs — `docs(T09): record skill model log`
+- [x] docs — `docs(T09): record skill model log`
 
 ## Notas para o batch
 
@@ -327,4 +327,31 @@ candidato, o alvo fica vazio. O link é
   está perto de 2100, então os perdidos puxam pouco. O dono decidiu
   **+300 e metade da evasão juntos** (Intro 1110, DP 1141, Grafos 1303,
   Matemática 1741, Advanced Techniques 1926, Additional II 2267).
+- 2026-11-27 — AC-10, terceira execução real (`LUBU_HOME=.lubu`), com o
+  retrato gravado (183 nós, `computed_at` 2026-11-27T02:28Z):
+  - 1 030 problemas com dificuldade (atcoder 313, cf 534, cses 183) e 332
+    sem (gempro 56, `local:` 166, dmoj 7, AtCoder e CF sem rating 103);
+    276 problemas perdidos em contests do CF;
+  - ajuste do CSES `a = 5173`, `b = −402`, desvio do resíduo 365 em 11 180
+    problemas do CF; medianas por seção de 1110 (Intro) a 2267
+    (Additional II);
+  - global **2012 ± 48**, ainda uns 200 acima do meu rating do CF (1797):
+    quase tudo é AC, e muitos AC difíceis são upsolves. Leitura: "o que
+    resolvo com tempo", e não desempenho em contest;
+  - assunto: de `implementation` 1874 ± 163 (642 problemas) a
+    `tree-basics` 2200 ± 218; áreas: basics 1981, greedy 1993, geometry
+    2010, strings 2072, graphs 2079, dp 2082, trees 2133, math 2145,
+    data-structures 2173. Ideias: de `idea-amortized-analysis` 1821 a
+    `idea-contribution` 2206;
+  - 44 dos 159 nós exibidos têm pelo menos uma sugestão do CF; técnicas
+    sem tag do CF que mapeie para elas ficam com "—".
+- 2026-11-27 — Para o review do dono: conferir alguns nós com as
+  sugestões. Se a global continuar alta, as alavancas são o peso dos
+  perdidos (0,5), o prior global e a confiabilidade do CSES, todas em
+  `src/skills/params.ts` (mudança = versão nova do modelo).
+- 2026-11-27 — Gates: `pnpm check` verde (69 arquivos, 386 testes, build
+  ok), `pnpm coverage` verde (limiar novo de `src/skills/**`: linhas 100,
+  statements 99, funções 100, branches 87; o que falta são fallbacks
+  `?? 0` do `noUncheckedIndexedAccess` e empates que os dados não
+  produzem), `pnpm test:fuzz` verde.
 
