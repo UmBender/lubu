@@ -96,3 +96,22 @@ de 0% a 33%; nas pontas (abaixo de 10% e acima de 80%) ele acerta.
    para cada versão nova do modelo ser medida do mesmo jeito? Viraria
    parte da T09 ou de uma task própria.
 4. Nada disso agora: conferir as sugestões primeiro e voltar aqui.
+
+## Conferência por tópico (pendente)
+
+O teste retroativo confere a escala global, mas não se os nós estão
+certos **entre si**. Essa conferência saiu da T09 (que foi integrada sem
+ela) e fica aqui:
+
+- rodar `lubu skills --dry-run` e, em alguns nós com bastante evidência
+  (ex.: `implementation`, `greedy`, `dp`, `graphs`, `math`,
+  `data-structures`), tentar as três sugestões de cada um;
+- anotar por nó: a de baixo saiu com folga? a do meio saiu com esforço?
+  a de cima não saiu sem ajuda?
+- registrar o resultado aqui. Um nó que erra numa direção é a evidência
+  para as decisões 1 e 2 acima, e qualquer número mudado vira o modelo
+  v2, num ADR que emenda a ADR-T09-1.
+
+| Nó | Estimativa | Abaixo | Na estimativa | Acima | Leitura |
+|---|---|---|---|---|---|
+| | | | | | |

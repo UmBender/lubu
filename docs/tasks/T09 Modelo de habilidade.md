@@ -263,8 +263,11 @@ troca depois da execução real.)
   problems of my contests as half failures"; `src/skills/credit.test.ts`
   › "missed labels map codeforces tags to primaries".
 - **AC-10** — Execução real (`LUBU_HOME=.lubu`, depois de um
-  `lubu sync judges` que enche o catálogo), com o resumo no *Log* e a
-  conferência do dono em alguns nós. *Prova:* o *Log*.
+  `lubu sync judges` que enche o catálogo), com o resumo no *Log*. A
+  escala global foi conferida pelo teste retroativo
+  ([[Calibração do modelo de habilidade]]); a conferência do dono por
+  tópico, com as sugestões, passou para essa proposta e não bloqueia a
+  T09. *Prova:* o *Log*.
 
 ## Out of scope
 
@@ -392,4 +395,8 @@ troca depois da execução real.)
   foram tentados; corrigido em commit `test` próprio antes do código. Na
   execução real: 42 nós com sugestão, nenhuma repetida, todas de contests
   de 2025–2026. Gates: `pnpm check` (391 testes) e `pnpm coverage` verdes.
+- 2026-11-27 — Review: o dono aprovou o merge. A conferência dos ratings
+  por tópico passa para a proposta [[Calibração do modelo de habilidade]]
+  (AC-10 ajustado); se ela mudar algum número, vira o modelo v2, num ADR
+  que emenda a ADR-T09-1. A ADR-T09-1 vai para `accepted`.
 

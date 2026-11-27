@@ -1,7 +1,7 @@
 ---
 id: ADR-T09-1
 title: Skill model on the Codeforces rating scale
-status: proposed
+status: accepted
 kind: decision
 date: 2026-11-26
 task: T09
