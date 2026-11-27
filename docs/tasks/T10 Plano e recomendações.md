@@ -1,7 +1,7 @@
 ---
 id: T10
 title: Plano e recomendações
-status: todo
+status: ready
 wave: 0
 branch: task/T10-study-plan
 depends_on: [T09]

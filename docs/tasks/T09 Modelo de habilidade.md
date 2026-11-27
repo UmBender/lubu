@@ -1,7 +1,7 @@
 ---
 id: T09
 title: Modelo de habilidade
-status: review
+status: done
 wave: 0
 branch: task/T09-skill-model
 depends_on: [T03, T04, T05, T08]
