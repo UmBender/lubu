@@ -69,4 +69,35 @@ describe("user config", () => {
       agents: { classify: { simple: "model-a", strong: "model-b" } },
     });
   });
+
+  it("user config reads plan size mix and contestOffset", () => {
+    // Arrange
+    const dir = dataDir();
+    writeFileSync(
+      configPath(dir),
+      "plan:\n  size: 8\n  contestOffset: 150\n  mix:\n    upsolve: 3\n    weak-topic: 2\n    review: 2\n    new-problem: 1\n",
+    );
+
+    // Act and Assert
+    expect(loadUserConfig(dir)).toEqual({
+      handles: {},
+      plan: {
+        size: 8,
+        contestOffset: 150,
+        mix: { upsolve: 3, "weak-topic": 2, review: 2, "new-problem": 1 },
+      },
+    });
+  });
+
+  it("user config rejects negative plan size or mix", () => {
+    // Arrange
+    const badSize = dataDir();
+    writeFileSync(configPath(badSize), "plan:\n  size: -1\n");
+    const badMix = dataDir();
+    writeFileSync(configPath(badMix), "plan:\n  mix:\n    upsolve: -2\n");
+
+    // Act and Assert
+    expect(() => loadUserConfig(badSize)).toThrow(configPath(badSize));
+    expect(() => loadUserConfig(badMix)).toThrow(configPath(badMix));
+  });
 });
