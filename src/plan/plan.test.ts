@@ -122,7 +122,7 @@ describe("generatePlan", () => {
   it("dry run generates the same plan twice without writing to the database", async () => {
     // Arrange
     const db = await seededDb();
-    const clock = fixedClock("2026-11-27T12:00:00.000Z");
+    const clock = fixedClock(Date.parse("2026-11-27T12:00:00.000Z"));
 
     // Act
     const first = await generatePlan({

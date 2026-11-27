@@ -22,8 +22,8 @@ describe("plan store", () => {
   it("saveNewPlan expires pending items creates missing catalog problems and saves new pending items", async () => {
     // Arrange
     const db = await freshDb();
-    const clock1 = fixedClock("2026-11-20T10:00:00.000Z");
-    const clock2 = fixedClock("2026-11-27T10:00:00.000Z");
+    const clock1 = fixedClock(Date.parse("2026-11-20T10:00:00.000Z"));
+    const clock2 = fixedClock(Date.parse("2026-11-27T10:00:00.000Z"));
     await db
       .insertInto("contest")
       .values({
@@ -158,7 +158,7 @@ describe("plan store", () => {
   it("reconcilePlanCompletions marks pending items done on the first AC after created_at", async () => {
     // Arrange
     const db = await freshDb();
-    const clock = fixedClock("2026-11-20T10:00:00.000Z");
+    const clock = fixedClock(Date.parse("2026-11-20T10:00:00.000Z"));
     await db
       .insertInto("problem")
       .values({
@@ -300,7 +300,7 @@ describe("plan store", () => {
           dueAt: null,
         },
       ],
-      fixedClock("2026-11-27T10:00:00.000Z"),
+      fixedClock(Date.parse("2026-11-27T10:00:00.000Z")),
     );
     const id = saved.items[0]!.id;
 
