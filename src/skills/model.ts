@@ -6,6 +6,7 @@ import { effectiveLabels, missedLabels, nodeCredit } from "./credit.ts";
 import {
   clampRating,
   csesRatings,
+  csesShifts,
   fitLogSolves,
   problemDifficulty,
   type CsesTaskStat,
@@ -54,6 +55,7 @@ export interface CsesSection {
   category: string;
   tasks: number;
   median: number;
+  shift: number;
 }
 
 export interface SkillReport {
@@ -116,15 +118,20 @@ function csesDifficulty(
   );
   if (fit === null) return { fit, ratings: new Map(), sections: [] };
   const ratings = csesRatings(tasks, fit);
-  const categories = new Set(tasks.filter((t) => ratings.has(t.code)).map((t) => t.category));
-  const sections = [...categories].sort().map((category) => {
+  const shifts = csesShifts(tasks, fit);
+  const sections = [...shifts.keys()].sort().map((category) => {
     const values = tasks
       .filter((t) => t.category === category)
       .flatMap((t) => {
         const r = ratings.get(t.code);
         return r === undefined ? [] : [r];
       });
-    return { category, tasks: values.length, median: median(values) };
+    return {
+      category,
+      tasks: values.length,
+      median: median(values),
+      shift: shifts.get(category) ?? 0,
+    };
   });
   return { fit, ratings, sections };
 }

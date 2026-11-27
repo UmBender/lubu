@@ -63,9 +63,11 @@ export function renderSkills(
       );
     }
     if (report.csesSections.length > 0) {
-      lines.push("cses sections: median estimated rating");
+      lines.push("cses sections: median estimated rating, drop-off shift");
       for (const s of report.csesSections) {
-        lines.push(`  ${s.category}  median ${r(s.median)}  (${s.tasks} tasks)`);
+        lines.push(
+          `  ${s.category}  median ${r(s.median)}  shift ${r(s.shift)}  (${s.tasks} tasks)`,
+        );
       }
     }
   }

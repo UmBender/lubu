@@ -25,6 +25,8 @@ export const ATCODER_SLOPE_ABOVE = 0.75;
 
 /** Added to every CSES estimate: CSES users solve more per head than CF's. */
 export const CSES_OFFSET = 300;
+/** Share of the CSES drop-off correction applied (0.5 = half). */
+export const CSES_DROP_OFF = 0.5;
 
 /** Half-life of an observation, in days, and the recency of an undated one. */
 export const HALF_LIFE_DAYS = 182.5;
