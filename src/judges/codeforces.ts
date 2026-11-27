@@ -53,8 +53,15 @@ export const CfRatingChange = z.object({
 });
 export type CfRatingChange = z.infer<typeof CfRatingChange>;
 
+/** The problem set with each problem's solve count, keyed `<contestId><index>`. */
+export interface CfCatalog {
+  problems: CfProblem[];
+  solvedCounts: Map<string, number>;
+}
+
 export interface CodeforcesApi {
   problemset(): Promise<CfProblem[]>;
+  catalog(): Promise<CfCatalog>;
   contests(gym: boolean): Promise<CfContest[]>;
   userStatus(handle: string): Promise<CfSubmission[]>;
   userRating(handle: string): Promise<CfRatingChange[]>;
@@ -65,7 +72,18 @@ const Envelope = z.discriminatedUnion("status", [
   z.object({ status: z.literal("FAILED"), comment: z.string().default("unknown error") }),
 ]);
 
-const Problemset = z.object({ problems: z.array(CfProblem) });
+const Problemset = z.object({
+  problems: z.array(CfProblem),
+  problemStatistics: z
+    .array(
+      z.object({
+        contestId: z.number().int().optional(),
+        index: z.string(),
+        solvedCount: z.number().int(),
+      }),
+    )
+    .default([]),
+});
 
 /** Parses an API answer, throwing the API's comment or the shape error. */
 function parseAnswer<T>(body: string, schema: z.ZodType<T>, method: string): T {
@@ -93,6 +111,9 @@ export function codeforcesApi(http: JudgeHttp): CodeforcesApi {
   const handle = (h: string) => `?handle=${encodeURIComponent(h)}`;
   return {
     problemset: async () => (await call("problemset.problems", "", Problemset)).problems,
+    catalog: () => {
+      throw new Error("todo");
+    },
     contests: (gym) => call("contest.list", `?gym=${String(gym)}`, z.array(CfContest)),
     userStatus: (h) => call("user.status", handle(h), z.array(CfSubmission)),
     userRating: (h) => call("user.rating", handle(h), z.array(CfRatingChange)),

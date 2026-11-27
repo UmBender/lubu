@@ -198,6 +198,20 @@ export interface AgentRunItemTable {
   error: string | null;
 }
 
+/** Public metadata of a judge problem, tried or not (migration 0004, ADR-T09-1). */
+export interface CatalogProblemTable {
+  site: string;
+  code: string;
+  contest_id: string | null;
+  idx: string | null;
+  name: string | null;
+  rating: number | null;
+  solved_count: number | null;
+  category: string | null;
+  tags_json: Generated<string>;
+  updated_at: string;
+}
+
 /** An old problem id (usually a provisional one) and the problem it became. */
 export interface ProblemAliasTable {
   alias: string;
@@ -219,6 +233,7 @@ export interface Database {
   problem_lookup: ProblemLookupTable;
   problem_alias: ProblemAliasTable;
   agent_run_item: AgentRunItemTable;
+  catalog_problem: CatalogProblemTable;
 }
 
 // Every column of every table, checked by the compiler against the
@@ -370,6 +385,18 @@ const SPEC: { [T in keyof Database]: Record<keyof Database[T], true> } = {
     input_sha256: true,
     status: true,
     error: true,
+  },
+  catalog_problem: {
+    site: true,
+    code: true,
+    contest_id: true,
+    idx: true,
+    name: true,
+    rating: true,
+    solved_count: true,
+    category: true,
+    tags_json: true,
+    updated_at: true,
   },
 };
 

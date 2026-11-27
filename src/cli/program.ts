@@ -229,6 +229,22 @@ export async function classifyCommand(
   }
 }
 
+export interface SkillsCommandOptions {
+  dimension: "subject" | "idea";
+  minEvidence: number;
+  dryRun?: boolean;
+  report?: boolean;
+}
+
+/** `lubu skills`: the skill estimate of every taxonomy node (ADR-T09-1). */
+export function skillsCommand(
+  _io: Output,
+  _deps: ProgramDeps,
+  _options: SkillsCommandOptions,
+): Promise<void> {
+  throw new Error("todo");
+}
+
 /** A positive whole number for --limit. */
 export function parseLimit(value: string): number {
   if (!/^\d+$/.test(value) || Number(value) < 1) {
@@ -320,6 +336,25 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .action(async (options: ClassifyCommandOptions, command: Command) => {
       try {
         await classifyCommand(io, deps, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("skills")
+    .description("estimate my skill in every taxonomy node, on the Codeforces rating scale")
+    .addOption(
+      new Option("-d, --dimension <dimension>", "which dimension to print")
+        .choices(["subject", "idea"])
+        .default("subject"),
+    )
+    .option("--min-evidence <n>", "hide nodes with fewer problems", parseLimit, 1)
+    .option("--dry-run", "compute and print but save no snapshot")
+    .option("-r, --report", "add the CSES difficulty fit and its sections")
+    .action(async (options: SkillsCommandOptions, command: Command) => {
+      try {
+        await skillsCommand(io, deps, options);
       } catch (error) {
         command.error((error as Error).message);
       }
