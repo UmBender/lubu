@@ -65,29 +65,40 @@ export function buildTagIndex(
   return index;
 }
 
-/** Most solved first, then the latest contest, then the letter. */
+/** Newest contest first, then the most solved, then the letter. */
 function compare(a: CatalogEntry, b: CatalogEntry): number {
-  const solved = (b.solvedCount ?? -1) - (a.solvedCount ?? -1);
-  if (solved !== 0) return solved;
   const contest =
     Number(contestNumber(b.contestId ?? "")) - Number(contestNumber(a.contestId ?? ""));
   if (contest !== 0) return contest;
+  const solved = (b.solvedCount ?? -1) - (a.solvedCount ?? -1);
+  if (solved !== 0) return solved;
   return (a.idx ?? "") < (b.idx ?? "") ? -1 : 1;
 }
 
+/**
+ * One problem per target; problems in `taken` are skipped, and each pick
+ * joins it, so a shared set keeps a problem out of every later node.
+ */
 export function suggest(
   estimate: number,
   nodeId: string,
   index: ReadonlyMap<string, readonly CatalogEntry[]>,
   attempted: ReadonlySet<string>,
+  taken: Set<string> = new Set(),
 ): Suggestion[] {
-  const candidates = (index.get(nodeId) ?? []).filter(
-    (e) =>
-      e.rating !== null && e.contestId !== null && e.idx !== null && !attempted.has(`cf:${e.code}`),
-  );
+  const candidates = (index.get(nodeId) ?? [])
+    .filter(
+      (e) =>
+        e.rating !== null &&
+        e.contestId !== null &&
+        e.idx !== null &&
+        !attempted.has(`cf:${e.code}`),
+    )
+    .sort(compare);
   return suggestionTargets(estimate).map((target) => {
-    const [best] = candidates.filter((e) => e.rating === target).sort(compare);
+    const best = candidates.find((e) => e.rating === target && !taken.has(`cf:${e.code}`));
     if (best === undefined) return { target, problem: null };
+    taken.add(`cf:${best.code}`);
     return {
       target,
       problem: {

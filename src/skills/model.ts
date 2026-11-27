@@ -1,7 +1,7 @@
 import type { Kysely } from "kysely";
 import { isoNow, type Clock } from "../core/clock.ts";
 import type { Database } from "../store/schema.ts";
-import type { Taxonomy } from "../taxonomy/types.ts";
+import { LEVELS, type Taxonomy } from "../taxonomy/types.ts";
 import { effectiveLabels, missedLabels, nodeCredit } from "./credit.ts";
 import {
   clampRating,
@@ -316,8 +316,17 @@ export async function computeSkills(options: SkillOptions): Promise<SkillReport>
       uncertainty: estimate.uncertainty,
       evidence: e.problems.size,
       lastEvidenceAt: e.last,
-      suggestions: suggest(estimate.value, id, index, attempted),
+      suggestions: [],
     });
+  }
+  // Suggestions: deepest nodes pick first, ideas last, each problem once.
+  const depth = (id: string) => {
+    const level = taxonomy.nodes.get(id)?.level ?? null;
+    return level === null ? -1 : LEVELS.indexOf(level);
+  };
+  const taken = new Set<string>();
+  for (const n of [...nodes].sort((a, b) => depth(b.nodeId) - depth(a.nodeId))) {
+    n.suggestions = suggest(n.value, n.nodeId, index, attempted, taken);
   }
 
   let saved = 0;
