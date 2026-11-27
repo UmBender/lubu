@@ -1,7 +1,7 @@
 ---
 id: T10
 title: Plano e recomendações
-status: in-progress
+status: review
 wave: 0
 branch: task/T10-study-plan
 depends_on: [T09]
@@ -170,12 +170,12 @@ Escolhas complementares (padrões do plano de batch):
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T10): specify study plan acceptance criteria`
-- [ ] tests — `test(T10): add failing tests for the study plan`
-- [ ] models — `feat(T10): add plan types and signatures`
-- [ ] behaviour — `feat(T10): implement lubu plan`
-- [ ] quality — `chore(T10): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T10): record study plan log`
+- [x] spec — `docs(T10): specify study plan acceptance criteria`
+- [x] tests — `test(T10): add failing tests for the study plan`
+- [x] models — `feat(T10): add plan types and signatures`
+- [x] behaviour — `feat(T10): implement lubu plan`
+- [x] quality — `chore(T10): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T10): record study plan log`
 
 ## Notas para o batch
 
@@ -191,3 +191,67 @@ Escolhas complementares (padrões do plano de batch):
   perguntas para o dono e as recomendações.
 - 2026-11-27 — Spec fechada com as decisões do dono e registrada em
   [[ADR-T10-1 Deterministic study plan and recommendation rules]].
+- 2026-11-27 — Correção em commit próprio nos testes (`test(T10): pass
+  epoch ms to fixedClock in plan tests`): `fixedClock` espera timestamp
+  numérico em ms, não string ISO.
+- 2026-11-27 — UNATTENDED CHOICE: `new-problem` escolhe 1 problema do CF
+  não tentado na faixa ±100 ao redor de `prática + 100` (alvo arredondado
+  à centena, exato primeiro, depois menor distância, contest mais recente),
+  preferindo problemas cujos nós mapeados não sobrepõem os tópicos fracos
+  já selecionados no plano.
+- 2026-11-27 — UNATTENDED CHOICE: quando um tipo não preenche todas as
+  vagas na passagem principal (`upsolve → weak-topic → review →
+  new-problem`), a sobra passa para o próximo tipo; se ainda restarem
+  vagas até `size` ao fim da passagem, uma segunda passagem circular na
+  mesma ordem preenche o restante sem repetir problemas.
+- 2026-11-27 — UNATTENDED CHOICE: revisões vencidas são ordenadas pelo
+  vencimento mais recente primeiro (`due_at` decrescente, desempate
+  `problem_id` crescente), para priorizar revisões recém-vencidas de
+  7/21/60/180 dias em vez de travar a fila em um backlog histórico de
+  vários anos.
+- 2026-11-27 — UNATTENDED CHOICE: ao materializar um problema sugerido do
+  catálogo em `problem`, `contest_id` só é preenchido quando o contest já
+  existe na tabela `contest`; caso contrário fica `null` (preenchido no
+  próximo `lubu sync judges`), preservando a chave estrangeira sem criar
+  contests fictícios e sem migração.
+- 2026-11-27 — Execução real na cópia `.lubu/t10` (`plan --dry-run
+  --report`, `plan --new --report` e `plan`):
+  - Cabeçalho: `study plan v1 · 2026-11-27 · practice 2012 ± 48 · contest
+    1892 (Δ 120)`.
+  - Candidatos: `upsolve 104 · weak-topic 0 · review 222 · new-problem
+    1418`.
+  - Observação para conferência do dono: nenhum nó atingiu o critério de
+    tópico fraco (`≥ 10` problemas e `≥ 1` incerteza abaixo do pai) porque
+    as incertezas atuais ficam entre 160 e 285 e o maior déficit é
+    `implementation` (`1874 ± 163`, 107 pts / `0.66σ` abaixo de `basics`
+    `1981`). Com isso, as 3 vagas de `weak-topic` passaram para `review`
+    (4 upsolve, 5 review, 1 new-problem):
+    1. `[upsolve] cf:2178E` — Flatten or Concatenate (Good Bye 2025, live
+       2025-12-27; rating 2000 = contest +108)
+    2. `[upsolve] cf:2163D1` — Diadrash (Easy Version) (CF Round 1063
+       Div. 2, live 2025-11-10; rating 2100 = contest +208)
+    3. `[upsolve] cf:2161D` — Locked Out (Pinely Round 5, live
+       2025-10-30; rating 2100 = contest +208)
+    4. `[upsolve] cf:2154C2` — No Cost Too Great (Hard Version) (CF Round
+       1060 Div. 2, live 2025-10-19; rating 2000 = contest +108)
+    5. `[review] atcoder:abc484_c` — Move One Card (7d após 2026-11-14;
+       1 falha antes do AC; rating 1160 vs prática 2012)
+    6. `[review] atcoder:abc480_e` — Product-Bounded Arithmetic Sequences
+       (21d após 2026-10-25; 1 falha antes do AC; rating 1747 vs prática
+       2012)
+    7. `[review] atcoder:abc481_b` — Polyline (7d após 2026-10-24; 1 falha
+       antes do AC; rating 859 vs prática 2012)
+    8. `[review] atcoder:abc131_f` — Must Be Rectangular! (7d após
+       2026-10-14; acima da prática; rating 2111 vs prática 2012)
+    9. `[review] atcoder:abc420_f` — kirinuki (7d após 2026-10-04; 1 falha
+       antes do AC, acima da prática; rating 2415 vs prática 2012)
+    10. `[new-problem] cf:2276G` — Elimination of Players (rating 2100,
+        prática 2012 + 100, tópico `dp`)
+- 2026-11-27 — Gates verdes: `pnpm check` (78 arquivos, 427 testes,
+  typecheck, lint, prettier e build), `pnpm coverage` (`src/plan/**`:
+  98,59% linhas, 96,75% statements, 100% funções, 85,22% branches; limiar
+  novo `{98, 96, 100, 85}`; `src/skills/**` branches subiu de 87% para
+  88%; `src/cli/**` e `src/store/**` em 100%) e `pnpm test:fuzz` (18
+  arquivos, 38 propriedades com 20 000 casos). Abaixo de 100% em
+  `src/plan/**` ficam apenas guardas defensivos para datas inválidas/nulas
+  e desempates raros. Status → `review`.
