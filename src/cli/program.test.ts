@@ -573,4 +573,18 @@ describe("lubu program", () => {
     expect(badMin.code).not.toBe(0);
     expect(badDim.code).not.toBe(0);
   });
+
+  it("skills given a data folder that cannot be created exits non-zero", async () => {
+    // Arrange
+    const file = join(tempDir(), "not-a-folder");
+    writeFileSync(file, "");
+    const deps = { ...DEPS, env: { LUBU_HOME: file } };
+
+    // Act
+    const result = await runAsync(["skills"], deps);
+
+    // Assert
+    expect(result.code).not.toBe(0);
+    expect(result.err).toContain("EEXIST");
+  });
 });
