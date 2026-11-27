@@ -57,7 +57,7 @@ describe("difficulty", () => {
     ).toBeNull();
   });
 
-  it("cses ratings apply the fit plus the population offset in every section", () => {
+  it("cses ratings apply the fit, the population offset and half the drop-off", () => {
     // Arrange
     const tasks = [
       { code: "1", category: "Intro", solved: Math.exp(10) },
@@ -69,11 +69,12 @@ describe("difficulty", () => {
     // Act
     const ratings = csesRatings(tasks, FIT);
 
-    // Assert: 4000 − 250·ln(s) + 300, with no shift by section.
+    // Assert: 4000 − 250·ln(s) + 300, plus the shift of the section:
+    // 0.5 · (−250) · ln(e^10 / e^8) = −250 for Graphs, 0 for Intro.
     expect(ratings.get("1")).toBe(1800);
     expect(ratings.get("2")).toBe(2050);
-    expect(ratings.get("3")).toBe(2300);
-    expect(ratings.get("4")).toBe(2800);
+    expect(ratings.get("3")).toBe(2300 - 250);
+    expect(ratings.get("4")).toBe(2800 - 250);
   });
 
   it("cses ratings clamp to the scale and skip tasks nobody solved", () => {

@@ -213,6 +213,8 @@ describe("skill model", () => {
       "Sorting and Searching",
     ]);
     expect(report.csesSections.map((s) => s.tasks)).toEqual([2, 2]);
+    expect(report.csesSections[0]?.shift).toBe(0);
+    expect(report.csesSections[1]?.shift).toBeLessThan(0);
     expect(report.csesSections[1]?.median).toBeGreaterThan(report.csesSections[0]?.median ?? 0);
     expect(report.missed).toBe(0);
   });

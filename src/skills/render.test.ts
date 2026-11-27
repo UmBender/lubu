@@ -45,8 +45,8 @@ const REPORT: SkillReport = {
   ],
   csesFit: { a: 4012.3, b: -251.27, residualSd: 210.6, n: 34 },
   csesSections: [
-    { category: "Introductory Problems", tasks: 2, median: 1050.4 },
-    { category: "Sorting and Searching", tasks: 2, median: 1480 },
+    { category: "Introductory Problems", tasks: 2, median: 1050.4, shift: 0 },
+    { category: "Sorting and Searching", tasks: 2, median: 1480, shift: -86.6 },
   ],
   missed: 3,
   saved: 4,
@@ -116,8 +116,8 @@ describe("render skills", () => {
 
     // Assert
     expect(text).toContain("\ncses fit: a=4012 b=-251.3 residual sd=211 n=34\n");
-    expect(text).toContain("  Introductory Problems  median 1050  (2 tasks)\n");
-    expect(text).toContain("  Sorting and Searching  median 1480  (2 tasks)\n");
+    expect(text).toContain("  Introductory Problems  median 1050  shift 0  (2 tasks)\n");
+    expect(text).toContain("  Sorting and Searching  median 1480  shift -87  (2 tasks)\n");
   });
 
   it("render without estimates or a cses fit says so", () => {
