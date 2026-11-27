@@ -160,14 +160,21 @@ describe("suggestions", () => {
     const catalog = [
       entry("100A", 1800, ["graphs"], 500),
       entry("200A", 2000, ["graphs"], 500),
+      entry("250A", 2000, ["graphs"], 500),
       entry("300A", 1900, ["graphs"], 500),
     ];
 
     // Act and Assert
     expect(pickCatalogEntry(catalog, 1900, 1940, 100, new Set())?.code).toBe("300A");
-    expect(pickCatalogEntry(catalog, 1900, 1940, 100, new Set(["cf:300A"]))?.code).toBe("200A");
+    expect(pickCatalogEntry(catalog, 1900, 1940, 100, new Set(["cf:300A"]))?.code).toBe("250A");
     expect(
-      pickCatalogEntry(catalog, 1900, 1940, 100, new Set(["cf:300A", "cf:200A", "cf:100A"])),
+      pickCatalogEntry(
+        catalog,
+        1900,
+        1940,
+        100,
+        new Set(["cf:300A", "cf:250A", "cf:200A", "cf:100A"]),
+      ),
     ).toBeNull();
   });
 

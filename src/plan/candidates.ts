@@ -140,7 +140,7 @@ export function upsolveCandidates(input: UpsolveInput): UpsolveCandidate[] {
     }
   }
   const cap = input.contestEstimate + UPSOLVE_RATING_HEADROOM;
-  const results: (UpsolveCandidate & { participatedMs: number })[] = [];
+  const results: { candidate: UpsolveCandidate; participatedMs: number }[] = [];
   for (const entry of input.cfCatalog) {
     if (entry.rating === null || entry.contestId === null || entry.idx === null) continue;
     const contest = contests.get(entry.contestId);
@@ -151,41 +151,43 @@ export function upsolveCandidates(input: UpsolveInput): UpsolveCandidate[] {
     if (rating > cap) continue;
     const url = cfProblemUrl(entry.contestId, entry.idx);
     results.push({
-      kind: "upsolve",
-      problemId,
-      nodeId: null,
-      name: entry.name,
-      url,
-      contestId: entry.contestId,
-      contestName: contest.contestName,
-      idx: entry.idx,
-      mode: contest.mode,
-      participatedAt: contest.participatedAt,
-      rating,
-      contestEstimate: input.contestEstimate,
-      seed: {
-        id: problemId,
-        site: "cf",
-        code: entry.code,
-        contestId: entry.contestId,
-        idx: entry.idx,
+      candidate: {
+        kind: "upsolve",
+        problemId,
+        nodeId: null,
         name: entry.name,
         url,
+        contestId: entry.contestId,
+        contestName: contest.contestName,
+        idx: entry.idx,
+        mode: contest.mode,
+        participatedAt: contest.participatedAt,
         rating,
-        source: "codeforces",
+        contestEstimate: input.contestEstimate,
+        seed: {
+          id: problemId,
+          site: "cf",
+          code: entry.code,
+          contestId: entry.contestId,
+          idx: entry.idx,
+          name: entry.name,
+          url,
+          rating,
+          source: "codeforces",
+        },
       },
       participatedMs: contest.participatedMs,
     });
   }
   results.sort((a, b) => {
     if (b.participatedMs !== a.participatedMs) return b.participatedMs - a.participatedMs;
-    const c = contestNumber(b.contestId) - contestNumber(a.contestId);
+    const c = contestNumber(b.candidate.contestId) - contestNumber(a.candidate.contestId);
     if (c !== 0) return c;
-    const idx = compareAscii(a.idx, b.idx);
+    const idx = compareAscii(a.candidate.idx, b.candidate.idx);
     if (idx !== 0) return idx;
-    return compareAscii(a.problemId, b.problemId);
+    return compareAscii(a.candidate.problemId, b.candidate.problemId);
   });
-  return results.map(({ participatedMs: _ms, ...candidate }) => candidate);
+  return results.map((r) => r.candidate);
 }
 
 function buildCsesIndex(
@@ -251,7 +253,12 @@ export function weakTopicCandidates(input: WeakTopicInput): WeakTopicCandidate[]
       (e) => !input.attemptedProblems.has(`cf:${e.code}`),
     );
     const cfPick = pickCatalogEntry(cfUnattempted, target, rawTarget, TARGET_TOLERANCE, taken);
-    if (cfPick !== null && cfPick.rating !== null && cfPick.contestId !== null && cfPick.idx !== null) {
+    if (
+      cfPick !== null &&
+      cfPick.rating !== null &&
+      cfPick.contestId !== null &&
+      cfPick.idx !== null
+    ) {
       const id = `cf:${cfPick.code}`;
       const url = cfProblemUrl(cfPick.contestId, cfPick.idx);
       const rating = clampRating(cfPick.rating);
@@ -366,7 +373,7 @@ export function reviewCandidates(input: ReviewInput): ReviewCandidate[] {
     list.sort((a, b) => (a.ms !== b.ms ? a.ms - b.ms : a.id - b.id));
   }
 
-  const results: (ReviewCandidate & { dueMs: number })[] = [];
+  const results: { candidate: ReviewCandidate; dueMs: number }[] = [];
   for (const problem of input.problems) {
     const difficulty = problemDifficulty(
       {
@@ -392,10 +399,7 @@ export function reviewCandidates(input: ReviewInput): ReviewCandidate[] {
       if (ac.ms <= lastAcMs) continue;
       const interval = REVIEW_INTERVALS_DAYS[stage];
       if (interval === undefined) break;
-      if (
-        input.completedReviewAttemptIds.has(ac.id) ||
-        ac.ms >= lastAcMs + interval * DAY_MS
-      ) {
+      if (input.completedReviewAttemptIds.has(ac.id) || ac.ms >= lastAcMs + interval * DAY_MS) {
         stage++;
         lastAcMs = ac.ms;
         lastAcAt = ac.submittedAt;
@@ -408,29 +412,31 @@ export function reviewCandidates(input: ReviewInput): ReviewCandidate[] {
     if (input.nowMs < dueMs) continue;
 
     results.push({
-      kind: "review",
-      problemId: problem.id,
-      nodeId: null,
-      name: problem.name,
-      url: problem.url,
-      rating: difficulty.rating,
-      practiceEstimate: input.practiceEstimate,
-      failuresBeforeAc: outcome.failures,
-      abovePractice,
-      stage,
-      intervalDays,
-      lastAcAt,
-      dueAt: new Date(dueMs).toISOString(),
-      seed: null,
+      candidate: {
+        kind: "review",
+        problemId: problem.id,
+        nodeId: null,
+        name: problem.name,
+        url: problem.url,
+        rating: difficulty.rating,
+        practiceEstimate: input.practiceEstimate,
+        failuresBeforeAc: outcome.failures,
+        abovePractice,
+        stage,
+        intervalDays,
+        lastAcAt,
+        dueAt: new Date(dueMs).toISOString(),
+        seed: null,
+      },
       dueMs,
     });
   }
 
   results.sort((a, b) => {
     if (b.dueMs !== a.dueMs) return b.dueMs - a.dueMs;
-    return compareAscii(a.problemId, b.problemId);
+    return compareAscii(a.candidate.problemId, b.candidate.problemId);
   });
-  return results.map(({ dueMs: _dueMs, ...candidate }) => candidate);
+  return results.map((r) => r.candidate);
 }
 
 export function newProblemCandidates(input: NewProblemInput): NewProblemCandidate[] {

@@ -11,9 +11,7 @@ import {
 
 // Persistence and lifecycle of plan_item rows (ADR-T10-1).
 
-export async function reconcilePlanCompletions(
-  db: Kysely<Database>,
-): Promise<CompletedPlanItem[]> {
+export async function reconcilePlanCompletions(db: Kysely<Database>): Promise<CompletedPlanItem[]> {
   const pending = await db
     .selectFrom("plan_item")
     .select(["id", "kind", "problem_id", "created_at"])
@@ -166,9 +164,9 @@ export async function saveNewPlan(
     if (seeds.length > 0) {
       const seedIds = seeds.map((s) => s.id);
       const existingProblems = new Set(
-        (
-          await trx.selectFrom("problem").select("id").where("id", "in", seedIds).execute()
-        ).map((p) => p.id),
+        (await trx.selectFrom("problem").select("id").where("id", "in", seedIds).execute()).map(
+          (p) => p.id,
+        ),
       );
       const contestIds = seeds.flatMap((s) => (s.contestId === null ? [] : [s.contestId]));
       const existingContests =
@@ -176,11 +174,7 @@ export async function saveNewPlan(
           ? new Set<string>()
           : new Set(
               (
-                await trx
-                  .selectFrom("contest")
-                  .select("id")
-                  .where("id", "in", contestIds)
-                  .execute()
+                await trx.selectFrom("contest").select("id").where("id", "in", contestIds).execute()
               ).map((c) => c.id),
             );
 

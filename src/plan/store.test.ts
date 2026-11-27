@@ -6,7 +6,7 @@ import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadPendingPlan, reconcilePlanCompletions, saveNewPlan, skipPlanItem } from "./store.ts";
 import type { SelectedPlanItem } from "./types.ts";
 
-let dbs: ReturnType<typeof openDatabase>[] = [];
+const dbs: ReturnType<typeof openDatabase>[] = [];
 afterEach(async () => {
   for (const db of dbs.splice(0)) await db.destroy();
 });
@@ -133,12 +133,15 @@ describe("plan store", () => {
     // Act
     const saved1 = await saveNewPlan(db, firstItems, clock1);
     const saved2 = await saveNewPlan(db, secondItems, clock2);
+    // Re-saving when problem rows already exist skips duplicate inserts.
+    const saved3 = await saveNewPlan(db, secondItems, clock2);
 
     // Assert
     expect(saved1.expired).toBe(0);
     expect(saved1.items).toHaveLength(2);
     expect(saved2.expired).toBe(2);
     expect(saved2.items).toHaveLength(1);
+    expect(saved3.expired).toBe(1);
 
     const problems = await db.selectFrom("problem").selectAll().orderBy("id").execute();
     expect(problems.map((p) => [p.id, p.contest_id, p.metadata_source, p.difficulty])).toEqual([
@@ -151,6 +154,7 @@ describe("plan store", () => {
     expect(rows.map((r) => [r.problem_id, r.status, r.generator_version])).toEqual([
       ["cf:2000C", "expired", 1],
       ["cses:1639", "expired", 1],
+      ["cf:2150D", "expired", 1],
       ["cf:2150D", "pending", 1],
     ]);
   });

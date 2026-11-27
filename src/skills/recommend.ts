@@ -70,16 +70,17 @@ export function buildTagIndex(
   return index;
 }
 
-/** Newest contest first, then the most solved, then the letter, then code. */
+/** Newest contest first, then the most solved, then the letter. */
 export function compareCatalogEntries(a: CatalogEntry, b: CatalogEntry): number {
   const contest =
     Number(contestNumber(b.contestId ?? "")) - Number(contestNumber(a.contestId ?? ""));
   if (contest !== 0) return contest;
   const solved = (b.solvedCount ?? -1) - (a.solvedCount ?? -1);
   if (solved !== 0) return solved;
-  if ((a.idx ?? "") !== (b.idx ?? "")) return (a.idx ?? "") < (b.idx ?? "") ? -1 : 1;
-  return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
+  return (a.idx ?? "") < (b.idx ?? "") ? -1 : 1;
 }
+
+type RatedCatalogEntry = CatalogEntry & { rating: number; contestId: string; idx: string };
 
 /** Picks exact target first, else closest to rawTarget within tolerance, skipping taken. */
 export function pickCatalogEntry(
@@ -90,7 +91,7 @@ export function pickCatalogEntry(
   taken: ReadonlySet<string>,
 ): CatalogEntry | null {
   const usable = candidates.filter(
-    (e) =>
+    (e): e is RatedCatalogEntry =>
       e.rating !== null &&
       e.contestId !== null &&
       e.idx !== null &&
@@ -100,7 +101,7 @@ export function pickCatalogEntry(
   usable.sort((a, b) => {
     const exact = (a.rating === target ? 0 : 1) - (b.rating === target ? 0 : 1);
     if (exact !== 0) return exact;
-    const dist = Math.abs((a.rating ?? 0) - rawTarget) - Math.abs((b.rating ?? 0) - rawTarget);
+    const dist = Math.abs(a.rating - rawTarget) - Math.abs(b.rating - rawTarget);
     if (dist !== 0) return dist;
     return compareCatalogEntries(a, b);
   });

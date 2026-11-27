@@ -206,10 +206,7 @@ describe("weak topic candidates", () => {
 
   it("weak topic candidates pick unattempted CF problem near estimate + 100 using newest contest first", () => {
     // Arrange
-    const nodes = [
-      nodeSkill("data-structures", 2000, 80, 30),
-      nodeSkill("dsu", 1800, 100, 15),
-    ];
+    const nodes = [nodeSkill("data-structures", 2000, 80, 30), nodeSkill("dsu", 1800, 100, 15)];
     const cfCatalog = [
       cfEntry("1500C", 1900, ["dsu"], 9000),
       cfEntry("2100C", 1900, ["dsu"], 200),
@@ -241,13 +238,27 @@ describe("weak topic candidates", () => {
     const nodes = [nodeSkill("dp", 1700, 100, 20)];
     const cfCatalog = [cfEntry("2100F", 2400, ["dp"])];
     const csesCatalog: CsesCatalogEntry[] = [
-      { code: "1635", name: "Coin Combinations I", category: "Dynamic Programming", solvedCount: 50000 },
+      {
+        code: "1635",
+        name: "Coin Combinations I",
+        category: "Dynamic Programming",
+        solvedCount: 50000,
+      },
+      { code: "1638", name: "Grid Paths", category: "Dynamic Programming", solvedCount: 42000 },
       { code: "1639", name: "Edit Distance", category: "Dynamic Programming", solvedCount: 40000 },
+      {
+        code: "1640",
+        name: "Array Description",
+        category: "Dynamic Programming",
+        solvedCount: 30000,
+      },
       { code: "1158", name: "Book Shop", category: "Dynamic Programming", solvedCount: 45000 },
     ];
     const csesRatings = new Map([
       ["1635", 1300],
+      ["1638", 1860],
       ["1639", 1820],
+      ["1640", 1820],
       ["1158", 1820],
     ]);
 
@@ -289,10 +300,7 @@ describe("weak topic candidates", () => {
 
   it("weak topic candidates never reuse the same problem across two weak nodes", () => {
     // Arrange: both dsu and data-structures are weak, and cf:2100D is tagged dsu (which rolls up to data-structures).
-    const nodes = [
-      nodeSkill("data-structures", 1800, 100, 25),
-      nodeSkill("dsu", 1600, 80, 12),
-    ];
+    const nodes = [nodeSkill("data-structures", 1800, 100, 25), nodeSkill("dsu", 1600, 80, 12)];
     const cfCatalog = [
       cfEntry("2100D", 1700, ["dsu"]),
       cfEntry("2090D", 1800, ["dsu"]),
@@ -468,10 +476,34 @@ describe("review candidates", () => {
       },
     ];
     const attempts: ReviewAttemptFact[] = [
-      { id: 1, problemId: "gempro:10", verdict: "WA", submittedAt: daysAgo(20), precision: "exact" },
-      { id: 2, problemId: "gempro:10", verdict: "AC", submittedAt: daysAgo(19), precision: "exact" },
-      { id: 3, problemId: "local:foo", verdict: "WA", submittedAt: daysAgo(20), precision: "exact" },
-      { id: 4, problemId: "local:foo", verdict: "AC", submittedAt: daysAgo(19), precision: "exact" },
+      {
+        id: 1,
+        problemId: "gempro:10",
+        verdict: "WA",
+        submittedAt: daysAgo(20),
+        precision: "exact",
+      },
+      {
+        id: 2,
+        problemId: "gempro:10",
+        verdict: "AC",
+        submittedAt: daysAgo(19),
+        precision: "exact",
+      },
+      {
+        id: 3,
+        problemId: "local:foo",
+        verdict: "WA",
+        submittedAt: daysAgo(20),
+        precision: "exact",
+      },
+      {
+        id: 4,
+        problemId: "local:foo",
+        verdict: "AC",
+        submittedAt: daysAgo(19),
+        precision: "exact",
+      },
       { id: 5, problemId: "cf:500A", verdict: "WA", submittedAt: daysAgo(20), precision: "exact" },
       { id: 6, problemId: "cf:500A", verdict: "AC", submittedAt: daysAgo(19), precision: "exact" },
     ];
@@ -514,5 +546,14 @@ describe("new problem candidates", () => {
     expect(candidates.map((c) => c.problemId)).toEqual(["cf:2100D", "cf:1800D", "cf:2200D"]);
     expect(candidates[0]?.target).toBe(1900);
     expect(candidates[0]?.nodeId).toBe("graphs");
+
+    // Unmapped tags leave nodeId null.
+    const unmapped = newProblemCandidates({
+      cfCatalog: [cfEntry("2100E", 1900, ["*special"], 300)],
+      taxonomy: TAXONOMY,
+      attemptedProblems: new Set(),
+      practiceEstimate: 1800,
+    });
+    expect(unmapped[0]?.nodeId).toBeNull();
   });
 });

@@ -116,8 +116,19 @@ describe("selectPlan", () => {
   it("select plan respects configured size and mix order", () => {
     // Arrange
     const candidates: CandidatesByKind = {
-      upsolve: [upsolve("1000A"), upsolve("1000B"), upsolve("1000C"), upsolve("1000D"), upsolve("1000E")],
-      "weak-topic": [weak("2000A", "dsu"), weak("2000B", "geometry"), weak("2000C", "strings"), weak("2000D", "dp")],
+      upsolve: [
+        upsolve("1000A"),
+        upsolve("1000B"),
+        upsolve("1000C"),
+        upsolve("1000D"),
+        upsolve("1000E"),
+      ],
+      "weak-topic": [
+        weak("2000A", "dsu"),
+        weak("2000B", "geometry"),
+        weak("2000C", "strings"),
+        weak("2000D", "dp"),
+      ],
       review: [review("1500A"), review("1500B"), review("1500C")],
       "new-problem": [fresh("2100A", "graphs", ["graphs"]), fresh("2100B", "math", ["math"])],
     };
@@ -174,7 +185,11 @@ describe("selectPlan", () => {
         review: [],
         "new-problem": [],
       },
-      { size: 4, mix: { upsolve: 2, "weak-topic": 1, review: 1, "new-problem": 0 }, contestOffset: 120 },
+      {
+        size: 4,
+        mix: { upsolve: 2, "weak-topic": 1, review: 1, "new-problem": 0 },
+        contestOffset: 120,
+      },
     );
     expect(wrap.map((p) => p.candidate.problemId)).toEqual([
       "cf:1000A",

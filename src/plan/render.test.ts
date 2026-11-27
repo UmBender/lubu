@@ -43,7 +43,9 @@ describe("plan render", () => {
     expect(withItems).toContain("completed #3 cf:1500B");
     expect(withItems).toContain("#7 [upsolve] cf:2000C");
     expect(withItems).toContain("upsolve of Round 2000");
-    expect(withItems).toContain("candidates: upsolve 10 · weak-topic 3 · review 5 · new-problem 20");
+    expect(withItems).toContain(
+      "candidates: upsolve 10 · weak-topic 3 · review 5 · new-problem 20",
+    );
     expect(empty).toContain("no pending plan items");
   });
 
@@ -132,5 +134,31 @@ describe("plan render", () => {
     expect(saved).toContain("#11 [new-problem] cf:2100D");
     expect(saved).toContain("expired 3 previous pending items");
     expect(skipped).toContain("skipped #11");
+
+    const emptyDry = renderGeneratedPlan({
+      generation: { ...generation, items: [] },
+      completed: [
+        {
+          id: 2,
+          kind: "upsolve",
+          problemId: "cf:1000A",
+          attemptId: 9,
+          completedAt: "2026-11-26T00:00:00.000Z",
+        },
+      ],
+      dryRun: true,
+      report: false,
+    });
+    const emptySaved = renderGeneratedPlan({
+      generation: { ...generation, items: [] },
+      savedItems: [],
+      expired: 1,
+      dryRun: false,
+      report: false,
+    });
+    expect(emptyDry).toContain("completed #2 cf:1000A");
+    expect(emptyDry).toContain("no candidates available");
+    expect(emptySaved).toContain("expired 1 previous pending item");
+    expect(emptySaved).toContain("no candidates available");
   });
 });

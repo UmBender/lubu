@@ -13,36 +13,35 @@ import type {
 
 const idArb = fc.integer({ min: 1, max: 30 }).map((n) => `${1000 + n}A`);
 
-const upsolveArb = idArb.map(
-  (code): UpsolveCandidate => ({
-    kind: "upsolve",
-    problemId: `cf:${code}`,
-    nodeId: null,
+const upsolveArb = idArb.map((code): UpsolveCandidate => ({
+  kind: "upsolve",
+  problemId: `cf:${code}`,
+  nodeId: null,
+  name: code,
+  url: `${CF_SITE_URL}/contest/1000/problem/A`,
+  contestId: "cf:1000",
+  contestName: "Round",
+  idx: "A",
+  mode: "live",
+  participatedAt: "2026-11-20T00:00:00.000Z",
+  rating: 1800,
+  contestEstimate: 1700,
+  seed: {
+    id: `cf:${code}`,
+    site: "cf",
+    code,
+    contestId: "cf:1000",
+    idx: "A",
     name: code,
     url: `${CF_SITE_URL}/contest/1000/problem/A`,
-    contestId: "cf:1000",
-    contestName: "Round",
-    idx: "A",
-    mode: "live",
-    participatedAt: "2026-11-20T00:00:00.000Z",
     rating: 1800,
-    contestEstimate: 1700,
-    seed: {
-      id: `cf:${code}`,
-      site: "cf",
-      code,
-      contestId: "cf:1000",
-      idx: "A",
-      name: code,
-      url: `${CF_SITE_URL}/contest/1000/problem/A`,
-      rating: 1800,
-      source: "codeforces",
-    },
-  }),
-);
+    source: "codeforces",
+  },
+}));
 
-const weakArb = fc.tuple(idArb, fc.constantFrom("dsu", "dp", "graphs", "math")).map(
-  ([code, nodeId]): WeakTopicCandidate => ({
+const weakArb = fc
+  .tuple(idArb, fc.constantFrom("dsu", "dp", "graphs", "math"))
+  .map(([code, nodeId]): WeakTopicCandidate => ({
     kind: "weak-topic",
     problemId: `cf:${code}`,
     nodeId,
@@ -68,30 +67,28 @@ const weakArb = fc.tuple(idArb, fc.constantFrom("dsu", "dp", "graphs", "math")).
       rating: 1900,
       source: "codeforces",
     },
-  }),
-);
+  }));
 
-const reviewArb = idArb.map(
-  (code): ReviewCandidate => ({
-    kind: "review",
-    problemId: `cf:${code}`,
-    nodeId: null,
-    name: code,
-    url: `${CF_SITE_URL}/contest/1500/problem/A`,
-    rating: 1900,
-    practiceEstimate: 1800,
-    failuresBeforeAc: 1,
-    abovePractice: true,
-    stage: 0,
-    intervalDays: 7,
-    lastAcAt: "2026-11-01T00:00:00.000Z",
-    dueAt: "2026-11-08T00:00:00.000Z",
-    seed: null,
-  }),
-);
+const reviewArb = idArb.map((code): ReviewCandidate => ({
+  kind: "review",
+  problemId: `cf:${code}`,
+  nodeId: null,
+  name: code,
+  url: `${CF_SITE_URL}/contest/1500/problem/A`,
+  rating: 1900,
+  practiceEstimate: 1800,
+  failuresBeforeAc: 1,
+  abovePractice: true,
+  stage: 0,
+  intervalDays: 7,
+  lastAcAt: "2026-11-01T00:00:00.000Z",
+  dueAt: "2026-11-08T00:00:00.000Z",
+  seed: null,
+}));
 
-const freshArb = fc.tuple(idArb, fc.constantFrom("dsu", "dp", "graphs", "math")).map(
-  ([code, nodeId]): NewProblemCandidate => ({
+const freshArb = fc
+  .tuple(idArb, fc.constantFrom("dsu", "dp", "graphs", "math"))
+  .map(([code, nodeId]): NewProblemCandidate => ({
     kind: "new-problem",
     problemId: `cf:${code}`,
     nodeId,
@@ -112,8 +109,7 @@ const freshArb = fc.tuple(idArb, fc.constantFrom("dsu", "dp", "graphs", "math"))
       rating: 1900,
       source: "codeforces",
     },
-  }),
-);
+  }));
 
 const candidatesArb: fc.Arbitrary<CandidatesByKind> = fc.record({
   upsolve: fc.array(upsolveArb, { maxLength: 10 }),

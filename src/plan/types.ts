@@ -112,10 +112,7 @@ export interface NewProblemCandidate {
 }
 
 export type PlanCandidate =
-  | UpsolveCandidate
-  | WeakTopicCandidate
-  | ReviewCandidate
-  | NewProblemCandidate;
+  UpsolveCandidate | WeakTopicCandidate | ReviewCandidate | NewProblemCandidate;
 
 export interface CandidatesByKind {
   upsolve: readonly UpsolveCandidate[];

@@ -98,7 +98,9 @@ export async function generatePlan(options: GeneratePlanOptions): Promise<PlanGe
     skills.csesFit === null ? new Map<string, number>() : csesRatings(csesTasks, skills.csesFit);
 
   const contestById = new Map(contests.map((c) => [c.id, c]));
-  const solvedProblems = new Set(attempts.filter((a) => a.verdict === "AC").map((a) => a.problem_id));
+  const solvedProblems = new Set(
+    attempts.filter((a) => a.verdict === "AC").map((a) => a.problem_id),
+  );
   const attemptedProblems = new Set(attempts.map((a) => a.problem_id));
   const completedReviewAttemptIds = new Set(
     completedReviews.map((r) => r.completed_by_attempt_id as number),

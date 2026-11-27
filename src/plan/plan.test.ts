@@ -113,7 +113,41 @@ async function seededDb() {
         tags_json: JSON.stringify(["graphs"]),
         updated_at: now,
       },
+      {
+        site: "cses",
+        code: "1639",
+        contest_id: null,
+        idx: null,
+        name: "Edit Distance",
+        rating: null,
+        solved_count: 40000,
+        category: "Dynamic Programming",
+        tags_json: "[]",
+        updated_at: now,
+      },
     ])
+    .execute();
+  const ac = await db
+    .selectFrom("attempt")
+    .select("id")
+    .where("problem_id", "=", "cf:2000A")
+    .where("verdict", "=", "AC")
+    .executeTakeFirstOrThrow();
+  await db
+    .insertInto("plan_item")
+    .values({
+      kind: "review",
+      problem_id: "cf:2000A",
+      node_id: null,
+      reason: "earlier review",
+      priority: 1,
+      due_at: "2026-11-05T00:00:00.000Z",
+      status: "done",
+      generator_version: 1,
+      created_at: "2026-11-05T00:00:00.000Z",
+      completed_at: "2026-11-10T15:00:00.000Z",
+      completed_by_attempt_id: ac.id,
+    })
     .execute();
   return db;
 }
@@ -143,7 +177,9 @@ describe("generatePlan", () => {
     expect(first.items.map((i) => i.candidate.kind)).toContain("upsolve");
     expect(first.items.map((i) => i.candidate.kind)).toContain("review");
     expect(first.items.map((i) => i.candidate.kind)).toContain("new-problem");
-    expect(await db.selectFrom("plan_item").selectAll().execute()).toEqual([]);
+    expect(
+      await db.selectFrom("plan_item").selectAll().where("status", "=", "pending").execute(),
+    ).toEqual([]);
     expect(await db.selectFrom("skill_estimate").selectAll().execute()).toEqual([]);
     expect((await db.selectFrom("problem").select("id").execute()).map((p) => p.id)).toEqual([
       "cf:2000A",

@@ -602,7 +602,7 @@ describe("lubu program", () => {
     const before = await runAsync(["plan"], deps);
     const dry = await runAsync(["plan", "--dry-run", "--report"], deps);
     const created = await runAsync(["plan", "--new", "--report"], deps);
-    const listed = await runAsync(["plan"], deps);
+    const listed = await runAsync(["plan", "--report"], deps);
 
     // Assert
     expect(before.code).toBe(0);
@@ -615,6 +615,7 @@ describe("lubu program", () => {
     expect(created.out).toContain("#1 [");
     expect(listed.code).toBe(0);
     expect(listed.out).toContain("#1 [");
+    expect(listed.out).toContain("candidates:");
 
     // Skip item #1 and verify it disappears from pending list.
     const skipped = await runAsync(["plan", "--skip", "1"], deps);
@@ -629,13 +630,16 @@ describe("lubu program", () => {
     const deps = { ...DEPS, env: { LUBU_HOME: tempDir() } };
 
     // Act
-    const conflict = await runAsync(["plan", "--new", "--skip", "1"], deps);
+    const conflictNew = await runAsync(["plan", "--new", "--skip", "1"], deps);
+    const conflictDry = await runAsync(["plan", "--dry-run", "--skip", "1"], deps);
     const badSkip = await runAsync(["plan", "--skip", "zero"], deps);
     const missing = await runAsync(["plan", "--skip", "999"], deps);
 
     // Assert
-    expect(conflict.code).not.toBe(0);
-    expect(conflict.err).toContain("--skip");
+    expect(conflictNew.code).not.toBe(0);
+    expect(conflictNew.err).toContain("--skip");
+    expect(conflictDry.code).not.toBe(0);
+    expect(conflictDry.err).toContain("--skip");
     expect(badSkip.code).not.toBe(0);
     expect(missing.code).not.toBe(0);
     expect(missing.err).toContain("not found");
