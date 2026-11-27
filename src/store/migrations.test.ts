@@ -429,4 +429,76 @@ describe("database migrations", () => {
     await expect(notList).rejects.toThrow(/CHECK/);
     await expect(notJson).rejects.toThrow(/CHECK|JSON/);
   });
+
+  it("difficulty estimate enforces rating, confidence and foreign keys", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProblem(db);
+    const run = await db
+      .insertInto("agent_run")
+      .values({
+        agent: "agy",
+        model: "m",
+        prompt_id: "estimate-difficulty",
+        prompt_version: 1,
+        input_sha256: SHA,
+        status: "ok",
+        output_json: "{}",
+        started_at: NOW,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    const row = (fields: Record<string, unknown>) => ({
+      problem_id: "cf:2154B",
+      rating: 1500,
+      confidence: 0.8,
+      agent_run_id: run.id,
+      created_at: NOW,
+      ...fields,
+    });
+
+    // Act
+    await db.insertInto("difficulty_estimate").values(row({})).execute();
+    const low = db
+      .insertInto("difficulty_estimate")
+      .values(row({ rating: 700 }))
+      .execute();
+    const high = db
+      .insertInto("difficulty_estimate")
+      .values(row({ rating: 3600 }))
+      .execute();
+    const notHundred = db
+      .insertInto("difficulty_estimate")
+      .values(row({ rating: 1550 }))
+      .execute();
+    const zeroConf = db
+      .insertInto("difficulty_estimate")
+      .values(row({ confidence: 0 }))
+      .execute();
+    const highConf = db
+      .insertInto("difficulty_estimate")
+      .values(row({ confidence: 1.5 }))
+      .execute();
+    const noProblem = db
+      .insertInto("difficulty_estimate")
+      .values(row({ problem_id: "cf:9999Z" }))
+      .execute();
+    const noRun = db
+      .insertInto("difficulty_estimate")
+      .values(row({ agent_run_id: 999 }))
+      .execute();
+
+    // Assert
+    await expect(low).rejects.toThrow(/CHECK/);
+    await expect(high).rejects.toThrow(/CHECK/);
+    await expect(notHundred).rejects.toThrow(/CHECK/);
+    await expect(zeroConf).rejects.toThrow(/CHECK/);
+    await expect(highConf).rejects.toThrow(/CHECK/);
+    await expect(noProblem).rejects.toThrow(/FOREIGN KEY/);
+    await expect(noRun).rejects.toThrow(/FOREIGN KEY/);
+
+    // Deleting a resolved provisional problem cascades cleanly.
+    await db.deleteFrom("problem").where("id", "=", "cf:2154B").execute();
+    expect(await db.selectFrom("difficulty_estimate").selectAll().execute()).toEqual([]);
+  });
 });
