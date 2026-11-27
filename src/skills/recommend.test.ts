@@ -56,7 +56,7 @@ describe("suggestions", () => {
     expect(index.has("dijkstra")).toBe(false);
   });
 
-  it("suggest picks per target the most solved unattempted problem of the node", () => {
+  it("suggest picks per target an unattempted problem of the node at that rating", () => {
     // Arrange
     const catalog = [
       entry("100A", 1400, ["shortest paths"], 5000),
@@ -96,12 +96,44 @@ describe("suggestions", () => {
     ]);
   });
 
-  it("suggest breaks ties by the latest contest and then the letter", () => {
+  it("suggest prefers the newest contest over the most solved problem", () => {
+    // Arrange
+    const catalog = [entry("100A", 1600, ["graphs"], 90000), entry("900A", 1600, ["graphs"], 50)];
+    const index = buildTagIndex(catalog, TAXONOMY);
+
+    // Act
+    const picks = suggest(1600, "graphs", index, new Set());
+
+    // Assert
+    expect(picks[1]?.problem?.id).toBe("cf:900A");
+  });
+
+  it("suggest skips problems already taken and takes its own picks", () => {
+    // Arrange
+    const catalog = [
+      entry("100A", 800, ["graphs"]),
+      entry("200A", 800, ["graphs"]),
+      entry("300A", 800, ["graphs"]),
+      entry("400A", 1000, ["graphs"]),
+    ];
+    const index = buildTagIndex(catalog, TAXONOMY);
+    const taken = new Set(["cf:300A"]);
+
+    // Act: the targets are 800, 800 and 1000.
+    const picks = suggest(820, "graphs", index, new Set(), taken);
+
+    // Assert
+    expect(picks.map((p) => p.problem?.id)).toEqual(["cf:200A", "cf:100A", "cf:400A"]);
+    expect([...taken].sort()).toEqual(["cf:100A", "cf:200A", "cf:300A", "cf:400A"]);
+  });
+
+  it("suggest breaks ties by the latest contest, the most solved and then the letter", () => {
     // Arrange
     const catalog = [
       entry("100B", 1600, ["graphs"], 500),
       entry("200C", 1600, ["graphs"], 500),
       entry("200B", 1600, ["graphs"], 500),
+      entry("200A", 1600, ["graphs"], 400),
     ];
     const index = buildTagIndex(catalog, TAXONOMY);
 

@@ -295,6 +295,22 @@ describe("skill model", () => {
     expect(node(after, "dp")?.evidence).toBe(1);
   });
 
+  it("skill model never suggests one problem twice and lets deeper nodes pick first", async () => {
+    // Arrange
+    const db = await seed();
+
+    // Act
+    const report = await compute(db, true);
+
+    // Assert
+    const ids = report.nodes.flatMap((n) =>
+      n.suggestions.flatMap((s) => (s.problem === null ? [] : [s.problem.id])),
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+    const paths = node(report, "shortest-paths")?.suggestions ?? [];
+    expect(paths.every((s) => s.problem !== null)).toBe(true);
+  });
+
   it("skill model suggests unattempted catalog problems of the node", async () => {
     // Arrange
     const db = await seed();
