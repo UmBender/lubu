@@ -57,8 +57,8 @@ describe("difficulty", () => {
     ).toBeNull();
   });
 
-  it("cses ratings apply the fit and half the drop-off of each section", () => {
-    // Arrange: the first section tops at e^10 solvers, the second at e^8.
+  it("cses ratings apply the fit plus the population offset in every section", () => {
+    // Arrange
     const tasks = [
       { code: "1", category: "Intro", solved: Math.exp(10) },
       { code: "2", category: "Intro", solved: Math.exp(9) },
@@ -69,11 +69,11 @@ describe("difficulty", () => {
     // Act
     const ratings = csesRatings(tasks, FIT);
 
-    // Assert: raw = 4000 − 250·ln(s); shift = 0.5 · (−250) · ln(e^10 / e^8) = −250.
-    expect(ratings.get("1")).toBe(1500);
-    expect(ratings.get("2")).toBe(1750);
-    expect(ratings.get("3")).toBe(2000 - 250);
-    expect(ratings.get("4")).toBe(2500 - 250);
+    // Assert: 4000 − 250·ln(s) + 300, with no shift by section.
+    expect(ratings.get("1")).toBe(1800);
+    expect(ratings.get("2")).toBe(2050);
+    expect(ratings.get("3")).toBe(2300);
+    expect(ratings.get("4")).toBe(2800);
   });
 
   it("cses ratings clamp to the scale and skip tasks nobody solved", () => {

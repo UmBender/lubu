@@ -45,9 +45,10 @@ const REPORT: SkillReport = {
   ],
   csesFit: { a: 4012.3, b: -251.27, residualSd: 210.6, n: 34 },
   csesSections: [
-    { category: "Introductory Problems", tasks: 2, median: 1050.4, shift: 0 },
-    { category: "Sorting and Searching", tasks: 2, median: 1480, shift: -86.6 },
+    { category: "Introductory Problems", tasks: 2, median: 1050.4 },
+    { category: "Sorting and Searching", tasks: 2, median: 1480 },
   ],
+  missed: 3,
   saved: 4,
 };
 
@@ -65,6 +66,7 @@ describe("render skills", () => {
       [
         "skill model v1 · 2026-11-26 · 4 problems with difficulty, 2 without",
         "  cf 4/4 · gempro 0/2",
+        "  3 untried problems of my contests count as misses",
         "global  1613 ± 40  (6)",
         "",
         "graphs  1700 ± 123  (2)",
@@ -114,13 +116,20 @@ describe("render skills", () => {
 
     // Assert
     expect(text).toContain("\ncses fit: a=4012 b=-251.3 residual sd=211 n=34\n");
-    expect(text).toContain("  Introductory Problems  median 1050  shift 0  (2 tasks)\n");
-    expect(text).toContain("  Sorting and Searching  median 1480  shift -87  (2 tasks)\n");
+    expect(text).toContain("  Introductory Problems  median 1050  (2 tasks)\n");
+    expect(text).toContain("  Sorting and Searching  median 1480  (2 tasks)\n");
   });
 
   it("render without estimates or a cses fit says so", () => {
     // Arrange
-    const empty: SkillReport = { ...REPORT, nodes: [], sites: [], csesFit: null, csesSections: [] };
+    const empty: SkillReport = {
+      ...REPORT,
+      nodes: [],
+      sites: [],
+      csesFit: null,
+      csesSections: [],
+      missed: 0,
+    };
 
     // Act
     const text = renderSkills(empty, TAXONOMY, {
@@ -132,5 +141,6 @@ describe("render skills", () => {
     // Assert
     expect(text).toContain("no estimates yet: run lubu classify and lubu sync judges first\n");
     expect(text).toContain("cses fit: not enough rated codeforces catalog problems\n");
+    expect(text).not.toContain("untried problems");
   });
 });

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { loadTaxonomy } from "../taxonomy/load.ts";
-import { effectiveLabels, nodeCredit, type EffectiveLabel, type LabelFact } from "./credit.ts";
+import {
+  effectiveLabels,
+  missedLabels,
+  nodeCredit,
+  type EffectiveLabel,
+  type LabelFact,
+} from "./credit.ts";
 
 const TAXONOMY = loadTaxonomy();
 
@@ -94,6 +100,23 @@ describe("node credit", () => {
     // Assert
     expect(credit.success.size).toBe(0);
     expect(credit.failure.size).toBe(0);
+  });
+});
+
+describe("missed labels", () => {
+  it("missed labels map codeforces tags to primaries", () => {
+    // Act
+    const labels = missedLabels(
+      ["shortest paths", "implementation", "no such tag", "graphs"],
+      TAXONOMY,
+    );
+
+    // Assert
+    expect(labels).toEqual([
+      label("graphs", "primary", 1),
+      label("implementation", "primary", 1),
+      label("shortest-paths", "primary", 1),
+    ]);
   });
 });
 

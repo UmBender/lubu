@@ -212,8 +212,9 @@ describe("skill model", () => {
       "Introductory Problems",
       "Sorting and Searching",
     ]);
-    expect(report.csesSections[0]?.shift).toBe(0);
-    expect(report.csesSections[1]?.shift).toBeLessThan(0);
+    expect(report.csesSections.map((s) => s.tasks)).toEqual([2, 2]);
+    expect(report.csesSections[1]?.median).toBeGreaterThan(report.csesSections[0]?.median ?? 0);
+    expect(report.missed).toBe(0);
   });
 
   it("skill model ranks nodes by the difficulty of their results", async () => {
@@ -235,6 +236,61 @@ describe("skill model", () => {
     expect(node(report, "graphs")?.evidence).toBe(2);
     expect(node(report, "basics")?.evidence).toBe(3);
     expect(node(report, "dijkstra-state-graph")).toBeUndefined();
+  });
+
+  it("skill model counts the untried problems of my contests as half failures", async () => {
+    // Arrange: contest 3010 has 3010A (solved) and 3010B (never tried);
+    // contest 3007 has 3007A (never tried) and 3007B (tried, unsolved).
+    const db = await seed();
+    const before = await compute(db, true);
+    for (const contest of ["cf:3010", "cf:3007"]) {
+      await db
+        .insertInto("contest")
+        .values({ id: contest, site: "cf", name: contest, created_at: STAMP, updated_at: STAMP })
+        .execute();
+    }
+    await db
+      .insertInto("participation")
+      .values([
+        {
+          contest_id: "cf:3010",
+          mode: "live",
+          started_at: "2026-08-01T00:00:00.000Z",
+          source: "cf-api",
+          created_at: STAMP,
+        },
+        {
+          contest_id: "cf:3010",
+          mode: "virtual",
+          started_at: "2026-10-01T00:00:00.000Z",
+          source: "cf-api",
+          created_at: STAMP,
+        },
+        {
+          contest_id: "cf:3007",
+          mode: "virtual",
+          started_at: "2026-11-01T00:00:00.000Z",
+          source: "cf-api",
+          created_at: STAMP,
+        },
+      ])
+      .execute();
+
+    // Act
+    const after = await compute(db, true);
+
+    // Assert
+    expect(after.missed).toBe(2);
+    expect(after.global.evidence).toBe(before.global.evidence + 2);
+    expect(after.global.value).toBeLessThan(before.global.value);
+    expect(node(after, "implementation")?.evidence).toBe(4);
+    expect(node(after, "implementation")?.value).toBeLessThan(
+      node(before, "implementation")?.value ?? -Infinity,
+    );
+    expect(node(after, "shortest-paths")?.evidence).toBe(3);
+    expect(node(after, "shortest-paths")?.lastEvidenceAt).toBe("2026-11-01T00:00:00.000Z");
+    expect(node(after, "dijkstra")?.evidence).toBe(2);
+    expect(node(after, "dp")?.evidence).toBe(1);
   });
 
   it("skill model suggests unattempted catalog problems of the node", async () => {
@@ -304,6 +360,7 @@ describe("skill model", () => {
     expect(report.nodes).toEqual([]);
     expect(report.global).toEqual({ value: 1500, uncertainty: 500, evidence: 0 });
     expect(report.csesFit).toBeNull();
+    expect(report.missed).toBe(0);
     expect(report.saved).toBe(0);
   });
 });
