@@ -296,17 +296,55 @@ export interface EstimateCommandOptions {
 
 /** `lubu estimate`: CF-scale difficulty estimates for unrated problems (ADR-T13-1). */
 export async function estimateCommand(
-  _io: Output,
-  _deps: ProgramDeps,
-  _options: EstimateCommandOptions,
+  io: Output,
+  deps: ProgramDeps,
+  options: EstimateCommandOptions,
 ): Promise<void> {
-  void DEFAULT_ESTIMATE_MODEL;
-  void estimateDifficulties;
-  void runPilot;
-  void renderEstimateReport;
-  void renderEstimateSummary;
-  void renderPilotReport;
-  throw new Error("todo");
+  const { env, cwd, clock } = deps;
+  const dataDir = resolveDataDir(env, cwd);
+  const config = loadUserConfig(dataDir);
+  const cfgEst = config.agents?.estimate;
+  const model =
+    typeof cfgEst === "string" ? cfgEst : (cfgEst?.model ?? DEFAULT_ESTIMATE_MODEL);
+  const taxonomy = loadTaxonomy();
+  mkdirSync(dataDir, { recursive: true });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    if (options.pilot !== undefined) {
+      const report = await runPilot({
+        db,
+        dataDir,
+        taxonomy,
+        runner: deps.runner,
+        clock,
+        model,
+        count: options.pilot,
+        ...(options.only === undefined ? {} : { only: options.only }),
+      });
+      io.out(renderPilotReport(report, options.report === true));
+      return;
+    }
+    // Statements are read without the disk cache: they are never stored (ADR-0003).
+    const http = politeClient({ get: deps.judgeGet, clock, sleep: deps.sleep });
+    const report = await estimateDifficulties({
+      db,
+      dataDir,
+      taxonomy,
+      runner: deps.runner,
+      clock,
+      model,
+      statement: (c) =>
+        fetchStatement(http, { site: c.site, code: c.problemCode, url: c.url }).catch(() => null),
+      ...(options.only === undefined ? {} : { only: options.only }),
+      ...(options.limit === undefined ? {} : { limit: options.limit }),
+      force: options.force === true,
+      dryRun: options.dryRun === true,
+    });
+    io.out(options.report === true ? renderEstimateReport(report) : renderEstimateSummary(report));
+  } finally {
+    await db.destroy();
+  }
 }
 
 /** The `lubu` command tree. Commands are added here as tasks land. */
