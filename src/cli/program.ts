@@ -267,6 +267,22 @@ export async function skillsCommand(
   }
 }
 
+export interface PlanCommandOptions {
+  new?: boolean;
+  skip?: number;
+  dryRun?: boolean;
+  report?: boolean;
+}
+
+/** `lubu plan`: deterministic study plan from the skill model (ADR-T10-1). */
+export async function planCommand(
+  _io: Output,
+  _deps: ProgramDeps,
+  _options: PlanCommandOptions,
+): Promise<void> {
+  throw new Error("todo");
+}
+
 /** A positive whole number for --limit. */
 export function parseLimit(value: string): number {
   if (!/^\d+$/.test(value) || Number(value) < 1) {
@@ -377,6 +393,21 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .action(async (options: SkillsCommandOptions, command: Command) => {
       try {
         await skillsCommand(io, deps, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("plan")
+    .description("show or generate a deterministic study plan from the skill model")
+    .option("--new", "expire pending items and generate a new plan")
+    .option("--skip <id>", "mark a pending plan item as skipped", parseLimit)
+    .option("--dry-run", "generate and print without writing to the database")
+    .option("-r, --report", "show candidate counts per item type")
+    .action(async (options: PlanCommandOptions, command: Command) => {
+      try {
+        await planCommand(io, deps, options);
       } catch (error) {
         command.error((error as Error).message);
       }
