@@ -328,18 +328,19 @@ candidato, o alvo fica vazio. O link é
   **+300 e metade da evasão juntos** (Intro 1110, DP 1141, Grafos 1303,
   Matemática 1741, Advanced Techniques 1926, Additional II 2267).
 - 2026-11-27 — AC-10, terceira execução real (`LUBU_HOME=.lubu`), com o
-  retrato gravado (183 nós, `computed_at` 2026-11-27T02:28Z):
+  retrato gravado (183 nós; refeito depois da correção abaixo, com os
+  mesmos números):
   - 1 030 problemas com dificuldade (atcoder 313, cf 534, cses 183) e 332
     sem (gempro 56, `local:` 166, dmoj 7, AtCoder e CF sem rating 103);
     276 problemas perdidos em contests do CF;
   - ajuste do CSES `a = 5173`, `b = −402`, desvio do resíduo 365 em 11 180
-    problemas do CF; medianas por seção de 1110 (Intro) a 2267
+    problemas do CF; medianas por seção de 1090 (Intro) e 1141 (DP) a 2267
     (Additional II);
   - global **2012 ± 48**, ainda uns 200 acima do meu rating do CF (1797):
     quase tudo é AC, e muitos AC difíceis são upsolves. Leitura: "o que
     resolvo com tempo", e não desempenho em contest;
   - assunto: de `implementation` 1874 ± 163 (642 problemas) a
-    `tree-basics` 2200 ± 218; áreas: basics 1981, greedy 1993, geometry
+    `monotonic-stack` 2274 ± 212 (8); áreas: basics 1981, greedy 1993, geometry
     2010, strings 2072, graphs 2079, dp 2082, trees 2133, math 2145,
     data-structures 2173. Ideias: de `idea-amortized-analysis` 1821 a
     `idea-contribution` 2206;
@@ -349,7 +350,17 @@ candidato, o alvo fica vazio. O link é
   sugestões. Se a global continuar alta, as alavancas são o peso dos
   perdidos (0,5), o prior global e a confiabilidade do CSES, todas em
   `src/skills/params.ts` (mudança = versão nova do modelo).
-- 2026-11-27 — Gates: `pnpm check` verde (69 arquivos, 386 testes, build
+- 2026-11-27 — Bug achado pelo `pnpm test:fuzz` (propriedades "one more
+  solve never lowers the estimate" e "one more failure never raises the
+  estimate"): o Newton da estimativa só bissectava quando o passo saía do
+  intervalo, então passos que pulavam de uma ponta à outra encolhiam o
+  intervalo devagar demais e as 200 iterações acabavam longe da raiz (no
+  contraexemplo, 2199,9 com a raiz em ~2345). Correção: bissectar também
+  quando o passo não cai à metade do penúltimo (o `rtsafe` do Numerical
+  Recipes), e parar numa raiz exata em vez de bissectá-la. Teste:
+  `tests/regressions/T09-newton-stall.test.ts`, vermelho antes do
+  `fix(T09)`. Os números reais não mudaram.
+- 2026-11-27 — Gates: `pnpm check` verde (70 arquivos, 388 testes, build
   ok), `pnpm coverage` verde (limiar novo de `src/skills/**`: linhas 100,
   statements 99, funções 100, branches 87; o que falta são fallbacks
   `?? 0` do `noUncheckedIndexedAccess` e empates que os dados não
