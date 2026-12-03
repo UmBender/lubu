@@ -1,7 +1,7 @@
 ---
 id: T11
 title: Commiter do comp
-status: review
+status: done
 wave: 0
 branch: task/T11-comp-committer
 depends_on: [T02, T03]
@@ -103,12 +103,12 @@ database-free first slice]]): AC-1 a AC-5. AC-6 e AC-7 esperam a T06.
   - `--dry-run` mostra as mensagens e os arquivos sem escrever nada.
   *Test:* `src/ingest/committer.test.ts` (o repositório fica igual depois
   de um `--dry-run` e depois de uma recusa).
-- **AC-6** — Integração com o banco: cada `Problem` vira uma tentativa AC
+- [x] **AC-6** (entregue na T06) — Integração com o banco: cada `Problem` vira uma tentativa AC
   com origem `commit`, o hash do commit, o hash do código e a data
   `Solved-At`. Uma `lubu import comp` posterior não duplica nada (mesma
   chave: hash do código mais o problema). *Test:*
   `src/ingest/committer.test.ts` com SQLite em memória.
-- **AC-7** — O importador lê os trailers: commits com `Lubu-Commit` são
+- [x] **AC-7** (entregue na T06) — O importador lê os trailers: commits com `Lubu-Commit` são
   importados com confiança `exact`, sem usar o parser do título.
   *Test:* `src/ingest/comp-import.test.ts` › "commit with lubu trailers
   is imported as exact".
@@ -187,3 +187,6 @@ database-free first slice]]): AC-1 a AC-5. AC-6 e AC-7 esperam a T06.
   id (`--contest` resolve no CF, AtCoder e CodeChef).
 - 2026-12-03 — Fatia AC-1 a AC-5 integrada na `main`. O status continua
   `review` até o AC-6 e o AC-7.
+- 2026-12-03 — AC-6 e AC-7 entregues na
+  [[T06 Captura local das tentativas]] (os AC-8 e AC-9 de lá), integrada
+  na `main`. Status `done`.

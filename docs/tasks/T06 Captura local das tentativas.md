@@ -1,7 +1,7 @@
 ---
 id: T06
 title: Captura local das tentativas
-status: review
+status: done
 wave: 0
 branch: task/T06-local-capture
 depends_on: [T02, T03, T04]
