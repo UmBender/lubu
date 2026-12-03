@@ -55,6 +55,8 @@ export interface SyncOptions {
   gempro?: GemproCredentials | null;
   /** Which sources to run, in this order (default: all). */
   sources?: readonly SourceId[];
+  /** `capture_since` of config.yaml (ADR-T06-2). */
+  captureSince?: string | null;
 }
 
 export interface SourceReport {
@@ -65,6 +67,8 @@ export interface SourceReport {
   problemsUpdated: number;
   problemsCreated: number;
   attemptsAdded: number;
+  /** Local attempts the judge completed for the first time; absent when none. */
+  attemptsLinked?: number;
   participationsAdded: number;
   labelsWritten: number;
   unmappedTags: string[];

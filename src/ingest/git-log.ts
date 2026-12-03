@@ -71,6 +71,14 @@ function parseStatus(text: string): ChangeStatus {
   return match[1] as ChangeStatus;
 }
 
+/** Format of `git log` that `parseMessages` reads. */
+export const MESSAGE_FORMAT = "%H%x1f%B";
+
+/** `git log -z --format=MESSAGE_FORMAT`: commit hash → full message. */
+export function parseMessages(raw: string): Map<string, string> {
+  throw new Error(`todo ${raw}`);
+}
+
 export interface TreeEntry {
   hash: string;
   path: string;

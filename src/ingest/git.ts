@@ -19,6 +19,8 @@ export interface RepoSnapshot {
   tree: TreeEntry[];
   /** Contents of these blobs. */
   read(hashes: readonly string[]): Map<string, Buffer>;
+  /** Full messages of the commits that mention a `Lubu-Commit` trailer. */
+  messages: Map<string, string>;
 }
 
 /** Raised when `path` is not a git repository or `ref` does not exist. */
@@ -71,5 +73,5 @@ export function readRepo(path: string, ref: string, env: Env): RepoSnapshot {
     });
     return parseBlobBatch(raw);
   };
-  return { head, commits, tree, read };
+  return { head, commits, tree, read, messages: new Map() };
 }

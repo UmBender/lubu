@@ -33,6 +33,15 @@ import { fetchStatement } from "../judges/statements.ts";
 import type { AgentRunner } from "../agents/runner.ts";
 import { gemproCredentials } from "../judges/gempro.ts";
 import { SOURCES, syncJudges, type Handles, type SourceId } from "../judges/sync.ts";
+import {
+  contestStartCommand,
+  contestStopCommand,
+  logCommand,
+  submitCommand,
+  type ContestStartOptions,
+  type LogOptions,
+  type SubmitOptions,
+} from "./capture.ts";
 import { commitCommand, compPath, type CommitOptions } from "./commit.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
@@ -482,6 +491,65 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .action(async (folders: string[], options: CommitOptions, command: Command) => {
       try {
         await commitCommand(io, deps, folders, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("submit")
+    .description("record one submission with its code (AC WA TLE MLE RE CE PE UNKNOWN)")
+    .argument("<file>", "the solution that was sent")
+    .argument("<verdict>", "what the judge said")
+    .option("--problem <problem>", "<site>:<code>, a URL or a letter of the open contest")
+    .option("-p, --path <dir>", "the comp repository (default: ~/comp)")
+    .option("-t, --test <n>", "the failed test")
+    .option("--time <time>", "run time (46, 46ms, 1.5s)")
+    .option("--memory <memory>", "memory (256, 256kb, 64mb)")
+    .option("--msg <text>", "what the judge or compiler said")
+    .option("--note <text>", "one line of my own")
+    .option("--submission <id>", "the judge's submission id or its URL")
+    .action(async (file: string, verdict: string, options: SubmitOptions, command: Command) => {
+      try {
+        await submitCommand(io, deps, file, verdict, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  const contestCmd = program.command("contest").description("the contest being done");
+  contestCmd
+    .command("start")
+    .description("open a participation: the submits until stop belong to it")
+    .argument("<contest>", "<site>:<code>, a Codeforces number, a URL or a name")
+    .option("--virtual", "a virtual participation")
+    .option("--site <site>", "the site of a contest given by name")
+    .action(async (contest: string, options: ContestStartOptions, command: Command) => {
+      try {
+        await contestStartCommand(io, deps, contest, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+  contestCmd
+    .command("stop")
+    .description("close the open contest")
+    .action(async (_options: unknown, command: Command) => {
+      try {
+        await contestStopCommand(io, deps);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("log")
+    .description("my recent attempts, newest first")
+    .option("-n, --limit <n>", "how many", parseLimit, 20)
+    .option("--problem <id>", "of one problem")
+    .action(async (options: LogOptions, command: Command) => {
+      try {
+        await logCommand(io, deps, options);
       } catch (error) {
         command.error((error as Error).message);
       }

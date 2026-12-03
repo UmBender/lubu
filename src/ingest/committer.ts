@@ -280,13 +280,13 @@ export function lastContestName(repo: string, env: Env, site: string): string | 
   return null;
 }
 
-/** Adds exactly `files` and commits them with `message`. */
+/** Adds exactly `files`, commits them with `message` and returns the new commit. */
 export function commitUnit(
   repo: string,
   env: Env,
   files: readonly string[],
   message: string,
-): void {
+): string {
   const staged = stagedPaths(repo, env);
   if (staged.length > 0) throw new StagedError(staged);
   // Literal pathspecs: a file named `*.cpp` adds that file only.
@@ -305,4 +305,5 @@ export function commitUnit(
       cause: error,
     });
   }
+  return "";
 }

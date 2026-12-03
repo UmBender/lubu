@@ -36,8 +36,15 @@ export const UserConfigSchema = z.object({
     })
     .optional(),
   plan: PlanConfigSchema.optional(),
+  /** When local capture started: the first `lubu submit` (ADR-T06-1). */
+  capture_since: z.union([z.iso.datetime({ offset: true }), z.iso.date()]).optional(),
 });
 export type UserConfig = z.infer<typeof UserConfigSchema>;
+
+/** Writes `capture_since` unless the config already has one. */
+export function recordCaptureSince(dataDir: string, since: string): void {
+  throw new Error(`todo ${dataDir} ${since}`);
+}
 
 export function configPath(dataDir: string): string {
   return join(dataDir, "config.yaml");
