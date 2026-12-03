@@ -47,15 +47,7 @@ export function compPath(env: Env, cwd: string, path: string | undefined): strin
 }
 
 /** The flags that describe one unit and make no sense for several. */
-const ONE_UNIT_FLAGS = [
-  "name",
-  "list",
-  "contest",
-  "virtual",
-  "except",
-  "problem",
-  "link",
-] as const;
+const ONE_UNIT_FLAGS = ["name", "list", "contest", "virtual", "except", "problem", "link"] as const;
 const YES = /^(?:y|yes|s|sim)$/i;
 
 /** The calendar date of the clock, in the local time zone. */
@@ -109,8 +101,7 @@ async function field(context: Context, wanted: Field): Promise<string | null> {
 }
 
 type Planned =
-  | { unit: string; plan: CommitPlan; files: string[] }
-  | { unit: string; skipped: string };
+  { unit: string; plan: CommitPlan; files: string[] } | { unit: string; skipped: string };
 
 /** Without a needed field: `--yes` fails, a person skips the unit. */
 function missing(context: Context, unit: string, what: string): Planned {
@@ -167,10 +158,9 @@ async function planUnit(context: Context, unit: PendingUnit): Promise<Planned> {
   const { options, repo, deps, solvedAt } = context;
   const { files, mains, ids } = selectFiles(unit, options);
   if (mains.length === 0) return { unit: unit.unit, skipped: "every solution is excluded" };
-  const folders = unit.unit.split("/");
-  const folder = (folders.at(-1) ?? "").replace(/_/g, " ");
+  const folder = posix.basename(unit.unit).replace(/_/g, " ");
 
-  const gempro = unit.kind === "list" || folders[0] === "gempro" ? "gempro" : null;
+  const gempro = unit.kind === "list" || unit.unit.startsWith("gempro/") ? "gempro" : null;
   const siteText = await field(context, {
     given: options.site,
     question: `site of ${unit.unit}`,
@@ -182,7 +172,7 @@ async function planUnit(context: Context, unit: PendingUnit): Promise<Planned> {
 
   let list: string | null = null;
   if (unit.kind === "list") {
-    const derived = `tem que saber - ${folders[1] ?? ""}`;
+    const derived = `tem que saber - ${posix.basename(posix.dirname(unit.unit))}`;
     list = await field(context, {
       given: options.list,
       question: `list of ${unit.unit}`,
@@ -237,7 +227,8 @@ async function planUnit(context: Context, unit: PendingUnit): Promise<Planned> {
   return { unit: unit.unit, plan: result.data, files };
 }
 
-const indent = (lines: readonly string[]): string => lines.map((l) => `  ${l}`.trimEnd()).join("\n");
+const indent = (lines: readonly string[]): string =>
+  lines.map((l) => `  ${l}`.trimEnd()).join("\n");
 
 /** Shows a planned commit, confirms it and makes it. */
 async function finish(io: Output, context: Context, planned: Planned): Promise<void> {

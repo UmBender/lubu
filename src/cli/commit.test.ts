@@ -14,6 +14,7 @@ import {
 } from "../../tests/fixtures/pending-comp.ts";
 import { fixedClock } from "../core/clock.ts";
 import { parseCommitMessage } from "../ingest/commit-message.ts";
+import { compPath } from "./commit.ts";
 import { buildProgram, type ProgramDeps } from "./program.ts";
 
 const dirs: string[] = [];
@@ -28,13 +29,13 @@ afterEach(() => {
 });
 
 /** Runs `lubu commit`; each question takes the next answer. */
-async function run(dir: string, args: string[], answers?: string[]) {
+async function run(dir: string, args: string[], answers?: string[], cwd = dir) {
   const io = { out: "", err: "" };
   const questions: string[] = [];
   const deps: ProgramDeps = {
     clock: fixedClock(Date.UTC(2026, 11, 3, 12)),
     env: hermeticGitEnv(),
-    cwd: dir,
+    cwd,
     judgeGet: fixtureGet(),
     sleep: () => Promise.resolve(),
     runner: { agent: "agy", run: () => Promise.reject(new Error("no agent here")) },
@@ -237,6 +238,123 @@ describe("lubu commit", () => {
     expect(result.code).not.toBe(0);
     expect(result.err).toContain(mention);
     expect(state(dir)).toEqual(before);
+  });
+
+  it("commit given a folder relative to the working folder commits that unit", async () => {
+    const dir = repo();
+
+    const result = await run(
+      dir,
+      ["mail_delivery", "--site", "cses", "--yes"],
+      undefined,
+      join(dir, "questions"),
+    );
+
+    expect(result.err).toBe("");
+    expect(git(dir, "log", "-1", "--format=%s").trim()).toBe(
+      "feat: add question mail delivery from cses",
+    );
+  });
+
+  it("commit given a local problem links the README of its unit", async () => {
+    const dir = repo();
+    put(dir, "questions/mail_delivery/README.md", 'refs: "https://example.org/p/1"\n');
+
+    await run(dir, ["questions/mail_delivery", "--site", "cses", "--yes"]);
+
+    expect(parseCommitMessage(lastMessage(dir))).toMatchObject({
+      link: "https://example.org/p/1",
+    });
+    expect(git(dir, "show", "--name-only", "--format=")).toBe(
+      "questions/mail_delivery/README.md\nquestions/mail_delivery/main.cpp\n",
+    );
+  });
+
+  it("commit given every id by hand writes no contest it cannot know", async () => {
+    const dir = repo();
+
+    await run(dir, [
+      "contest/189",
+      "--site",
+      "atcoder",
+      "--name",
+      "atcoder beginner contest 485",
+      "--problem",
+      "a=atcoder:abc485_c",
+      "--problem",
+      "B=atcoder:abc485_d",
+      "--yes",
+    ]);
+
+    expect(parseCommitMessage(lastMessage(dir))).toMatchObject({
+      contest: null,
+      problems: [
+        { id: "atcoder:abc485_c", path: "contest/189/a.cpp" },
+        { id: "atcoder:abc485_d", path: "contest/189/b.cpp" },
+      ],
+    });
+  });
+
+  it("commit given every solution excepted skips the unit", async () => {
+    const dir = repo();
+    const before = state(dir);
+
+    const result = await run(dir, ["questions/mail_delivery", "--except", "main", "--yes"]);
+
+    expect(result.out).toContain("skipped questions/mail_delivery: every solution is excluded");
+    expect(state(dir)).toEqual(before);
+  });
+
+  it("commit given an empty contest name without a suggestion skips the unit", async () => {
+    const dir = repo();
+    const before = state(dir);
+
+    const result = await run(dir, ["contest/189"], ["gempro", ""]);
+
+    expect(result.out).toContain("skipped contest/189: no name");
+    expect(state(dir)).toEqual(before);
+  });
+
+  it.each<[string, string[], string]>([
+    [
+      "tem_que_saber/bfs/10/main.cpp",
+      [],
+      "feat: add question 10 from tem que saber - bfs from gempro",
+    ],
+    ["gempro/seletiva_2/x/a.cpp", ["--name", "x"], "feat: add contest x from gempro"],
+  ])("commit given %s and yes takes the site from the path", async (path, args, title) => {
+    const dir = repo();
+    put(dir, path, cpp("g"));
+
+    const result = await run(dir, [path.slice(0, path.lastIndexOf("/")), ...args, "--yes"]);
+
+    expect(result.err).toBe("");
+    expect(git(dir, "log", "-1", "--format=%s").trim()).toBe(title);
+  });
+
+  it("commit given virtual on a question fails and writes nothing", async () => {
+    const dir = repo();
+    const before = state(dir);
+
+    const result = await run(dir, [
+      "questions/mail_delivery",
+      "--site",
+      "cses",
+      "--virtual",
+      "--yes",
+    ]);
+
+    expect(result.err).toContain("only a contest can be virtual");
+    expect(state(dir)).toEqual(before);
+  });
+
+  it.each<[Record<string, string>, string | undefined, string]>([
+    [{ HOME: "/home/x" }, undefined, "/home/x/comp"],
+    [{ HOME: "/home/x" }, "~/other", "/home/x/other"],
+    [{}, undefined, "comp"],
+    [{}, "rel", "/work/rel"],
+  ])("comp path given env %o and path %s is %s", (env, path, expected) => {
+    expect(compPath(env, "/work", path)).toBe(expected);
   });
 
   it("commit with nothing pending says so", async () => {

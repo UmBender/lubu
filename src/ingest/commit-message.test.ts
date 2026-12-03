@@ -68,6 +68,18 @@ describe("commit message", () => {
     expect(parseCommitMessage("fix: readme\n\nKind: contest\n")).toBeNull();
   });
 
+  it.each<[string, string]>([
+    ["a title of another kind", "feat: add notes\n\nKind: contest\nLubu-Commit: 1\n"],
+    ["trailers without a Kind", "feat: add question x from cses\n\nLubu-Commit: 1\n"],
+    [
+      "no problem",
+      "feat: add question x from cses\n\nKind: question\nloose line\nLubu-Commit: 1\n",
+    ],
+    ["a title alone", "Lubu-Commit: 1\n"],
+  ])("parse commit message given %s returns null", (_what, message) => {
+    expect(parseCommitMessage(message)).toBeNull();
+  });
+
   it("canonical site given a known alias returns the name used in titles", () => {
     expect(canonicalSite("CF")).toBe("codeforces");
     expect(canonicalSite("codefoces")).toBe("codeforces");

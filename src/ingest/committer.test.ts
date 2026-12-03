@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { chmodSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { hermeticGitEnv, cpp } from "../../tests/fixtures/comp-repo.ts";
+import { createRepo, hermeticGitEnv, cpp } from "../../tests/fixtures/comp-repo.ts";
 import {
   CF_PROBLEM_LINK,
   createPendingComp,
@@ -12,6 +12,7 @@ import {
 } from "../../tests/fixtures/pending-comp.ts";
 import {
   commitUnit,
+  contestId,
   lastContestName,
   nextContestName,
   pendingChanges,
@@ -132,6 +133,125 @@ describe("committer", () => {
     const dir = repo();
     expect(lastContestName(dir, ENV, "atcoder")).toBe("atcoder beginner contest 483");
     expect(lastContestName(dir, ENV, "gempro")).toBeNull();
+  });
+
+  it("pending changes leaves out links, lone readmes, stray files and new auxiliaries", () => {
+    const dir = repo();
+    put(dir, "contest/179/a/main.cpp", cpp("another a"));
+    put(dir, "questions/lonely/README.md", "# lonely\n");
+    put(dir, "scratch/x.cpp", cpp("scratch"));
+    symlinkSync("main.cpp", join(dir, "questions/mail_delivery/link.cpp"));
+
+    const changes = pendingChanges(dir, ENV, RULES);
+
+    const reason = (path: string) => changes.leftOut.find((f) => f.path === path)?.reason;
+    expect(reason("contest/179/a/main.cpp")).toContain("auxiliary");
+    expect(reason("questions/lonely/README.md")).toContain("no pending solution");
+    expect(reason("scratch/x.cpp")).toContain("outside every folder layout");
+    expect(reason("questions/mail_delivery/link.cpp")).toBe("not a regular file");
+    expect(changes.units.map((u) => u.unit)).not.toContain("contest/179");
+  });
+
+  it("pending changes leaves out a deleted solution", () => {
+    const dir = repo();
+    rmSync(join(dir, "contest/179/a.cpp"));
+
+    const left = pendingChanges(dir, ENV, RULES).leftOut;
+
+    expect(left.find((f) => f.path === "contest/179/a.cpp")?.reason).toContain("deleted");
+  });
+
+  it("pending changes reads the readme next to a solution before the unit one", () => {
+    const dir = repo();
+    put(dir, "contest/13/README.md", 'refs: "https://example.org/unit"\n');
+    put(dir, "contest/13/a/README.md", 'refs: "https://example.org/a"\n');
+    put(dir, "contest/13/a/main.cpp", cpp("13a"));
+    put(dir, "contest/13/b/main.cpp", cpp("13b"));
+
+    const unit = pendingChanges(dir, ENV, RULES).units.find((u) => u.unit === "contest/13");
+
+    expect(unit?.mains.map((m) => m.readmeUrl)).toEqual([
+      "https://example.org/a",
+      "https://example.org/unit",
+    ]);
+    expect(unit?.files).toEqual([
+      "contest/13/README.md",
+      "contest/13/a/README.md",
+      "contest/13/a/main.cpp",
+      "contest/13/b/main.cpp",
+    ]);
+  });
+
+  it.each<[string, string]>([
+    ["questions", "not the top folder"],
+    ["..", "not a git repository"],
+  ])("pending changes given the folder %s fails", (folder, message) => {
+    const dir = repo();
+
+    expect(() => pendingChanges(join(dir, folder), ENV, RULES)).toThrow(message);
+  });
+
+  it.each<[string, string, string]>([
+    ["codeforces", "2276", "cf:2276"],
+    ["atcoder", "atcoder:abc485", "atcoder:abc485"],
+    ["obi", "obi:2024", "obi:2024"],
+  ])("contest id of %s %s is %s", (site, text, id) => {
+    expect(contestId(site, text)).toBe(id);
+  });
+
+  it.each<[string, string, string]>([
+    ["atcoder", "cf:2276", "atcoder:<code>"],
+    ["cses", "12", "<site>:<code>"],
+  ])("contest id of %s given %s fails", (site, text, message) => {
+    expect(() => contestId(site, text)).toThrow(message);
+  });
+
+  it("problem for a path outside every layout fails", () => {
+    expect(() =>
+      problemFor({
+        kind: "question",
+        virtual: false,
+        site: "cses",
+        name: "x",
+        list: null,
+        contest: null,
+        path: "x.cpp",
+        readmeUrl: null,
+      }),
+    ).toThrow("outside every folder layout");
+  });
+
+  it("last contest name skips questions and infers the site from the name", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lubu-commit-history-"));
+    dirs.push(dir);
+    const date = "2026-01-01T12:00:00-03:00";
+    createRepo(dir, [
+      { subject: "add: contest atcoder beginner contest 406", date, write: { a: "1" } },
+      { subject: "add: contest seletiva", date, write: { a: "2" } },
+      { subject: "add: question frog from atcoder", date, write: { a: "3" } },
+      { subject: "notes", date, write: { a: "4" } },
+    ]);
+
+    expect(lastContestName(dir, ENV, "atcoder")).toBe("atcoder beginner contest 406");
+  });
+
+  it("last contest name given a repository without commits is null", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lubu-commit-empty-"));
+    dirs.push(dir);
+    createRepo(dir, []);
+
+    expect(lastContestName(dir, ENV, "atcoder")).toBeNull();
+  });
+
+  it("commit unit given a refusing hook says the files stay staged", () => {
+    const dir = repo();
+    put(dir, ".git/hooks/pre-commit", "#!/bin/sh\nexit 1\n");
+    chmodSync(join(dir, ".git/hooks/pre-commit"), 0o755);
+
+    expect(() => commitUnit(dir, ENV, ["questions/mail_delivery/main.cpp"], "x\n")).toThrow(
+      "stay staged",
+    );
+    expect(git(dir, "diff", "--cached", "--name-only")).toBe("questions/mail_delivery/main.cpp\n");
   });
 
   it("commit unit commits only its files with the given message and no extra author", () => {
