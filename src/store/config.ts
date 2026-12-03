@@ -5,6 +5,19 @@ import { z } from "zod";
 
 // The user's own settings, outside git: `<data dir>/config.yaml` (T04).
 
+export const PlanMixSchema = z.object({
+  upsolve: z.number().int().min(0).optional(),
+  "weak-topic": z.number().int().min(0).optional(),
+  review: z.number().int().min(0).optional(),
+  "new-problem": z.number().int().min(0).optional(),
+});
+
+export const PlanConfigSchema = z.object({
+  size: z.number().int().min(0).optional(),
+  mix: PlanMixSchema.optional(),
+  contestOffset: z.number().optional(),
+});
+
 export const UserConfigSchema = z.object({
   handles: z
     .object({
@@ -22,6 +35,7 @@ export const UserConfigSchema = z.object({
         .optional(),
     })
     .optional(),
+  plan: PlanConfigSchema.optional(),
 });
 export type UserConfig = z.infer<typeof UserConfigSchema>;
 

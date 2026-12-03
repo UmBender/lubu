@@ -100,6 +100,18 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   do CF não tentados (estimativa −200, 0, +200) para conferir. Cada
   execução sem `--dry-run` grava um retrato em `skill_estimate`. O
   catálogo (`catalog_problem`) vem do `lubu sync judges`.
+- `lubu plan [--new] [--skip <id>] [--dry-run] [--report]` gera e
+  acompanha um plano de estudos determinístico em `plan_item` a partir do
+  modelo de habilidade (ADR-T10-1, ADR-T10-2): por padrão 10 itens (4 upsolve com
+  estimativa de contest = prática − 120, 3 tópico fraco com CF e fallback
+  CSES, 1 revisão espaçada em 7/21/60/180 dias, só do que teve falha antes do AC
+  ou foi lento num contest, e 2 problemas novos, que também ficam com as
+  vagas que sobram),
+  configuráveis em `config.yaml` (`plan: {size, mix, contestOffset}`).
+  Sem flags, reconcilia conclusões (primeiro AC após `created_at`) e lista
+  os pendentes; `--new` expira os pendentes e grava um plano novo;
+  `--skip <id>` marca como `skipped`; `--dry-run` imprime sem gravar e
+  `--report` mostra o total de candidatos por tipo.
 - `lubu estimate [--only <sites>] [--limit n] [--dry-run] [--force]
   [--pilot n] [--report]` estima o rating na escala do CF para problemas
   sem dificuldade (`local`, `gempro`, `dmoj`, `cf` e `atcoder` sem rating;

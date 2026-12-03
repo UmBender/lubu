@@ -27,9 +27,12 @@ export default defineConfig({
         // Below 100: `?? null` fallbacks for optional judge fields and guards
         // for answers the recorded fixtures never give; see the T04 Log.
         "src/judges/**": { lines: 99, statements: 98, functions: 100, branches: 84 },
+        // Below 100: defensive guards for undated/malformed records and rare
+        // tiebreak fallbacks; see the T10 Log.
+        "src/plan/**": { lines: 98, statements: 96, functions: 100, branches: 85 },
         // Below 100: `?? 0` fallbacks forced by noUncheckedIndexedAccess and
         // ties the data never produce; see the T09 Log.
-        "src/skills/**": { lines: 100, statements: 99, functions: 100, branches: 87 },
+        "src/skills/**": { lines: 100, statements: 99, functions: 100, branches: 88 },
         "src/store/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
         "src/taxonomy/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
       },

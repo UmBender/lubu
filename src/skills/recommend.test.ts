@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { CF_SITE_URL } from "../judges/codeforces.ts";
+import { CSES_SITE_URL } from "../judges/cses.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import {
   buildTagIndex,
   cfProblemUrl,
+  csesProblemUrl,
+  pickCatalogEntry,
   suggest,
   suggestionTargets,
   type CatalogEntry,
@@ -150,5 +153,33 @@ describe("suggestions", () => {
 
     // Assert
     expect(picks.map((p) => p.problem)).toEqual([null, null, null]);
+  });
+
+  it("pickCatalogEntry prefers exact target then closest inside tolerance and skips taken", () => {
+    // Arrange
+    const catalog = [
+      entry("100A", 1800, ["graphs"], 500),
+      entry("200A", 2000, ["graphs"], 500),
+      entry("250A", 2000, ["graphs"], 500),
+      entry("300A", 1900, ["graphs"], 500),
+    ];
+
+    // Act and Assert
+    expect(pickCatalogEntry(catalog, 1900, 1940, 100, new Set())?.code).toBe("300A");
+    expect(pickCatalogEntry(catalog, 1900, 1940, 100, new Set(["cf:300A"]))?.code).toBe("250A");
+    expect(
+      pickCatalogEntry(
+        catalog,
+        1900,
+        1940,
+        100,
+        new Set(["cf:300A", "cf:250A", "cf:200A", "cf:100A"]),
+      ),
+    ).toBeNull();
+  });
+
+  it("csesProblemUrl points at the CSES task page", () => {
+    // Act and Assert
+    expect(csesProblemUrl("1639")).toBe(`${CSES_SITE_URL}/problemset/task/1639`);
   });
 });

@@ -1,4 +1,5 @@
 import { CF_SITE_URL } from "../judges/codeforces.ts";
+import { CSES_SITE_URL } from "../judges/cses.ts";
 import { mapTag } from "../taxonomy/taxonomy.ts";
 import type { Taxonomy } from "../taxonomy/types.ts";
 import { clampRating } from "./difficulty.ts";
@@ -39,6 +40,10 @@ export function cfProblemUrl(contestId: string, idx: string): string {
   return `${CF_SITE_URL}/contest/${contestNumber(contestId)}/problem/${idx}`;
 }
 
+export function csesProblemUrl(code: string): string {
+  return `${CSES_SITE_URL}/problemset/task/${code}`;
+}
+
 /** Node → catalog problems whose tags map to it or to a descendant. */
 export function buildTagIndex(
   catalog: readonly CatalogEntry[],
@@ -66,13 +71,41 @@ export function buildTagIndex(
 }
 
 /** Newest contest first, then the most solved, then the letter. */
-function compare(a: CatalogEntry, b: CatalogEntry): number {
+export function compareCatalogEntries(a: CatalogEntry, b: CatalogEntry): number {
   const contest =
     Number(contestNumber(b.contestId ?? "")) - Number(contestNumber(a.contestId ?? ""));
   if (contest !== 0) return contest;
   const solved = (b.solvedCount ?? -1) - (a.solvedCount ?? -1);
   if (solved !== 0) return solved;
   return (a.idx ?? "") < (b.idx ?? "") ? -1 : 1;
+}
+
+type RatedCatalogEntry = CatalogEntry & { rating: number; contestId: string; idx: string };
+
+/** Picks exact target first, else closest to rawTarget within tolerance, skipping taken. */
+export function pickCatalogEntry(
+  candidates: readonly CatalogEntry[],
+  target: number,
+  rawTarget: number,
+  tolerance: number,
+  taken: ReadonlySet<string>,
+): CatalogEntry | null {
+  const usable = candidates.filter(
+    (e): e is RatedCatalogEntry =>
+      e.rating !== null &&
+      e.contestId !== null &&
+      e.idx !== null &&
+      !taken.has(`cf:${e.code}`) &&
+      Math.abs(e.rating - target) <= tolerance,
+  );
+  usable.sort((a, b) => {
+    const exact = (a.rating === target ? 0 : 1) - (b.rating === target ? 0 : 1);
+    if (exact !== 0) return exact;
+    const dist = Math.abs(a.rating - rawTarget) - Math.abs(b.rating - rawTarget);
+    if (dist !== 0) return dist;
+    return compareCatalogEntries(a, b);
+  });
+  return usable[0] ?? null;
 }
 
 /**
@@ -94,7 +127,7 @@ export function suggest(
         e.idx !== null &&
         !attempted.has(`cf:${e.code}`),
     )
-    .sort(compare);
+    .sort(compareCatalogEntries);
   return suggestionTargets(estimate).map((target) => {
     const best = candidates.find((e) => e.rating === target && !taken.has(`cf:${e.code}`));
     if (best === undefined) return { target, problem: null };
