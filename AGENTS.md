@@ -138,7 +138,9 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `left out`, com o motivo. Pergunta o que falta e confirma cada commit
   (`--yes` não pergunta e falha se faltar algo); recusa se já houver algo
   no stage. `--name`, `--list`, `--contest`, `--virtual`, `--except`,
-  `--problem` e `--link` valem para uma unidade só: diga a pasta. Cada
+  `--problem` e `--link` valem para uma unidade só: diga a pasta. Um item
+  de lista do gempro que o banco já conhece sai com o id `gempro:<slug>`,
+  lido sem escrever no banco (ADR-T15-1). Cada
   commit grava no banco um AC `commit` por problema, com o hash do commit,
   sem repetir um AC já registrado (ADR-T06-1); `--dry-run` não grava nada.
 - `lubu submit <arquivo> <veredicto> [--problem <p>] [-p <comp>]

@@ -1,7 +1,7 @@
 ---
 id: T15
 title: Commit de questão do gempro com id provisório
-status: in-progress
+status: review
 wave: 0
 branch: fix/commit-gempro-list-id
 depends_on: [T05, T06, T11]
@@ -104,12 +104,12 @@ sem agente.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T15): …`
-- [ ] tests — `test(T15): …`
-- [ ] models — `feat(T15): …`
-- [ ] behaviour — `fix(T15): …`
-- [ ] quality — `chore(T15): …`
-- [ ] docs — `docs(T15): …`
+- [x] spec — `docs(T15): …`
+- [x] tests — `test(T15): …`
+- [x] models — `feat(T15): …`
+- [x] behaviour — `fix(T15): …`
+- [x] quality — `refactor(T15): …`
+- [x] docs — `docs(T15): …`
 
 ## Notas para o batch
 
@@ -122,3 +122,28 @@ sem agente.
 - 2026-12-03 — Bug achado ao registrar no `~/comp` as soluções que estavam
   em `~/comp_temp`; contornado com `--problem`. Nota criada; nenhum código
   mudado.
+- 2026-12-03 — Bug: o `lubu commit` de um item de lista do gempro escrevia o
+  id `local:` mesmo com o problema no banco, e podia gravar um segundo AC.
+  Causa confirmada: o id vinha só do caminho e do título
+  (`problemFor`), sem consultar o banco (ADR-T11-2). Corrigido em
+  `src/ingest/known-id.ts` (ADR-T15-1). Regressão:
+  `tests/regressions/T15-commit-gempro-list-id.test.ts`, vermelha antes da
+  correção ("uses the judge id" e "records no second accept").
+- O segundo AC só aparecia quando **não** havia alias do provisório (ex.:
+  `lubu submit --problem gempro:<slug>`); com alias, o `recordCommit` já o
+  seguia e só o trailer saía errado.
+- O `sync gempro` só grava no banco os problemas que eu submeti ou que têm
+  pendência. Um item nunca visto (ex.: o `bfs/16` do *Goal*, se nunca foi
+  submetido nem registrado) continua provisório até o próximo sync. Nota
+  acrescentada em *Out of scope*.
+- Os testes usam o item 9, que é o que as fixtures gravadas do gempro têm
+  como AC meu (a reprodução usou o 10).
+- *Files owned*: acrescentados `src/store/db.ts` e `db.test.ts`
+  (`openDatabaseReadOnly`, para o `--dry-run` não escrever) e o
+  `AGENTS.md`.
+- Qualidade: o primeiro `pnpm coverage` falhou (branches de `src/cli/**` em
+  99,22%) por dois fallbacks novos; passaram para a consulta, com dois casos
+  de teste a mais. Limiares inalterados.
+- Gates: `pnpm check` verde (773 testes), `pnpm coverage` verde,
+  `pnpm test:fuzz` verde (57 testes). Não rodei o `lubu` sobre o `~/comp`
+  nem sobre os meus dados reais.
