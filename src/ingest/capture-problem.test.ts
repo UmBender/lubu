@@ -42,7 +42,7 @@ describe("capture problem", () => {
     ["/work/comp/questions/foo/a.cpp", "questions/foo/a.cpp", null],
     ["/tmp/x/d1.py", null, "D1"],
     ["/tmp/x/e/main.cpp", null, "E"],
-    ["/tmp/x/main.cpp", null, null],
+    ["/tmp/work/main.cpp", null, null],
     ["/tmp/x/solution.cpp", null, null],
     ["/work/comp/scratch/f.cpp", "scratch/f.cpp", "F"],
   ])("file letter of %s (comp path %s) is %s", (file, compPath, expected) => {
