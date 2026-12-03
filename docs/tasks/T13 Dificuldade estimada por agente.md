@@ -1,7 +1,7 @@
 ---
 id: T13
 title: Dificuldade estimada por agente
-status: review
+status: done
 wave: 0
 branch: task/T13-agent-difficulty
 depends_on: [T08, T09]
