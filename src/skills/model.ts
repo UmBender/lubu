@@ -174,6 +174,16 @@ export async function computeSkills(options: SkillOptions): Promise<SkillReport>
     .selectFrom("participation")
     .select(["contest_id", "started_at"])
     .execute();
+  const estimates = await db
+    .selectFrom("difficulty_estimate")
+    .select(["problem_id", "rating"])
+    .orderBy("created_at", "desc")
+    .orderBy("id", "desc")
+    .execute();
+  const agentEstimates = new Map<string, number>();
+  for (const e of estimates) {
+    if (!agentEstimates.has(e.problem_id)) agentEstimates.set(e.problem_id, e.rating);
+  }
 
   const cses = csesDifficulty(catalog);
   const problemById = new Map(problems.map((p) => [p.id, p]));
@@ -226,6 +236,7 @@ export async function computeSkills(options: SkillOptions): Promise<SkillReport>
         difficultyScale: problem.difficulty_scale,
       },
       cses.ratings,
+      agentEstimates,
     );
     if (difficulty === null) {
       site.unrated++;
