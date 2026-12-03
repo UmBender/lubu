@@ -5,7 +5,7 @@ export default defineConfig({
     include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
     setupFiles: ["tests/setup.ts"],
     // Room for a slow, busy machine: limits are not what the tests check.
-    testTimeout: 20_000,
+    testTimeout: 60_000,
     // `.only` fails the run instead of silently skipping the rest.
     allowOnly: false,
     coverage: {
