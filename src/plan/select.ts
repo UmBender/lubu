@@ -1,6 +1,7 @@
 import { formatReason } from "./reason.ts";
 import {
   PLAN_KINDS,
+  SPILL_ORDER,
   type CandidatesByKind,
   type PlanCandidate,
   type PlanKind,
@@ -8,7 +9,7 @@ import {
   type SelectedPlanItem,
 } from "./types.ts";
 
-// Mix, overflow, topic-freshness preference and deduplication (ADR-T10-1).
+// Mix, overflow, topic-freshness preference and deduplication (ADR-T10-1, ADR-T10-2).
 
 export function selectPlan(
   candidates: CandidatesByKind,
@@ -44,22 +45,14 @@ export function selectPlan(
     return got;
   };
 
-  // Pass 1: mix order with forward carry when a type runs out.
-  let carry = 0;
+  // Each kind takes its own quota first.
   for (const kind of PLAN_KINDS) {
-    if (picked.length >= settings.size) break;
-    const budget = settings.mix[kind] + carry;
-    const want = Math.min(settings.size - picked.length, budget);
-    const got = take(kind, want);
-    carry = budget - got;
+    take(kind, Math.min(settings.size - picked.length, settings.mix[kind]));
   }
 
-  // Pass 2: wrap around if slots remain up to `size`.
-  if (picked.length < settings.size) {
-    for (const kind of PLAN_KINDS) {
-      if (picked.length >= settings.size) break;
-      take(kind, settings.size - picked.length);
-    }
+  // Slots left over go to new problems before anything else.
+  for (const kind of SPILL_ORDER) {
+    take(kind, settings.size - picked.length);
   }
 
   return picked.map((candidate, index) => ({

@@ -11,6 +11,7 @@ import {
 } from "../skills/recommend.ts";
 import { mapTag } from "../taxonomy/taxonomy.ts";
 import type { Taxonomy } from "../taxonomy/types.ts";
+import type { SlowSolve } from "./slow.ts";
 import {
   REVIEW_INTERVALS_DAYS,
   TARGET_OFFSET,
@@ -84,6 +85,9 @@ export interface ReviewInput {
   attempts: readonly ReviewAttemptFact[];
   completedReviewAttemptIds: ReadonlySet<number>;
   csesRatings: ReadonlyMap<string, number>;
+  /** Latest agent estimate per problem id (ADR-T13-1). */
+  agentEstimates: ReadonlyMap<string, number>;
+  slowSolves: ReadonlyMap<string, SlowSolve>;
   practiceEstimate: number;
   nowMs: number;
 }
@@ -383,12 +387,13 @@ export function reviewCandidates(input: ReviewInput): ReviewCandidate[] {
         difficultyScale: problem.difficultyScale,
       },
       input.csesRatings,
+      input.agentEstimates,
     );
     if (difficulty === null) continue;
     const outcome = outcomeById.get(problem.id);
     if (outcome === undefined || !outcome.solved || outcome.date === null) continue;
-    const abovePractice = difficulty.rating > input.practiceEstimate;
-    if (outcome.failures === 0 && !abovePractice) continue;
+    const slow = input.slowSolves.get(problem.id) ?? null;
+    if (outcome.failures === 0 && slow === null) continue;
 
     let lastAcMs = parseIsoMs(outcome.date);
     if (lastAcMs === null) continue;
@@ -421,7 +426,7 @@ export function reviewCandidates(input: ReviewInput): ReviewCandidate[] {
         rating: difficulty.rating,
         practiceEstimate: input.practiceEstimate,
         failuresBeforeAc: outcome.failures,
-        abovePractice,
+        slow,
         stage,
         intervalDays,
         lastAcAt,

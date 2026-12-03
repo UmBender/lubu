@@ -30,7 +30,10 @@ export function formatReason(candidate: PlanCandidate): string {
           `${candidate.failuresBeforeAc} ${candidate.failuresBeforeAc === 1 ? "failure" : "failures"} before AC`,
         );
       }
-      if (candidate.abovePractice) causes.push("above practice estimate");
+      if (candidate.slow !== null) {
+        const { minutes, thresholdMinutes } = candidate.slow;
+        causes.push(`slow solve (${r(minutes)} min, own p75 ${r(thresholdMinutes)} min)`);
+      }
       return `review (${candidate.intervalDays}d after ${candidate.lastAcAt.slice(0, 10)}): ${causes.join(", ")}; rating ${candidate.rating} vs practice ${r(candidate.practiceEstimate)}`;
     }
     case "new-problem": {

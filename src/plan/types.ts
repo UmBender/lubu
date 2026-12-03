@@ -1,13 +1,14 @@
 import type { UserConfig } from "../store/config.ts";
+import type { SlowSolve } from "./slow.ts";
 import { PLAN_KINDS } from "../store/schema.ts";
 
-// Study plan types, constants and defaults (ADR-T10-1).
+// Study plan types, constants and defaults (ADR-T10-1, ADR-T10-2).
 
 export { PLAN_KINDS };
 export type PlanKind = (typeof PLAN_KINDS)[number];
 export type PlanMix = Record<PlanKind, number>;
 
-export const GENERATOR_VERSION = 1;
+export const GENERATOR_VERSION = 2;
 export const DEFAULT_PLAN_SIZE = 10;
 export const DEFAULT_CONTEST_OFFSET = 120;
 export const UPSOLVE_RATING_HEADROOM = 300;
@@ -16,6 +17,11 @@ export const WEAK_TOPIC_MIN_SIGMA = 1;
 export const TARGET_OFFSET = 100;
 export const TARGET_TOLERANCE = 100;
 export const REVIEW_INTERVALS_DAYS = [7, 21, 60, 180] as const;
+export const SLOW_PERCENTILE = 0.75;
+export const SLOW_PEER_WINDOW = 100;
+export const SLOW_MIN_PEERS = 8;
+/** Who gets the slots that a kind could not fill, in this order. */
+export const SPILL_ORDER = ["new-problem", "upsolve", "weak-topic", "review"] as const;
 
 export interface PlanSettings {
   size: number;
@@ -28,8 +34,8 @@ export const DEFAULT_PLAN_SETTINGS: PlanSettings = {
   mix: {
     upsolve: 4,
     "weak-topic": 3,
-    review: 2,
-    "new-problem": 1,
+    review: 1,
+    "new-problem": 2,
   },
   contestOffset: DEFAULT_CONTEST_OFFSET,
 };
@@ -90,7 +96,7 @@ export interface ReviewCandidate {
   rating: number;
   practiceEstimate: number;
   failuresBeforeAc: number;
-  abovePractice: boolean;
+  slow: SlowSolve | null;
   stage: number;
   intervalDays: number;
   lastAcAt: string;
