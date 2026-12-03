@@ -1,7 +1,7 @@
 ---
 id: T06
 title: Captura local das tentativas
-status: in-progress
+status: review
 wave: 0
 branch: task/T06-local-capture
 depends_on: [T02, T03, T04]
@@ -122,12 +122,12 @@ Decisões: [[ADR-T06-1 Local capture of attempts and contests]] e
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T06): specify local capture acceptance criteria`
-- [ ] tests — `test(T06): add failing tests for local capture`
-- [ ] models — `feat(T06): add capture types and migration`
-- [ ] behaviour — `feat(T06): implement local capture and reconciliation`
-- [ ] quality — `chore(T06): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T06): record local capture log`
+- [x] spec — `docs(T06): specify local capture acceptance criteria`
+- [x] tests — `test(T06): add failing tests for local capture`
+- [x] models — `feat(T06): add capture types and migration`
+- [x] behaviour — `feat(T06): implement local capture and reconciliation`
+- [x] quality — `chore(T06): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T06): record local capture log`
 
 ## Notas para o batch
 
@@ -141,3 +141,28 @@ Decisões: [[ADR-T06-1 Local capture of attempts and contests]] e
   código.
 - 2026-12-03 — Spec fechado no batch com as respostas do plano. Branch
   criada a partir de `task/T11-comp-committer`.
+- 2026-12-03 — Entrega completa (AC-1 a AC-11), sem usar a fatia menor.
+  `pnpm check` e `pnpm coverage` verdes (748 testes) e `pnpm test:fuzz`
+  verde. Limiares de ramos subiram: `ingest` 87 → 89, `judges` 84 → 86.
+- 2026-12-03 — Teste corrigido em commit próprio (`test(T06): fix the file
+  without a letter case`): `/tmp/x/main.cpp` é o problema X pela regra da
+  pasta com letra; o caso sem letra passou a usar `/tmp/work/main.cpp`.
+- 2026-12-03 — Mudanças em testes antigos, no commit `test`: os do `lubu
+  commit` passam a usar um `LUBU_HOME` temporário (agora ele grava no
+  banco) e a lista de migrações ganhou a `0006-capture`. No passo de
+  qualidade entraram testes para os ramos da linha de comando que
+  faltavam.
+- 2026-12-03 — Escolhas sem o dono (`UNATTENDED CHOICE`) estão nos dois
+  ADRs. **Para o dono decidir:** com a regra "só candidato único", duas
+  falhas do mesmo problema a menos de 10 minutos ficam ambíguas no sync
+  (nada é vinculado, ele avisa e as do judge entram como não capturadas);
+  o `--submission` evita. Recomendação no
+  [[ADR-T06-2 Local attempts first, the judge completes them]]: parear em
+  ordem de tempo quando os números batem.
+- 2026-12-03 — Limites: o `lubu log` não mostra diff entre tentativas; não
+  há comando para corrigir ou apagar uma tentativa; `--local`, `--sure` e
+  `--case` ficaram fora.
+- 2026-12-03 — **Não verificado:** a rodada de fumaça na cópia dos dados
+  (`LUBU_HOME=.lubu/t06 node bin/lubu.js log`) foi recusada pelas
+  permissões do batch. A migração `0006` só rodou em bancos de teste. Para
+  o dono: rodar esse comando antes de usar nos dados reais.

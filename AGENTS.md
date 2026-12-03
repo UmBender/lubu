@@ -74,7 +74,13 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   importa minhas submissões antigas e participações no CF e grava as tags
   como rótulos. Os handles ficam em `<dados>/config.yaml`
   (`handles: {codeforces: …, atcoder: …}`); as respostas, em
-  `<dados>/cache/` (24 h para catálogos, 1 h para os meus dados).
+  `<dados>/cache/` (24 h para catálogos, 1 h para os meus dados). Uma
+  submissão que eu já registrei com `lubu submit` ou `lubu commit` completa
+  a minha tentativa em vez de virar outra (ADR-T06-2): pelo id da
+  submissão, senão pelo candidato único do mesmo problema em ±10 min com
+  veredicto compatível. O veredicto do judge vence o meu (que fica em
+  `claimed_verdict`); o que veio depois do `capture_since` sem registro meu
+  entra como não capturado.
 - A fonte `gempro` (ADR-T05-1) lê a API JSON do Gempro Judge: contests,
   listas e problemas são públicos; as minhas submissões pedem
   `LUBU_GEMPRO_USER` e `LUBU_GEMPRO_PASSWORD` (ou `LUBU_GEMPRO_TOKEN`) no
@@ -132,8 +138,43 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `left out`, com o motivo. Pergunta o que falta e confirma cada commit
   (`--yes` não pergunta e falha se faltar algo); recusa se já houver algo
   no stage. `--name`, `--list`, `--contest`, `--virtual`, `--except`,
-  `--problem` e `--link` valem para uma unidade só: diga a pasta. Ainda não
-  grava tentativas no banco.
+  `--problem` e `--link` valem para uma unidade só: diga a pasta. Cada
+  commit grava no banco um AC `commit` por problema, com o hash do commit,
+  sem repetir um AC já registrado (ADR-T06-1); `--dry-run` não grava nada.
+- `lubu submit <arquivo> <veredicto> [--problem <p>] [-p <comp>]
+  [-t <n>] [--time <t>] [--memory <m>] [--msg <texto>] [--note <texto>]
+  [--submission <id|URL>]` registra uma submissão (AC WA TLE MLE RE CE PE
+  UNKNOWN, em qualquer caixa) com o código enviado, sem rede e sem agente.
+  O problema vem de `--problem` (`<site>:<code>`, URL, `2154B` ou a letra
+  no contest aberto), senão da letra do arquivo no contest aberto, do
+  `README.md` ou da tentativa anterior do mesmo arquivo do `~/comp`; senão
+  ele pergunta (ou falha sem terminal). O primeiro `submit` grava
+  `capture_since` no `config.yaml`.
+- `lubu contest start <contest> [--virtual] [--site <site>]` abre a
+  participação (id como `cf:2154`, número do CF, URL do CF, AtCoder ou
+  gempro, ou um nome livre) e `lubu contest stop` a fecha e resume; os
+  `submit` do intervalo entram nela. Só há um contest aberto por vez.
+- `lubu log [-n <n>] [--problem <id>]` lista as tentativas, da mais nova
+  para a mais antiga, e o contest aberto.
+
+## Como usar durante um contest
+
+1. Antes de começar: `lubu contest start 2154` (ou a URL, ou
+   `lubu contest start "treino de sabado"`; com `--virtual` se for
+   virtual).
+2. A cada submissão, certa ou errada, na pasta das soluções:
+   `lubu submit b.cpp wa -t 3`. O código é guardado como está no arquivo,
+   então registre **antes** de editar de novo. A letra do arquivo diz o
+   problema; se errar, use `--problem`.
+3. Quando o judge mostra o id da submissão, `--submission <id ou URL>`
+   garante o vínculo no sync (importante com duas falhas seguidas do mesmo
+   problema em menos de 10 minutos, que sem o id ficam ambíguas).
+4. No fim: `lubu contest stop` e, com calma, `lubu commit` no `~/comp`.
+5. Depois, com rede: `lubu sync judges` completa o que o judge souber
+   (veredicto, tempo, memória, teste) e `lubu log` mostra o resultado.
+
+O `lubu log` serve para conferir o que foi gravado; ainda não há comando
+para corrigir ou apagar uma tentativa.
 
 ## Skills de agente
 

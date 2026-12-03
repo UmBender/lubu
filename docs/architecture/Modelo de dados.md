@@ -57,6 +57,8 @@ erDiagram
         integer rating_before
         integer rating_after
         text source
+        text captured_start_at "do lubu contest start"
+        text captured_end_at "nulo enquanto aberto"
     }
     attempt {
         integer id PK
@@ -71,6 +73,11 @@ erDiagram
         text code_path
         text identity_confidence
         text external_id
+        text note
+        text claimed_verdict "o que eu disse"
+        text verified_at "quando o judge confirmou"
+        integer uncaptured
+        text commit_sha
     }
     agent_run {
         integer id PK
@@ -159,7 +166,10 @@ pelo código.
   - veredicto em `AC`, `WA`, `TLE`, `MLE`, `RE`, `CE`, `PE` ou `UNKNOWN`;
   - `code_sha256` (64 hex) e `code_path` ou existem juntos ou faltam
     juntos;
-  - `submitted_at` e a precisão andam juntos.
+  - `submitted_at` e a precisão andam juntos;
+  - `claimed_verdict` na mesma lista de veredictos (migração `0006`).
+- `participation`: no máximo uma aberta (`captured_start_at` preenchido e
+  `captured_end_at` nulo) em todo o banco (migração `0006`).
 - `problem_label`:
   - confiança em (0, 1];
   - `agent_run_id` presente se, e só se, `source = 'agent'`.
@@ -189,8 +199,9 @@ Dentro dele:
 - `code/`;
 - `cache/<host>/<sha256 da url>.json`: respostas das APIs com url e data
   ([[ADR-T04-1 Judge sync - network, cache and sources]]);
-- `config.yaml`: as configurações do usuário, fora do git. Por enquanto,
-  `handles: {codeforces: …, atcoder: …}` para o `lubu sync judges`.
+- `config.yaml`: as configurações do usuário, fora do git, como
+  `handles: {codeforces: …, atcoder: …}` para o `lubu sync judges` e
+  `capture_since`, gravado pelo primeiro `lubu submit`.
 
 ## Dados dos judges (T04)
 
@@ -203,6 +214,24 @@ Dentro dele:
   ([[ADR-T04-2 Resolving provisional problems and judge attempts]]).
 - `problem_label` com `source = 'judge-tag'` e `source_detail`
   `<fonte>:<tags>`.
+
+## Captura local (T06)
+
+Decisões em [[ADR-T06-1 Local capture of attempts and contests]] e
+[[ADR-T06-2 Local attempts first, the judge completes them]]; colunas da
+migração `0006`.
+
+- `lubu submit` grava `origin = 'submit'`, data `exact`, o código no
+  armazém e `source_ref` = caminho no `~/comp` (ou absoluto fora dele).
+- `lubu commit` grava `origin = 'commit'`, AC presumido, data `day` e
+  `commit_sha`; um AC já capturado do mesmo problema e código só ganha o
+  `commit_sha`.
+- `lubu contest start` grava a participação com `source = 'lubu'`; a do
+  judge reusa essa linha e só preenche o `external_id` e o rating.
+- O `sync judges` completa a tentativa local: `external_id`,
+  `verified_at`, o veredicto do judge em `verdict` (o meu em
+  `claimed_verdict`) e os campos vazios. `uncaptured = 1` marca a
+  submissão de depois do `capture_since` sem registro local.
 
 ## Modelo de habilidade (T09)
 
