@@ -185,3 +185,5 @@ database-free first slice]]): AC-1 a AC-5. AC-6 e AC-7 esperam a T06.
   `~/comp` real. Atenção a um `README.md` de contest que aponte para um
   problema só: pelas regras da importação, todas as letras ganham o mesmo
   id (`--contest` resolve no CF, AtCoder e CodeChef).
+- 2026-12-03 — Fatia AC-1 a AC-5 integrada na `main`. O status continua
+  `review` até o AC-6 e o AC-7.
