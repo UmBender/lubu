@@ -33,6 +33,7 @@ import { fetchStatement } from "../judges/statements.ts";
 import type { AgentRunner } from "../agents/runner.ts";
 import { gemproCredentials } from "../judges/gempro.ts";
 import { SOURCES, syncJudges, type Handles, type SourceId } from "../judges/sync.ts";
+import { commitCommand, type CommitOptions } from "./commit.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -76,6 +77,8 @@ export interface ProgramDeps {
   sleep: Sleep;
   /** The agent runner (agy in main.ts, a fake in tests). */
   runner: AgentRunner;
+  /** Asks the person at the terminal; absent when there is no terminal. */
+  ask?: (question: string) => Promise<string>;
 }
 
 export interface ImportCompOptions {
@@ -421,6 +424,11 @@ export async function estimateCommand(
   }
 }
 
+/** Gathers the values of a repeatable option. */
+function collect(value: string, previous: string[] | undefined): string[] {
+  return [...(previous ?? []), value];
+}
+
 /** The `lubu` command tree. Commands are added here as tasks land. */
 export function buildProgram(io: Output, deps: ProgramDeps): Command {
   const program = new Command("lubu")
@@ -456,6 +464,30 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
         await importCompCommand(io, deps, options);
       } catch (error) {
         // Everything the import throws is an Error (ours, node's, git's).
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("commit")
+    .description("commit the new solutions of ~/comp with a standard message, one unit at a time")
+    .argument("[folders...]", "units or folders of the repository (default: everything pending)")
+    .option("-p, --path <dir>", "the comp repository (default: ~/comp)")
+    .option("--site <site>", "the judge or site")
+    .option("--name <name>", "the contest, question or list item (one unit)")
+    .option("--list <name>", "the list of a list item (one unit)")
+    .option("--contest <id>", "the judge contest id (one unit)")
+    .option("--virtual", "mark the contest as virtual (one unit)")
+    .option("--except <file>", "leave a file out (repeatable, one unit)", collect)
+    .option("--problem <file=id>", "the problem id of a file (repeatable, one unit)", collect)
+    .option("--link <url>", "link of the problem or contest (one unit)")
+    .option("--date <YYYY-MM-DD>", "when it was solved (default: today)")
+    .option("--dry-run", "show the messages and files and write nothing")
+    .option("-y, --yes", "ask nothing; fail when something is missing")
+    .action(async (folders: string[], options: CommitOptions, command: Command) => {
+      try {
+        await commitCommand(io, deps, folders, options);
+      } catch (error) {
         command.error((error as Error).message);
       }
     });
