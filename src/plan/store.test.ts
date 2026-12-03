@@ -152,10 +152,10 @@ describe("plan store", () => {
 
     const rows = await db.selectFrom("plan_item").selectAll().orderBy("id").execute();
     expect(rows.map((r) => [r.problem_id, r.status, r.generator_version])).toEqual([
-      ["cf:2000C", "expired", 1],
-      ["cses:1639", "expired", 1],
-      ["cf:2150D", "expired", 1],
-      ["cf:2150D", "pending", 1],
+      ["cf:2000C", "expired", 2],
+      ["cses:1639", "expired", 2],
+      ["cf:2150D", "expired", 2],
+      ["cf:2150D", "pending", 2],
     ]);
   });
 
