@@ -4,7 +4,7 @@ title: Commiter do comp
 status: todo
 wave: 0
 branch: task/T11-comp-committer
-depends_on: [T02, T03, T06]
+depends_on: [T02, T03]
 adrs: [ADR-0002, ADR-0003, ADR-T01-1, ADR-T11-1]
 feature:
 tutorial:
