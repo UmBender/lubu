@@ -74,11 +74,11 @@ const candidateArb: fc.Arbitrary<PlanCandidate> = fc.oneof(
   fc
     .record({
       failuresBeforeAc: fc.integer({ min: 0, max: 5 }),
-      abovePractice: fc.boolean(),
+      slow: fc.option(fc.constant({ minutes: 52, thresholdMinutes: 31 }), { nil: null }),
       intervalDays: fc.constantFrom(7, 21, 60, 180),
       stage: fc.integer({ min: 0, max: 3 }),
     })
-    .filter((r) => r.failuresBeforeAc > 0 || r.abovePractice)
+    .filter((r) => r.failuresBeforeAc > 0 || r.slow !== null)
     .map((r) => ({
       kind: "review" as const,
       problemId: "cf:1500B",
@@ -88,7 +88,7 @@ const candidateArb: fc.Arbitrary<PlanCandidate> = fc.oneof(
       rating: 1900,
       practiceEstimate: 1800,
       failuresBeforeAc: r.failuresBeforeAc,
-      abovePractice: r.abovePractice,
+      slow: r.slow,
       stage: r.stage,
       intervalDays: r.intervalDays,
       lastAcAt: "2026-10-01T00:00:00.000Z",

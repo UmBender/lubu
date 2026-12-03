@@ -63,7 +63,7 @@ describe("lubu plan binary", () => {
     });
 
     // Assert
-    expect(dry).toContain("study plan v1");
+    expect(dry).toContain("study plan v2");
     expect(dry).toContain("dry run: nothing was written");
     expect(dry).toContain("cf:2000C");
     expect(created).toContain("#1 [new-problem] cf:2000C");

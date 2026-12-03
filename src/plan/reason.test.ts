@@ -125,7 +125,7 @@ describe("formatReason", () => {
       rating: 2100,
       practiceEstimate: 1900,
       failuresBeforeAc: 2,
-      abovePractice: true,
+      slow: { minutes: 52, thresholdMinutes: 31 },
       stage: 1,
       intervalDays: 21,
       lastAcAt: "2026-10-30T10:00:00.000Z",
@@ -136,14 +136,13 @@ describe("formatReason", () => {
       ...both,
       rating: 1700,
       failuresBeforeAc: 1,
-      abovePractice: false,
+      slow: null,
       stage: 0,
       intervalDays: 7,
     };
-    const onlyHard: ReviewCandidate = {
+    const onlySlow: ReviewCandidate = {
       ...both,
       failuresBeforeAc: 0,
-      abovePractice: true,
     };
 
     // Act and Assert
@@ -152,7 +151,7 @@ describe("formatReason", () => {
     expect(formatReason(both)).toContain("2 failures");
     expect(formatReason(both)).toContain("1900");
     expect(formatReason(onlyFail)).toContain("1 failure before AC");
-    expect(formatReason(onlyHard)).toContain("above practice estimate");
+    expect(formatReason(onlySlow)).toContain("slow solve (52 min, own p75 31 min)");
   });
 
   it("reason for new problem names rating practice estimate and topic when present", () => {

@@ -78,7 +78,7 @@ const reviewArb = idArb.map((code): ReviewCandidate => ({
   rating: 1900,
   practiceEstimate: 1800,
   failuresBeforeAc: 1,
-  abovePractice: true,
+  slow: null,
   stage: 0,
   intervalDays: 7,
   lastAcAt: "2026-11-01T00:00:00.000Z",
@@ -152,6 +152,21 @@ describe("selectPlan properties", () => {
         ]);
         const picked = selectPlan(candidates, settings);
         expect(picked.length).toBe(Math.min(settings.size, unique.size));
+      }),
+    );
+  });
+
+  it("selected plan never exceeds another quota while unused new problems remain", () => {
+    fc.assert(
+      fc.property(candidatesArb, settingsArb, (candidates, settings) => {
+        const news = candidates["new-problem"].map((c) => ({ ...c, problemId: `new:${c.name}` }));
+        const picked = selectPlan({ ...candidates, "new-problem": news }, settings);
+        const used = new Set(picked.map((p) => p.candidate.problemId));
+        if (news.every((c) => used.has(c.problemId))) return;
+        for (const kind of ["upsolve", "weak-topic", "review"] as const) {
+          const count = picked.filter((p) => p.candidate.kind === kind).length;
+          expect(count).toBeLessThanOrEqual(settings.mix[kind]);
+        }
       }),
     );
   });

@@ -328,7 +328,7 @@ describe("review candidates", () => {
   const NOW = Date.parse("2026-11-27T12:00:00.000Z");
   const daysAgo = (days: number) => new Date(NOW - days * DAY_MS).toISOString();
 
-  it("review candidates include solved problems with failure before AC or rated above practice estimate", () => {
+  it("review candidates include only solved problems with a failure before AC or a slow solve", () => {
     // Arrange
     const problems: ReviewProblemFact[] = [
       {
@@ -353,7 +353,7 @@ describe("review candidates", () => {
         id: "cf:100C",
         site: "cf",
         code: "100C",
-        name: "Above Practice",
+        name: "Slow Solve",
         url: `${CF_SITE_URL}/contest/100/problem/C`,
         difficulty: 2000,
         difficultyScale: "cf-rating",
@@ -382,13 +382,15 @@ describe("review candidates", () => {
       attempts,
       completedReviewAttemptIds: new Set(),
       csesRatings: new Map(),
+      agentEstimates: new Map(),
+      slowSolves: new Map([["cf:100C", { minutes: 50, thresholdMinutes: 20 }]]),
       practiceEstimate: 1800,
       nowMs: NOW,
     });
 
-    // Assert: 100C (due 2d ago) before 100B (due 3d ago); 100A (clean & easy) and 100D (unsolved) excluded.
+    // Assert: 100C (due 2d ago) before 100B (due 3d ago); 100A (clean) and 100D (unsolved) excluded.
     expect(candidates.map((c) => c.problemId)).toEqual(["cf:100C", "cf:100B"]);
-    expect(candidates[0]?.abovePractice).toBe(true);
+    expect(candidates[0]?.slow).toEqual({ minutes: 50, thresholdMinutes: 20 });
     expect(candidates[0]?.failuresBeforeAc).toBe(0);
     expect(candidates[1]?.failuresBeforeAc).toBe(1);
     expect(candidates[1]?.intervalDays).toBe(7);
@@ -427,12 +429,24 @@ describe("review candidates", () => {
       { id: 13, problemId: "cf:1E", verdict: "AC", submittedAt: daysAgo(100), precision: "exact" },
     ];
 
+    for (const [i, p] of problems.entries()) {
+      attempts.push({
+        id: 101 + i,
+        problemId: p.id,
+        verdict: "WA",
+        submittedAt: daysAgo(401),
+        precision: "exact",
+      });
+    }
+
     // Act
     const candidates = reviewCandidates({
       problems,
       attempts,
       completedReviewAttemptIds: new Set(),
       csesRatings: new Map(),
+      agentEstimates: new Map(),
+      slowSolves: new Map(),
       practiceEstimate: 1800,
       nowMs: NOW,
     });
@@ -444,7 +458,7 @@ describe("review candidates", () => {
     ]);
   });
 
-  it("review candidates exclude gempro local and unrated problems", () => {
+  it("review candidates use agent estimates and exclude unrated problems", () => {
     // Arrange
     const problems: ReviewProblemFact[] = [
       {
@@ -514,12 +528,14 @@ describe("review candidates", () => {
       attempts,
       completedReviewAttemptIds: new Set(),
       csesRatings: new Map(),
+      agentEstimates: new Map([["gempro:10", 1600]]),
+      slowSolves: new Map(),
       practiceEstimate: 1500,
       nowMs: NOW,
     });
 
     // Assert
-    expect(candidates).toEqual([]);
+    expect(candidates.map((c) => [c.problemId, c.rating])).toEqual([["gempro:10", 1600]]);
   });
 });
 

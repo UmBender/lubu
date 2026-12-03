@@ -78,7 +78,7 @@ function review(code: string): ReviewCandidate {
     rating: 2000,
     practiceEstimate: 1850,
     failuresBeforeAc: 2,
-    abovePractice: true,
+    slow: null,
     stage: 0,
     intervalDays: 7,
     lastAcAt: "2026-11-10T10:00:00.000Z",
@@ -147,55 +147,45 @@ describe("selectPlan", () => {
       "weak-topic",
       "weak-topic",
       "review",
-      "review",
+      "new-problem",
       "new-problem",
     ]);
     expect(picked[0]?.priority).toBeGreaterThan(picked[9]?.priority ?? 0);
   });
 
-  it("select plan passes missing slots to the next kind in mix order and wraps if needed", () => {
-    // Arrange: only 1 upsolve (3 slots carry to weak-topic), only 2 weak-topic (4 slots carry to review),
-    // only 1 review (5 slots carry to new-problem), only 2 new-problem => wrap around takes nothing more (6 total).
-    const candidates: CandidatesByKind = {
-      upsolve: [upsolve("1000A")],
-      "weak-topic": [weak("2000A", "dsu"), weak("2000B", "geometry")],
-      review: [review("1500A")],
-      "new-problem": [fresh("2100A", "graphs", ["graphs"]), fresh("2100B", "math", ["math"])],
+  it("select plan gives missing slots to new problems first and then to the other kinds", () => {
+    // Arrange
+    const upsolves = [upsolve("1000A"), upsolve("1000B"), upsolve("1000C")];
+    const reviews = [review("1500A"), review("1500B")];
+    const news = [fresh("2100A", "graphs", ["graphs"]), fresh("2100B", "math", ["math"])];
+    const settings = {
+      size: 4,
+      mix: { upsolve: 1, "weak-topic": 2, review: 1, "new-problem": 0 },
+      contestOffset: 120,
     };
 
     // Act
-    const picked = selectPlan(candidates, DEFAULT_PLAN_SETTINGS);
+    const enough = selectPlan(
+      { upsolve: upsolves, "weak-topic": [], review: reviews, "new-problem": news },
+      settings,
+    );
+    const short = selectPlan(
+      { upsolve: upsolves, "weak-topic": [], review: reviews, "new-problem": [] },
+      settings,
+    );
 
     // Assert
-    expect(picked).toHaveLength(6);
-    expect(picked.map((p) => p.candidate.problemId)).toEqual([
+    expect(enough.map((p) => p.candidate.problemId)).toEqual([
       "cf:1000A",
-      "cf:2000A",
-      "cf:2000B",
       "cf:1500A",
       "cf:2100A",
       "cf:2100B",
     ]);
-
-    // When new-problem runs short but upsolve has extras, wrap-around fills up to size.
-    const wrap = selectPlan(
-      {
-        upsolve: [upsolve("1000A"), upsolve("1000B"), upsolve("1000C"), upsolve("1000D")],
-        "weak-topic": [],
-        review: [],
-        "new-problem": [],
-      },
-      {
-        size: 4,
-        mix: { upsolve: 2, "weak-topic": 1, review: 1, "new-problem": 0 },
-        contestOffset: 120,
-      },
-    );
-    expect(wrap.map((p) => p.candidate.problemId)).toEqual([
+    expect(short.map((p) => p.candidate.problemId)).toEqual([
       "cf:1000A",
+      "cf:1500A",
       "cf:1000B",
       "cf:1000C",
-      "cf:1000D",
     ]);
   });
 

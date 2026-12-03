@@ -176,6 +176,7 @@ describe("generatePlan", () => {
     expect(first).toEqual(second);
     expect(first.items.map((i) => i.candidate.kind)).toContain("upsolve");
     expect(first.items.map((i) => i.candidate.kind)).toContain("review");
+    expect(first.generatorVersion).toBe(2);
     expect(first.items.map((i) => i.candidate.kind)).toContain("new-problem");
     expect(
       await db.selectFrom("plan_item").selectAll().where("status", "=", "pending").execute(),

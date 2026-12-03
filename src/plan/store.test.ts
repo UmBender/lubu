@@ -199,7 +199,7 @@ describe("plan store", () => {
             rating: 1900,
             practiceEstimate: 1800,
             failuresBeforeAc: 1,
-            abovePractice: true,
+            slow: null,
             stage: 0,
             intervalDays: 7,
             lastAcAt: "2026-10-01T00:00:00.000Z",
