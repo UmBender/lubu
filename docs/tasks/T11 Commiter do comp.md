@@ -1,11 +1,11 @@
 ---
 id: T11
 title: Commiter do comp
-status: todo
+status: in-progress
 wave: 0
 branch: task/T11-comp-committer
-depends_on: [T02, T03, T06]
-adrs: [ADR-0002, ADR-0003, ADR-T01-1, ADR-T11-1]
+depends_on: [T02, T03]
+adrs: [ADR-0002, ADR-0003, ADR-T01-1, ADR-T11-1, ADR-T11-2]
 feature:
 tutorial:
 tags: [task]
@@ -61,12 +61,14 @@ Lubu-Commit: 1
 
 ## Spec
 
-Rascunho dos ACs, a fechar no passo de spec:
+Primeira fatia (2026-12-03, [[ADR-T11-2 Comp commit units, ids and the
+database-free first slice]]): AC-1 a AC-5. AC-6 e AC-7 esperam a T06.
 
 - **AC-1** — Montar e ler a mensagem: a partir de um plano (kind, site,
   contest, soluções, data), gera o título G1 e os trailers acima. Ler a
   mensagem gerada devolve o mesmo plano, e o parser de commit da T02
   reconhece o título como G1.
+  Há também o tipo `list` e o contest virtual.
   *Test:* `src/ingest/commit-message.test.ts` (tabela) e
   `src/ingest/commit-message.prop.test.ts` › "build then parse returns the
   same plan".
@@ -78,6 +80,8 @@ Rascunho dos ACs, a fechar no passo de spec:
   (as mesmas regras de exclusão do importador). O que fica de fora é
   listado, não apagado. *Test:* `src/ingest/committer.test.ts` com um
   repositório git temporário.
+  Fontes sem saída também ficam de fora, e `--except` tira o que não foi
+  resolvido.
 - **AC-3** — Uma unidade por commit: várias unidades pendentes viram
   vários commits, em ordem, e nunca um commit que mistura problemas.
   *Test:* `src/ingest/committer.test.ts`.
@@ -88,7 +92,9 @@ Rascunho dos ACs, a fechar no passo de spec:
     site, `abc<n+1>`);
   - letra mais contest dão o id do problema (T03);
   - `--yes` não pergunta nada e falha se faltar um dado.
-  *Test:* `src/cli/commit.test.ts` com entrada simulada.
+  Os ids seguem as regras da importação, para qualquer site.
+  *Test:* `src/cli/commit.test.ts` com entrada simulada e
+  `tests/commit.test.ts` (o binário).
 - **AC-5** — Segurança:
   - os únicos comandos de escrita são `git add -- <arquivos>` e
     `git commit -F -` no `~/comp`;
@@ -119,6 +125,8 @@ Rascunho dos ACs, a fechar no passo de spec:
 - `src/ingest/commit-message.ts` e testes
 - `src/ingest/committer.ts` e testes
 - `src/cli/commit.ts` e testes, mais o registro em `src/cli/program.ts`
+- `src/cli/main.ts` (a pergunta no terminal), `tests/commit.test.ts`
+- `AGENTS.md` (o comando), `vitest.config.ts` (limiares)
 - `src/ingest/comp-import.ts` (só a leitura dos trailers, AC-7)
 
 ## Subtasks (one commit each)
@@ -133,7 +141,7 @@ Rascunho dos ACs, a fechar no passo de spec:
 ## Notas para o batch
 
 - **Tamanho:** M. O grosso é a seleção de arquivos e a segurança no git.
-- **Bloquear se:** T02, T03 ou T06 não estiverem `done`.
+- **Bloquear se:** T02 ou T03 não estiverem `done`; AC-6 e AC-7 pedem a T06.
 - **Fatia menor aceitável:** AC-1 a AC-5 (`lubu commit` sem banco); AC-6 e
   AC-7 depois.
 - **Escrita no `~/comp`:** limitada pelo [[ADR-T11-1 Only lubu commit writes to comp]]
@@ -148,3 +156,5 @@ Rascunho dos ACs, a fechar no passo de spec:
 - 2026-11-26 — O dono aceitou o ADR-T11-1 antes da task começar. O ADR
   e a regra do `AGENTS.md` já estão na `main`, e o passo de spec só os
   referencia.
+- 2026-12-03 — O dono pediu o `lubu commit` primeiro, para todos os
+  judges e o CF. A T06 saiu do `depends_on` desta fatia (ADR-T11-2).
