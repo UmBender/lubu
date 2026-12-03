@@ -16,11 +16,13 @@ import {
   pendingChanges,
   problemFor,
   StagedError,
+  type CommitIdentity,
   type PendingMain,
   type PendingUnit,
 } from "../ingest/committer.ts";
 import { recordCommit } from "../ingest/commit-record.ts";
 import { loadImportRules, ProblemId, type ImportRules } from "../ingest/config.ts";
+import { lookupGemproId } from "../ingest/known-id.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import type { Database } from "../store/schema.ts";
@@ -154,6 +156,23 @@ function commonContest(contests: readonly (string | null)[]): string | null {
   return distinct.size === 1 ? (contests[0] ?? null) : null;
 }
 
+/** The judge id the database knows for a provisional gempro list item (ADR-T15-1). */
+async function knownId(
+  context: Context,
+  unit: PendingUnit,
+  identity: CommitIdentity,
+): Promise<CommitIdentity> {
+  const { lookup } = identity;
+  if (unit.kind !== "list" || lookup?.method !== "gempro") return identity;
+  const { env, cwd } = context.deps;
+  const id = await lookupGemproId(dataPaths(resolveDataDir(env, cwd)).db, {
+    id: identity.id,
+    list: lookup.contestName ?? "",
+    item: lookup.idx ?? "",
+  });
+  return id === null ? identity : { ...identity, id };
+}
+
 /** Fills the plan of one unit from the path, the flags and the answers. */
 async function planUnit(context: Context, unit: PendingUnit): Promise<Planned> {
   const { options, repo, deps, solvedAt } = context;
@@ -203,14 +222,16 @@ async function planUnit(context: Context, unit: PendingUnit): Promise<Planned> {
     list: list?.toLowerCase() ?? null,
   };
   const contest = options.contest === undefined ? null : contestId(site, options.contest);
-  const found = mains.map(({ layout, readmeUrl }) => {
-    const given = ids.get(layout.path);
+  const found: { id: string; contest: string | null; path: string; given: boolean }[] = [];
+  for (const { layout, readmeUrl } of mains) {
+    const { path } = layout;
+    const given = ids.get(path);
     const identity =
       given === undefined
-        ? problemFor({ ...parts, contest, path: layout.path, readmeUrl })
+        ? await knownId(context, unit, problemFor({ ...parts, contest, path, readmeUrl }))
         : { id: given, contest: null };
-    return { ...identity, path: layout.path, given: given !== undefined };
-  });
+    found.push({ id: identity.id, contest: identity.contest, path, given: given !== undefined });
+  }
   const local = found.some((p) => p.id.startsWith("local:"));
   const readmeUrl = mains.find((m) => m.readmeUrl !== null)?.readmeUrl ?? null;
 

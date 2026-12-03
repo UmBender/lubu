@@ -14,8 +14,8 @@ export function openDatabase(file: string): Kysely<Database> {
 
 /** Opens an existing database file for reading: no migration, no write. */
 export function openDatabaseReadOnly(file: string): Kysely<Database> {
-  void file;
-  throw new Error("todo");
+  const sqlite = new BetterSqlite3(file, { readonly: true, fileMustExist: true });
+  return new Kysely<Database>({ dialect: new SqliteDialect({ database: sqlite }) });
 }
 
 /** A migrator over the registered migrations (./migrations/index.ts). */

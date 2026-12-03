@@ -6,7 +6,7 @@ import { parseCommitSubject, type CommitClaim } from "./commit-grammar.ts";
 import { buildTitle, canonicalSite, type PlanKind, type TitleParts } from "./commit-message.ts";
 import { pathExclusion, ProblemId, type ImportRules } from "./config.ts";
 import { GitError } from "./git.ts";
-import { readmeLink, resolveIdentity } from "./identity.ts";
+import { readmeLink, resolveIdentity, type Lookup } from "./identity.ts";
 import { classifyPath, CONTEST_LAYOUTS, pickMains, type PathLayout } from "./layout.ts";
 import { hasOutput } from "./output.ts";
 import { normalizeSite, type SiteId } from "./sites.ts";
@@ -236,6 +236,8 @@ export interface CommitIdentity {
   id: string;
   /** The contest, when the id says which it is. */
   contest: string | null;
+  /** What a provisional id waits for, null otherwise. */
+  lookup: Lookup | null;
 }
 
 /** The id `lubu import comp` gives this solution, or the one of `contest`. */
@@ -256,7 +258,11 @@ export function problemFor(input: ProblemInput): CommitIdentity {
       ? { path, ignore: false, problem: null, contest, name: null, url: null, reason: "--contest" }
       : null,
   });
-  return { id: identity.problemId, contest: identity.contest?.id ?? null };
+  return {
+    id: identity.problemId,
+    contest: identity.contest?.id ?? null,
+    lookup: identity.lookup,
+  };
 }
 
 /** The contest name with its first number plus one, or null without a number. */
