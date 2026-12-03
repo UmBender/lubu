@@ -2,8 +2,10 @@ import { execFileSync } from "node:child_process";
 import type { Env } from "../store/data-dir.ts";
 import {
   LOG_FORMAT,
+  MESSAGE_FORMAT,
   parseBlobBatch,
   parseLog,
+  parseMessages,
   parseTree,
   type CommitRecord,
   type TreeEntry,
@@ -73,5 +75,15 @@ export function readRepo(path: string, ref: string, env: Env): RepoSnapshot {
     });
     return parseBlobBatch(raw);
   };
-  return { head, commits, tree, read, messages: new Map() };
+  const messages = parseMessages(
+    git([
+      "log",
+      "-z",
+      "--no-color",
+      "--grep=^Lubu-Commit:",
+      `--format=${MESSAGE_FORMAT}`,
+      head,
+    ]),
+  );
+  return { head, commits, tree, read, messages };
 }

@@ -73,6 +73,15 @@ function read(repo: string, env: Env, args: readonly string[]): string {
   });
 }
 
+/** The bytes of `path` as commit `sha` holds them. */
+export function committedBytes(repo: string, env: Env, sha: string, path: string): Buffer {
+  return execFileSync("git", ["-C", repo, "cat-file", "blob", `${sha}:${path}`], {
+    env: { ...env, GIT_OPTIONAL_LOCKS: "0" },
+    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: 1 << 28,
+  });
+}
+
 const nulList = (text: string): string[] => text.split("\0").filter((entry) => entry !== "");
 
 function stagedPaths(repo: string, env: Env): string[] {
@@ -111,7 +120,7 @@ function checkSource(
 }
 
 /** The link of the README.md next to the file, else of the one in its unit. */
-function workingReadmeLink(repo: string, layout: PathLayout): string | null {
+export function workingReadmeLink(repo: string, layout: PathLayout): string | null {
   for (const folder of [posix.dirname(layout.path), layout.unit]) {
     const file = join(repo, folder, README);
     if (isRegularFile(file)) return readmeLink(readFileSync(file, "utf8"));
@@ -305,5 +314,5 @@ export function commitUnit(
       cause: error,
     });
   }
-  return "";
+  return read(repo, env, ["rev-parse", "HEAD"]).trim();
 }

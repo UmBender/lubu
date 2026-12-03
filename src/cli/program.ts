@@ -174,6 +174,7 @@ export async function syncJudgesCommand(
       taxonomy,
       handles,
       gempro: gemproCredentials(env),
+      captureSince: config.capture_since ?? null,
       sources: options.only ?? SOURCES,
     });
     io.out(options.report === true ? renderSyncReport(report) : renderSyncSummary(report));

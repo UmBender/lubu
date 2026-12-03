@@ -76,7 +76,17 @@ export const MESSAGE_FORMAT = "%H%x1f%B";
 
 /** `git log -z --format=MESSAGE_FORMAT`: commit hash → full message. */
 export function parseMessages(raw: string): Map<string, string> {
-  throw new Error(`todo ${raw}`);
+  const messages = new Map<string, string>();
+  for (const record of raw.split("\0")) {
+    if (record === "") continue;
+    const separator = record.indexOf("\x1f");
+    const hash = record.slice(0, separator);
+    if (separator === -1 || !HASH.test(hash)) {
+      throw new Error(`unexpected git log message: ${JSON.stringify(record)}`);
+    }
+    messages.set(hash, record.slice(separator + 1));
+  }
+  return messages;
 }
 
 export interface TreeEntry {

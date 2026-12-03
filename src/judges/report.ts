@@ -8,7 +8,9 @@ export function renderSyncSummary(report: SyncReport): string {
       s.status === "failed"
         ? `  ${s.source}: FAILED: ${s.error ?? "unknown error"}`
         : `  ${s.source}: ok, ${s.problemsUpdated} problems updated, ${s.problemsCreated} created, ` +
-            `${s.attemptsAdded} attempts, ${s.participationsAdded} participations, ` +
+            `${s.attemptsAdded} attempts, ` +
+            (s.attemptsLinked === undefined ? "" : `${s.attemptsLinked} completed my attempts, `) +
+            `${s.participationsAdded} participations, ` +
             `${s.labelsWritten} labels`,
     );
   }

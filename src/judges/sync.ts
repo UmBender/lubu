@@ -31,7 +31,14 @@ import {
 } from "./gempro.ts";
 import type { JudgeHttp } from "./http.ts";
 import { atcoderDifficulty, matchCfRound, normalizeName, sameTitle } from "./names.ts";
-import { atcoderVerdict, cfVerdict, gemproVerdict, type MappedVerdict } from "./verdicts.ts";
+import {
+  capturedParticipation,
+  reconcileSubmissions,
+  type ApiOrigin,
+  type JudgeParticipation,
+  type JudgeSubmission,
+} from "./reconcile.ts";
+import { atcoderVerdict, cfVerdict, gemproVerdict } from "./verdicts.ts";
 
 // `lubu sync judges` (T04): judge metadata, provisional problems, my old
 // submissions and judge tags, one transaction per source (ADR-T04-1,
@@ -135,6 +142,7 @@ interface ContestMeta {
 interface Writer {
   trx: Trx;
   now: string;
+  captureSince: string | null;
   taxonomy: Taxonomy;
   report: SourceReport;
   resolutions: Resolution[];
@@ -271,14 +279,21 @@ async function resolveProvisional(
     .where("problem_id", "=", localId)
     .execute();
   for (const attempt of attempts) {
+    // Only what was derived from the comp is a copy; what I submitted stays.
     const duplicate =
       attempt.code_sha256 !== null &&
+      (attempt.origin === "comp" || attempt.origin === "commit") &&
       (await trx
         .selectFrom("attempt")
         .select("id")
         .where("problem_id", "=", target)
         .where("code_sha256", "=", attempt.code_sha256)
-        .where("origin", "in", ["comp", "commit"])
+        .where((eb) =>
+          eb.or([
+            eb("origin", "in", ["comp", "commit"]),
+            eb.and([eb("origin", "=", "submit"), eb("verdict", "=", "AC")]),
+          ]),
+        )
         .executeTakeFirst()) !== undefined;
     if (duplicate) {
       await trx.deleteFrom("attempt").where("id", "=", attempt.id).execute();
@@ -385,52 +400,38 @@ async function problemIdsOf(trx: Trx, site: string): Promise<string[]> {
   return rows.map((r) => r.id);
 }
 
-interface AttemptInput {
-  problemId: string;
-  participationId: number | null;
-  origin: "cf-api" | "atcoder-api" | "gempro";
-  mapped: MappedVerdict;
-  submittedAt: string;
-  language: string;
-  failedTest: number | null;
-  timeMs: number | null;
-  memoryKb: number | null;
-  externalId: string;
+/** My submissions of a judge: they complete my attempts or become new ones. */
+async function writeSubmissions(
+  w: Writer,
+  origin: ApiOrigin,
+  submissions: readonly JudgeSubmission[],
+): Promise<void> {
+  const result = await reconcileSubmissions(w.trx, submissions, {
+    origin,
+    captureSince: w.captureSince,
+    now: w.now,
+  });
+  w.report.attemptsAdded += result.added;
+  if (result.linked > 0) w.report.attemptsLinked = result.linked;
+  w.report.warnings.push(...result.warnings);
 }
 
-async function insertAttempt(w: Writer, a: AttemptInput, known: Set<string>): Promise<void> {
-  if (known.has(a.externalId)) return;
-  await w.trx
-    .insertInto("attempt")
-    .values({
-      problem_id: a.problemId,
-      participation_id: a.participationId,
-      origin: a.origin,
-      verdict: a.mapped.verdict,
-      message: a.mapped.message,
-      submitted_at: a.submittedAt,
-      submitted_at_precision: "exact",
-      language: a.language,
-      failed_test: a.failedTest,
-      time_ms: a.timeMs,
-      memory_kb: a.memoryKb,
-      external_id: a.externalId,
-      identity_confidence: "exact",
-      created_at: w.now,
-    })
-    .execute();
-  known.add(a.externalId);
-  w.report.attemptsAdded++;
-}
-
-async function knownExternalIds(trx: Trx, origin: string): Promise<Set<string>> {
-  const rows = await trx
-    .selectFrom("attempt")
-    .select("external_id")
-    .where("origin", "=", origin)
-    .where("external_id", "is not", null)
-    .execute();
-  return new Set(rows.flatMap((r) => (r.external_id === null ? [] : [r.external_id])));
+/** Gives my `lubu contest start` participation the judge's id; returns it, if any. */
+async function adoptCaptured(
+  w: Writer,
+  judged: JudgeParticipation,
+  externalId: string,
+): Promise<number | null> {
+  const id = await capturedParticipation(w.trx, judged);
+  if (id !== null) {
+    await w.trx
+      .updateTable("participation")
+      .set({ external_id: externalId })
+      .where("id", "=", id)
+      .where("external_id", "is", null)
+      .execute();
+  }
+  return id;
 }
 
 /** A unique match among `candidates`, preferring the ones I submitted to. */
@@ -649,9 +650,24 @@ async function applyCodeforces(w: Writer, data: CfData): Promise<void> {
       startedAt === null
         ? query.where("started_at", "is", null)
         : query.where("started_at", "=", startedAt);
-    const existing = await query.executeTakeFirst();
+    const exact = (await query.executeTakeFirst())?.id;
+    // The one I opened with `lubu contest start` keeps the start I recorded.
+    const mine =
+      startedAt === null
+        ? null
+        : await adoptCaptured(
+            w,
+            {
+              contestId: contestKey,
+              mode,
+              startedAt,
+              durationS: contestById.get(contestId)?.durationSeconds ?? null,
+            },
+            String(contestId),
+          );
+    const existing = exact ?? mine;
     let id: number;
-    if (existing === undefined) {
+    if (existing === null) {
       const inserted = await w.trx
         .insertInto("participation")
         .values({
@@ -670,7 +686,7 @@ async function applyCodeforces(w: Writer, data: CfData): Promise<void> {
       id = inserted.id;
       w.report.participationsAdded++;
     } else {
-      id = existing.id;
+      id = existing;
       if (rating !== undefined) {
         await w.trx.updateTable("participation").set(fields).where("id", "=", id).execute();
       }
@@ -686,7 +702,7 @@ async function applyCodeforces(w: Writer, data: CfData): Promise<void> {
     await participation(r.contestId, "live", liveStart(r.contestId, undefined));
 
   // 4. Submissions.
-  const known = await knownExternalIds(w.trx, "cf-api");
+  const submissions: JudgeSubmission[] = [];
   for (const s of [...data.submissions].sort((a, b) => a.id - b.id)) {
     const mapped = cfVerdict(s.verdict);
     const contestId = s.problem.contestId;
@@ -711,23 +727,20 @@ async function applyCodeforces(w: Writer, data: CfData): Promise<void> {
     }
     const failed =
       mapped.verdict === "AC" || mapped.verdict === "CE" ? null : s.passedTestCount + 1;
-    await insertAttempt(
-      w,
-      {
-        problemId: `cf:${code}`,
-        participationId,
-        origin: "cf-api",
-        mapped,
-        submittedAt: iso(s.creationTimeSeconds),
-        language: s.programmingLanguage,
-        failedTest: failed,
-        timeMs: s.timeConsumedMillis,
-        memoryKb: Math.floor(s.memoryConsumedBytes / 1024),
-        externalId: String(s.id),
-      },
-      known,
-    );
+    submissions.push({
+      problemId: `cf:${code}`,
+      participationId,
+      origin: "cf-api",
+      mapped,
+      submittedAt: iso(s.creationTimeSeconds),
+      language: s.programmingLanguage,
+      failedTest: failed,
+      timeMs: s.timeConsumedMillis,
+      memoryKb: Math.floor(s.memoryConsumedBytes / 1024),
+      externalId: String(s.id),
+    });
   }
+  await writeSubmissions(w, "cf-api", submissions);
 }
 
 // ---------------------------------------------------------------------------
@@ -826,28 +839,25 @@ async function applyAtcoder(w: Writer, data: AcData): Promise<void> {
   }
 
   // 3. Submissions.
-  const known = await knownExternalIds(w.trx, "atcoder-api");
+  const submissions: JudgeSubmission[] = [];
   for (const s of data.submissions) {
     const mapped = atcoderVerdict(s.result);
     if (mapped === null) continue;
     await ensureProblem(s.problemId, s.contestId);
-    await insertAttempt(
-      w,
-      {
-        problemId: `atcoder:${s.problemId}`,
-        participationId: null,
-        origin: "atcoder-api",
-        mapped,
-        submittedAt: iso(s.epochSecond),
-        language: s.language,
-        failedTest: null,
-        timeMs: s.executionTime,
-        memoryKb: null,
-        externalId: String(s.id),
-      },
-      known,
-    );
+    submissions.push({
+      problemId: `atcoder:${s.problemId}`,
+      participationId: null,
+      origin: "atcoder-api",
+      mapped,
+      submittedAt: iso(s.epochSecond),
+      language: s.language,
+      failedTest: null,
+      timeMs: s.executionTime,
+      memoryKb: null,
+      externalId: String(s.id),
+    });
   }
+  await writeSubmissions(w, "atcoder-api", submissions);
 }
 
 // ---------------------------------------------------------------------------
@@ -1098,7 +1108,6 @@ async function applyGempro(w: Writer, data: GpData): Promise<void> {
   }
 
   // 3. Submissions, linked to the live participation when inside the contest.
-  const known = await knownExternalIds(w.trx, "gempro");
   const participations = new Map<string, number>();
   async function liveParticipation(contest: GpContestDetail): Promise<number> {
     const cached = participations.get(contest.slug);
@@ -1112,8 +1121,19 @@ async function applyGempro(w: Writer, data: GpData): Promise<void> {
       .where("mode", "=", "live")
       .where("started_at", "=", startedAt)
       .executeTakeFirst();
-    let id = existing?.id;
-    if (id === undefined) {
+    let id =
+      existing?.id ??
+      (await adoptCaptured(
+        w,
+        {
+          contestId: `gempro:${contest.slug}`,
+          mode: "live",
+          startedAt,
+          durationS: Math.round((Date.parse(contest.endsAt) - Date.parse(startedAt)) / 1000),
+        },
+        contest.slug,
+      ));
+    if (id === null) {
       const inserted = await w.trx
         .insertInto("participation")
         .values({
@@ -1140,6 +1160,7 @@ async function applyGempro(w: Writer, data: GpData): Promise<void> {
   const ordered = [...data.submissions].sort(
     (a, b) => Date.parse(a.submittedAt) - Date.parse(b.submittedAt) || (a.id < b.id ? -1 : 1),
   );
+  const submissions: JudgeSubmission[] = [];
   for (const s of ordered) {
     const mapped = gemproVerdict(s.status, s.verdict);
     if (mapped === null) continue;
@@ -1151,23 +1172,20 @@ async function applyGempro(w: Writer, data: GpData): Promise<void> {
       contest !== undefined &&
       Date.parse(contest.startsAt) <= at &&
       at < Date.parse(contest.endsAt);
-    await insertAttempt(
-      w,
-      {
-        problemId: `gempro:${s.problemSlug}`,
-        participationId: inside ? await liveParticipation(contest) : null,
-        origin: "gempro",
-        mapped,
-        submittedAt: new Date(at).toISOString(),
-        language: s.languageKey,
-        failedTest: null,
-        timeMs: s.maxTimeMs,
-        memoryKb: s.peakMemoryKb,
-        externalId: s.id,
-      },
-      known,
-    );
+    submissions.push({
+      problemId: `gempro:${s.problemSlug}`,
+      participationId: inside ? await liveParticipation(contest) : null,
+      origin: "gempro",
+      mapped,
+      submittedAt: new Date(at).toISOString(),
+      language: s.languageKey,
+      failedTest: null,
+      timeMs: s.maxTimeMs,
+      memoryKb: s.peakMemoryKb,
+      externalId: s.id,
+    });
   }
+  await writeSubmissions(w, "gempro", submissions);
 }
 
 // ---------------------------------------------------------------------------
@@ -1200,7 +1218,17 @@ async function runSource(
   }
   await o.db
     .transaction()
-    .execute((trx) => apply({ trx, now, taxonomy: o.taxonomy, report, resolutions, unmapped }));
+    .execute((trx) =>
+      apply({
+        trx,
+        now,
+        captureSince: o.captureSince ?? null,
+        taxonomy: o.taxonomy,
+        report,
+        resolutions,
+        unmapped,
+      }),
+    );
   report.unmappedTags = [...unmapped].sort();
 }
 
