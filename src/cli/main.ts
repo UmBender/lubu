@@ -19,6 +19,13 @@ async function askTerminal(question: string): Promise<string> {
   }
 }
 
+// A reader that closes the pipe early (`| head`) is not an error: the rest of
+// the output is dropped and the command still finishes its work. Any other
+// write error stays fatal.
+process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+  if (error.code !== "EPIPE") throw error;
+});
+
 // Entry point of the `lubu` command (bin/lubu.js). Real time, randomness and
 // I/O are wired here and handed down; the rest of src/ never reaches for them.
 const program = buildProgram(
