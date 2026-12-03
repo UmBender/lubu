@@ -167,8 +167,8 @@ async function knownId(
   const { env, cwd } = context.deps;
   const id = await lookupGemproId(dataPaths(resolveDataDir(env, cwd)).db, {
     id: identity.id,
-    list: lookup.contestName ?? "",
-    item: lookup.idx ?? "",
+    list: lookup.contestName,
+    item: lookup.idx,
   });
   return id === null ? identity : { ...identity, id };
 }

@@ -83,6 +83,8 @@ describe("known gempro id", () => {
     ["an empty database", [], {}],
     ["another list", [["tqs-dp-09", { slug: "tqs-dp", title: "Tem Que Saber - DP" }, "9"]], {}],
     ["another item", [["tqs-bfs-08", BFS, "8"]], {}],
+    ["no list name", [["tqs-bfs-09", BFS, "9"]], { list: null }],
+    ["no item", [["tqs-bfs-09", BFS, "9"]], { item: null }],
     ["an item that is no number", [["tqs-bfs-09", BFS, "9"]], { item: "extra" }],
     ["a list of another site", [["tqs-bfs-09", { ...BFS, site: "vjudge" }, "9"]], {}],
     [

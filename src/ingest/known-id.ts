@@ -12,14 +12,15 @@ export interface ListItem {
   /** The provisional `local:` id the path and title give. */
   id: string;
   /** The list as the title names it. */
-  list: string;
+  list: string | null;
   /** The item folder. */
-  item: string;
+  item: string | null;
 }
 
 /** The only problem numbered `item` in the only gempro list titled `list`. */
-async function inList(db: Kysely<Database>, list: string, item: string): Promise<string | null> {
-  if (!/^\d+$/.test(item)) return null;
+async function inList(db: Kysely<Database>, wanted: ListItem): Promise<string | null> {
+  const { list, item } = wanted;
+  if (list === null || item === null || !/^\d+$/.test(item)) return null;
   const parents = await db
     .selectFrom("contest")
     .select(["id", "name", "kind"])
@@ -43,7 +44,7 @@ export async function knownGemproId(
   wanted: ListItem,
 ): Promise<string | null> {
   const aliased = await followAlias(db, wanted.id);
-  return aliased === wanted.id ? inList(db, wanted.list, wanted.item) : aliased;
+  return aliased === wanted.id ? inList(db, wanted) : aliased;
 }
 
 /** `knownGemproId` over a database file opened read-only; null without one. */
