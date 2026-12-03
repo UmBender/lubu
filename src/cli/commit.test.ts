@@ -5,7 +5,13 @@ import { CommanderError } from "commander";
 import { afterEach, describe, expect, it } from "vitest";
 import { hermeticGitEnv, cpp } from "../../tests/fixtures/comp-repo.ts";
 import { fixtureGet } from "../../tests/fixtures/judges.ts";
-import { createPendingComp, git, put, state } from "../../tests/fixtures/pending-comp.ts";
+import {
+  CF_CONTEST_LINK,
+  createPendingComp,
+  git,
+  put,
+  state,
+} from "../../tests/fixtures/pending-comp.ts";
 import { fixedClock } from "../core/clock.ts";
 import { parseCommitMessage } from "../ingest/commit-message.ts";
 import { buildProgram, type ProgramDeps } from "./program.ts";
@@ -110,7 +116,7 @@ describe("lubu commit", () => {
       "--date",
       "2026-12-01",
       "--link",
-      "https://codeforces.com/contest/2276",
+      CF_CONTEST_LINK,
       "--yes",
     ]);
 
@@ -120,7 +126,7 @@ describe("lubu commit", () => {
       site: "codeforces",
       contest: "cf:2276",
       problems: [{ id: "cf:2276A1", path: "contest/189/a.cpp" }],
-      link: "https://codeforces.com/contest/2276",
+      link: CF_CONTEST_LINK,
       solvedAt: "2026-12-01",
     });
     expect(git(dir, "status", "--porcelain", "--untracked-files=all")).toContain(

@@ -3,7 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { hermeticGitEnv, cpp } from "../../tests/fixtures/comp-repo.ts";
-import { createPendingComp, git, put, state } from "../../tests/fixtures/pending-comp.ts";
+import {
+  CF_PROBLEM_LINK,
+  createPendingComp,
+  git,
+  put,
+  state,
+} from "../../tests/fixtures/pending-comp.ts";
 import {
   commitUnit,
   lastContestName,
@@ -109,7 +115,7 @@ describe("committer", () => {
       list: null,
       contest: null,
       path: "questions/watermelon/main.cpp",
-      readmeUrl: "https://codeforces.com/problemset/problem/4/A",
+      readmeUrl: CF_PROBLEM_LINK,
     });
 
     expect(problem.id).toBe("cf:4A");

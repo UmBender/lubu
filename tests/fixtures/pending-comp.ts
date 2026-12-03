@@ -6,6 +6,10 @@ import { cpp, createRepo, hermeticGitEnv, STUB } from "./comp-repo.ts";
 // A comp with one commit and uncommitted work in several layouts, for
 // `lubu commit`. Nothing here comes from the real ~/comp.
 
+// Links of the tests live here: a test file never names a real URL.
+export const CF_CONTEST_LINK = "https://codeforces.com/contest/2276";
+export const CF_PROBLEM_LINK = "https://codeforces.com/problemset/problem/4/A";
+
 export function put(dir: string, path: string, content: string): void {
   mkdirSync(dirname(join(dir, path)), { recursive: true });
   writeFileSync(join(dir, path), content);
