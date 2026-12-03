@@ -87,6 +87,10 @@ export interface ParticipationTable {
   source: string;
   external_id: string | null;
   created_at: string;
+  /** Set by `lubu contest start` (migration 0006, ADR-T06-1). */
+  captured_start_at: string | null;
+  /** Null while the contest is open. */
+  captured_end_at: string | null;
 }
 
 export interface AttemptTable {
@@ -109,6 +113,16 @@ export interface AttemptTable {
   source_ref: string | null;
   identity_confidence: Generated<string>;
   created_at: string;
+  /** My free line about the attempt (migration 0006, ADR-T06-1). */
+  note: string | null;
+  /** What I said, kept once the judge's verdict replaces it (ADR-T06-2). */
+  claimed_verdict: string | null;
+  /** When the judge confirmed a local attempt. */
+  verified_at: string | null;
+  /** 1 for a judge submission after `capture_since` with no local record. */
+  uncaptured: Generated<number>;
+  /** The comp commit that holds the code. */
+  commit_sha: string | null;
 }
 
 export interface AgentRunTable {
@@ -291,6 +305,8 @@ const SPEC: { [T in keyof Database]: Record<keyof Database[T], true> } = {
     source: true,
     external_id: true,
     created_at: true,
+    captured_start_at: true,
+    captured_end_at: true,
   },
   attempt: {
     id: true,
@@ -312,6 +328,11 @@ const SPEC: { [T in keyof Database]: Record<keyof Database[T], true> } = {
     source_ref: true,
     identity_confidence: true,
     created_at: true,
+    note: true,
+    claimed_verdict: true,
+    verified_at: true,
+    uncaptured: true,
+    commit_sha: true,
   },
   agent_run: {
     id: true,

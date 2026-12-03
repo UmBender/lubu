@@ -1,5 +1,7 @@
+import { mkdirSync } from "node:fs";
 import { join, posix, relative, resolve } from "node:path";
-import type { Clock } from "../core/clock.ts";
+import type { Kysely } from "kysely";
+import { localDate } from "../core/clock.ts";
 import {
   buildCommitMessage,
   canonicalSite,
@@ -17,8 +19,11 @@ import {
   type PendingMain,
   type PendingUnit,
 } from "../ingest/committer.ts";
-import { loadImportRules, ProblemId } from "../ingest/config.ts";
-import type { Env } from "../store/data-dir.ts";
+import { recordCommit } from "../ingest/commit-record.ts";
+import { loadImportRules, ProblemId, type ImportRules } from "../ingest/config.ts";
+import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
+import { migrateToLatest, openDatabase } from "../store/db.ts";
+import type { Database } from "../store/schema.ts";
 import type { Output, ProgramDeps } from "./program.ts";
 
 // `lubu commit`: standard commits for the new solutions of ~/comp
@@ -50,13 +55,6 @@ export function compPath(env: Env, cwd: string, path: string | undefined): strin
 const ONE_UNIT_FLAGS = ["name", "list", "contest", "virtual", "except", "problem", "link"] as const;
 const YES = /^(?:y|yes|s|sim)$/i;
 
-/** The calendar date of the clock, in the local time zone. */
-function today(clock: Clock): string {
-  const date = new Date(clock.now());
-  const two = (n: number): string => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-}
-
 const within = (path: string, folder: string): boolean =>
   folder === "" || path === folder || path.startsWith(`${folder}/`);
 
@@ -72,6 +70,9 @@ interface Context {
   deps: ProgramDeps;
   options: CommitOptions;
   solvedAt: string;
+  rules: ImportRules;
+  /** Where the attempts of the commits go. */
+  store: () => Promise<Store>;
 }
 
 async function ask(context: Context, question: string): Promise<string> {
@@ -245,8 +246,49 @@ async function finish(io: Output, context: Context, planned: Planned): Promise<v
     io.out(`skipped ${unit}: not confirmed\n`);
     return;
   }
-  commitUnit(repo, deps.env, files, message);
+  // Opened first: a data folder that cannot take the attempts stops the commit.
+  const store = await context.store();
+  const sha = commitUnit(repo, deps.env, files, message);
   io.out(`committed ${unit}\n`);
+  try {
+    const { added, present } = await recordCommit(
+      { ...store, repo, env: deps.env, rules: context.rules, clock: deps.clock },
+      plan,
+      sha,
+    );
+    const known = present > 0 ? `, ${present} already there` : "";
+    io.out(`recorded ${added} attempt(s)${known}\n`);
+  } catch (error) {
+    throw new Error(
+      `${unit} is committed but its attempts were not recorded (${(error as Error).message}); ` +
+        "lubu import comp brings them in",
+      { cause: error },
+    );
+  }
+}
+
+interface Store {
+  db: Kysely<Database>;
+  dataDir: string;
+}
+
+/** The data folder and its database, opened by the first commit that needs them. */
+function lazyStore(deps: ProgramDeps): { open(): Promise<Store>; close(): Promise<void> } {
+  let store: Store | null = null;
+  return {
+    async open() {
+      if (store !== null) return store;
+      const dataDir = resolveDataDir(deps.env, deps.cwd);
+      mkdirSync(dataDir, { recursive: true });
+      const db = openDatabase(dataPaths(dataDir).db);
+      store = { db, dataDir };
+      await migrateToLatest(db);
+      return store;
+    },
+    async close() {
+      await store?.db.destroy();
+    },
+  };
 }
 
 /** Asks for what is missing, confirms and commits one unit at a time. */
@@ -256,12 +298,13 @@ export async function commitCommand(
   folders: readonly string[],
   options: CommitOptions,
 ): Promise<void> {
-  const solvedAt = options.date ?? today(deps.clock);
+  const solvedAt = options.date ?? localDate(deps.clock.now());
   if (!CommitPlanSchema.shape.solvedAt.safeParse(solvedAt).success) {
     throw new Error(`--date ${solvedAt}: must be YYYY-MM-DD`);
   }
   const repo = compPath(deps.env, deps.cwd, options.path);
-  const changes = pendingChanges(repo, deps.env, loadImportRules());
+  const rules = loadImportRules();
+  const changes = pendingChanges(repo, deps.env, rules);
   if (changes.staged.length > 0) throw new StagedError(changes.staged);
 
   const wanted = folders.map((f) => ({ f, path: repoFolder(repo, deps.cwd, f, changes.units) }));
@@ -285,14 +328,19 @@ export async function commitCommand(
     );
   }
 
-  const context: Context = { repo, deps, options, solvedAt };
-  if (options.yes === true) {
-    // Everything is planned first, so a missing field fails before any commit.
-    const planned: Planned[] = [];
-    for (const unit of units) planned.push(await planUnit(context, unit));
-    for (const item of planned) await finish(io, context, item);
-  } else {
-    for (const unit of units) await finish(io, context, await planUnit(context, unit));
+  const store = lazyStore(deps);
+  const context: Context = { repo, deps, options, solvedAt, rules, store: () => store.open() };
+  try {
+    if (options.yes === true) {
+      // Everything is planned first, so a missing field fails before any commit.
+      const planned: Planned[] = [];
+      for (const unit of units) planned.push(await planUnit(context, unit));
+      for (const item of planned) await finish(io, context, item);
+    } else {
+      for (const unit of units) await finish(io, context, await planUnit(context, unit));
+    }
+  } finally {
+    await store.close();
   }
   if (options.dryRun === true) io.out("dry run: nothing was written\n");
 }

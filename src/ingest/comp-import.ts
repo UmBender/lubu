@@ -2,7 +2,7 @@ import type { Kysely } from "kysely";
 import { isoNow, type Clock } from "../core/clock.ts";
 import { storeCode, type StoredCode } from "../store/code-store.ts";
 import type { Env } from "../store/data-dir.ts";
-import type { Database } from "../store/schema.ts";
+import type { Database, TIME_PRECISIONS } from "../store/schema.ts";
 import { parseCommitSubject } from "./commit-grammar.ts";
 import {
   commitExclusion,
@@ -15,7 +15,9 @@ import { originCommits, type CommitRecord } from "./git-log.ts";
 import { readRepo, type RepoSnapshot } from "./git.ts";
 import { readmeLink, resolveIdentity, type Identity } from "./identity.ts";
 import { classifyPath, pickMains, type LayoutId, type PathLayout } from "./layout.ts";
+import { solvedAtStamp, trailerClaims, trailerIdentity } from "./lubu-trailers.ts";
 import { hasOutput } from "./output.ts";
+import { ensureProblemRows } from "./problem-rows.ts";
 
 // `lubu import comp`: one presumed-AC attempt per main solution of ~/comp
 // (ADR-T01-1, ADR-T02-1, ADR-T02-2, ADR-T02-3).
@@ -168,26 +170,13 @@ function readmePath(layout: PathLayout, treePaths: ReadonlySet<string>): string 
   return null;
 }
 
-/** The problem an id points to, following `problem_alias` (T04). */
-async function followAlias(db: Kysely<Database>, id: string): Promise<string> {
-  let current = id;
-  for (let hop = 0; hop < 10; hop++) {
-    const alias = await db
-      .selectFrom("problem_alias")
-      .select("problem_id")
-      .where("alias", "=", current)
-      .executeTakeFirst();
-    if (alias === undefined) return current;
-    current = alias.problem_id;
-  }
-  return current;
-}
-
 interface Pending {
   candidate: Candidate;
   identity: Identity;
   language: string;
   stored: StoredCode;
+  submittedAt: string;
+  precision: (typeof TIME_PRECISIONS)[number];
 }
 
 /** Writes the problem, its lookup and the attempt of one solution. */
@@ -197,57 +186,7 @@ async function recordSolution(
   now: string,
 ): Promise<{ problemId: string; status: SolutionStatus }> {
   const { candidate, identity, stored } = item;
-  const problemId = await followAlias(db, identity.problemId);
-  if (problemId === identity.problemId) {
-    if (identity.contest !== null) {
-      await db
-        .insertInto("contest")
-        .values({
-          id: identity.contest.id,
-          site: identity.contest.site,
-          name: identity.contest.name,
-          metadata_source: "comp",
-          created_at: now,
-          updated_at: now,
-        })
-        .onConflict((oc) => oc.doNothing())
-        .execute();
-    }
-    await db
-      .insertInto("problem")
-      .values({
-        id: problemId,
-        site: identity.site,
-        code: identity.code,
-        contest_id: identity.contest?.id ?? null,
-        idx: identity.idx,
-        name: identity.name,
-        url: identity.url,
-        metadata_source: "comp",
-        created_at: now,
-        updated_at: now,
-      })
-      .onConflict((oc) => oc.doNothing())
-      .execute();
-    if (identity.lookup !== null) {
-      const { lookup } = identity;
-      await db
-        .insertInto("problem_lookup")
-        .values({
-          problem_id: problemId,
-          source: "comp",
-          site: lookup.site,
-          method: lookup.method,
-          contest_name: lookup.contestName,
-          division: lookup.division,
-          idx: lookup.idx,
-          name: lookup.name,
-          created_at: now,
-        })
-        .onConflict((oc) => oc.doNothing())
-        .execute();
-    }
-  }
+  const problemId = await ensureProblemRows(db, identity, "comp", now);
 
   const sameCode = db
     .selectFrom("attempt")
@@ -256,7 +195,12 @@ async function recordSolution(
   const presentElsewhere = async (): Promise<boolean> =>
     (await sameCode
       .where("problem_id", "=", problemId)
-      .where("origin", "in", ["comp", "commit"])
+      .where((eb) =>
+        eb.or([
+          eb("origin", "in", ["comp", "commit"]),
+          eb.and([eb("origin", "=", "submit"), eb("verdict", "=", "AC")]),
+        ]),
+      )
       .executeTakeFirst()) !== undefined;
 
   const own = await sameCode
@@ -281,8 +225,8 @@ async function recordSolution(
       origin: "comp",
       verdict: "AC",
       verdict_presumed: 1,
-      submitted_at: new Date(candidate.origin.authorDate).toISOString(),
-      submitted_at_precision: "upper-bound",
+      submitted_at: item.submittedAt,
+      submitted_at_precision: item.precision,
       language: item.language,
       code_sha256: stored.sha256,
       code_path: stored.path,
@@ -370,25 +314,47 @@ export async function importComp(options: ImportOptions): Promise<ImportReport> 
   ]);
   const languageNames = new Map(rules.languages.map((l) => [l.ext, l.name]));
 
+  const claims = trailerClaims(snapshot.commits, snapshot.messages);
   const pending: Pending[] = mains.map((candidate, i) => {
     const readme = readmes[i] ?? null;
     const readmeText = readme === null ? null : readmeBlobs.get(treeHashes.get(readme) ?? "");
-    const identity = resolveIdentity({
-      layout: candidate.layout,
-      claim: parseCommitSubject(candidate.origin.subject),
-      mixed: (unitsByCommit.get(candidate.origin.hash)?.size ?? 0) > 1,
-      readmeUrl:
-        readmeText === undefined || readmeText === null
-          ? null
-          : readmeLink(readmeText.toString("utf8")),
-      override: candidate.override,
-    });
+    const readmeUrl =
+      readmeText === undefined || readmeText === null
+        ? null
+        : readmeLink(readmeText.toString("utf8"));
+    const { layout, origin, override } = candidate;
+    // An override still wins; then what `lubu commit` wrote (ADR-T06-1).
+    const claim = override === null ? claims.get(layout.path) : undefined;
+    const identity =
+      claim === undefined
+        ? resolveIdentity({
+            layout,
+            claim: parseCommitSubject(origin.subject),
+            mixed: (unitsByCommit.get(origin.hash)?.size ?? 0) > 1,
+            readmeUrl,
+            override,
+          })
+        : trailerIdentity(
+            claim.plan,
+            { id: claim.problemId, path: layout.path },
+            layout,
+            readmeUrl,
+          );
     const content = blobs.get(candidate.hash) ?? Buffer.alloc(0);
     return {
       candidate,
       identity,
-      language: languageNames.get(candidate.layout.ext) ?? candidate.layout.ext,
-      stored: storeCode(dataDir, content, candidate.layout.ext),
+      language: languageNames.get(layout.ext) ?? layout.ext,
+      stored: storeCode(dataDir, content, layout.ext),
+      submittedAt:
+        claim === undefined
+          ? new Date(origin.authorDate).toISOString()
+          : solvedAtStamp(
+              claim.plan.solvedAt,
+              claim.authorDate.slice(0, 10),
+              Date.parse(claim.authorDate),
+            ),
+      precision: claim === undefined ? "upper-bound" : "day",
     };
   });
 

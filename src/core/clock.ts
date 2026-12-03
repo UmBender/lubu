@@ -31,6 +31,13 @@ export function manualClock(startMs: number): ManualClock {
   };
 }
 
+/** `YYYY-MM-DD` of an instant in the local time zone. */
+export function localDate(ms: number): string {
+  const at = new Date(ms);
+  const two = (n: number): string => String(n).padStart(2, "0");
+  return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+}
+
 /** ISO 8601 (UTC) of the clock's current time. */
 export function isoNow(clock: Clock): string {
   return new Date(clock.now()).toISOString();

@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { fixedClock, isoNow, manualClock, systemClock } from "./clock.ts";
+import { fixedClock, isoNow, localDate, manualClock, systemClock } from "./clock.ts";
 
 describe("clock", () => {
+  it("local date is the calendar day of an instant where I am", () => {
+    // Arrange: noon in the local time zone
+    const noon = new Date(2026, 0, 5, 12).getTime();
+
+    // Act and Assert
+    expect(localDate(noon)).toBe("2026-01-05");
+  });
+
   it("fixed clock always returns the same instant", () => {
     // Arrange
     const clock = fixedClock(1_700_000_000_000);

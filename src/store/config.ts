@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { parse } from "yaml";
+import { parse, parseDocument } from "yaml";
 import { z } from "zod";
 
 // The user's own settings, outside git: `<data dir>/config.yaml` (T04).
@@ -36,8 +36,29 @@ export const UserConfigSchema = z.object({
     })
     .optional(),
   plan: PlanConfigSchema.optional(),
+  /** When local capture started: the first `lubu submit` (ADR-T06-1). */
+  capture_since: z.union([z.iso.datetime({ offset: true }), z.iso.date()]).optional(),
 });
 export type UserConfig = z.infer<typeof UserConfigSchema>;
+
+/** Writes `capture_since` unless the config already has one. */
+export function recordCaptureSince(dataDir: string, since: string): void {
+  if (loadUserConfig(dataDir).capture_since !== undefined) return;
+  const file = configPath(dataDir);
+  const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+  const document = parseDocument(text);
+  let written: string;
+  if (document.contents === null) {
+    // Nothing but comments, which a rewrite of the document would move.
+    const kept = text === "" || text.endsWith("\n") ? text : `${text}\n`;
+    written = `${kept}capture_since: "${since}"\n`;
+  } else {
+    document.set("capture_since", since);
+    written = String(document);
+  }
+  mkdirSync(dataDir, { recursive: true });
+  writeFileSync(file, written);
+}
 
 export function configPath(dataDir: string): string {
   return join(dataDir, "config.yaml");

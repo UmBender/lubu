@@ -17,7 +17,8 @@ afterEach(() => {
 describe("lubu commit binary", () => {
   it("lubu commit binary previews and then commits a question", () => {
     const dir = mkdtempSync(join(tmpdir(), "lubu-commit-bin-"));
-    dirs.push(dir);
+    const home = mkdtempSync(join(tmpdir(), "lubu-commit-bin-data-"));
+    dirs.push(dir, home);
     createPendingComp(dir);
     const before = state(dir);
     const lubu = (...args: string[]) =>
@@ -33,7 +34,7 @@ describe("lubu commit binary", () => {
           "cses",
           ...args,
         ],
-        { cwd: dir, env: hermeticGitEnv(), encoding: "utf8" },
+        { cwd: dir, env: { ...hermeticGitEnv(), LUBU_HOME: home }, encoding: "utf8" },
       );
 
     const dry = lubu("--dry-run", "--yes");

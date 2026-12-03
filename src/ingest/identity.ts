@@ -118,7 +118,7 @@ function build(parts: Parts): Identity {
 }
 
 /** The problem id of letter `letter` in contest `<site>:<code>`. */
-function problemInContest(site: string, code: string, letter: string): string {
+export function problemInContest(site: string, code: string, letter: string): string {
   switch (site) {
     case "cf":
     case "codechef":
@@ -154,8 +154,8 @@ function fromOverride(override: Override, letter: string | null): Identity {
   });
 }
 
-/** The exact identity a README link gives, or null. */
-function fromReadme(url: string, letter: string | null): Identity | null {
+/** The exact identity a problem or contest link gives, or null. */
+export function fromReadme(url: string, letter: string | null): Identity | null {
   let parsed: URL;
   try {
     parsed = new URL(url);
