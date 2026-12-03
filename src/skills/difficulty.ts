@@ -28,7 +28,7 @@ export interface CsesTaskStat {
   solved: number;
 }
 
-export type DifficultySource = "cf-rating" | "atcoder" | "cses-estimate";
+export type DifficultySource = "cf-rating" | "atcoder" | "cses-estimate" | "agent-estimate";
 
 export interface Difficulty {
   rating: number;
@@ -113,6 +113,7 @@ export function csesRatings(tasks: readonly CsesTaskStat[], fit: LogFit): Map<st
 export function problemDifficulty(
   problem: ProblemScale,
   cses: ReadonlyMap<string, number>,
+  agentEstimates: ReadonlyMap<string, number> = new Map(),
 ): Difficulty | null {
   const { difficulty, difficultyScale } = problem;
   if (difficulty !== null && difficultyScale === "cf-rating") {
@@ -130,6 +131,21 @@ export function problemDifficulty(
     };
   }
   const estimated = problem.site === "cses" ? cses.get(problem.code) : undefined;
-  if (estimated === undefined) return null;
-  return { rating: estimated, reliability: RELIABILITY["cses-estimate"], source: "cses-estimate" };
+  if (estimated !== undefined) {
+    return {
+      rating: estimated,
+      reliability: RELIABILITY["cses-estimate"],
+      source: "cses-estimate",
+    };
+  }
+  const agentRating =
+    RELIABILITY["agent-estimate"] > 0
+      ? agentEstimates.get(`${problem.site}:${problem.code}`)
+      : undefined;
+  if (agentRating === undefined) return null;
+  return {
+    rating: clampRating(agentRating),
+    reliability: RELIABILITY["agent-estimate"],
+    source: "agent-estimate",
+  };
 }

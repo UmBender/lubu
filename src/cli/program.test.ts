@@ -9,6 +9,7 @@ import { fixtureGet, type RecordedRequest } from "../../tests/fixtures/judges.ts
 import { read } from "../../tests/source-files.ts";
 import { fixedClock } from "../core/clock.ts";
 import { promptProblemIds } from "../agents/classify/prompt.ts";
+import { promptEstimateProblemIds } from "../agents/difficulty/prompt.ts";
 import type { AgentCall, AgentResult, AgentRunner } from "../agents/runner.ts";
 import { storeCode } from "../store/code-store.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -33,6 +34,81 @@ function labellingRunner(models: string[] = []): AgentRunner {
       );
     },
   };
+}
+
+function estimateRunner(models: string[] = []): AgentRunner {
+  return {
+    agent: "agy",
+    run<T>(call: AgentCall<T>): Promise<AgentResult<T>> {
+      models.push(call.model);
+      const results = promptEstimateProblemIds(call.prompt).map((problem) => ({
+        problem,
+        rating: 1500,
+        confidence: 0.8,
+        comparable: [],
+        reason: "matched references",
+      }));
+      const parsed = call.schema.safeParse({ results });
+      const raw = JSON.stringify({ results });
+      return Promise.resolve(
+        parsed.success
+          ? { status: "ok", output: parsed.data, raw, usage: null }
+          : { status: "invalid-output", raw, error: parsed.error.message },
+      );
+    },
+  };
+}
+
+async function estimateHome(home: string): Promise<void> {
+  const db = openDatabase(join(home, "lubu.db"));
+  await migrateToLatest(db);
+  await db
+    .insertInto("problem")
+    .values([
+      {
+        id: "cf:10A",
+        site: "cf",
+        code: "10A",
+        name: "Known CF",
+        difficulty: 1400,
+        difficulty_scale: "cf-rating",
+        created_at: "x",
+        updated_at: "x",
+      },
+      {
+        id: "local:p1",
+        site: "local",
+        code: "p1",
+        name: "Local One",
+        created_at: "x",
+        updated_at: "x",
+      },
+    ])
+    .execute();
+  const s1 = storeCode(home, Buffer.from("int cf() { return 1; }"), "cpp");
+  const s2 = storeCode(home, Buffer.from("int loc() { return 2; }"), "cpp");
+  await db
+    .insertInto("attempt")
+    .values([
+      {
+        problem_id: "cf:10A",
+        origin: "comp",
+        verdict: "AC",
+        code_sha256: s1.sha256,
+        code_path: s1.path,
+        created_at: "x",
+      },
+      {
+        problem_id: "local:p1",
+        origin: "comp",
+        verdict: "AC",
+        code_sha256: s2.sha256,
+        code_path: s2.path,
+        created_at: "x",
+      },
+    ])
+    .execute();
+  await db.destroy();
 }
 
 /** A data folder with one problem solved with code. */
@@ -643,5 +719,83 @@ describe("lubu program", () => {
     expect(badSkip.code).not.toBe(0);
     expect(missing.code).not.toBe(0);
     expect(missing.err).toContain("not found");
+  });
+
+  it("estimate command estimates problems, reads config model and runs pilot", async () => {
+    // Arrange
+    const home = tempDir();
+    await estimateHome(home);
+    writeFileSync(join(home, "config.yaml"), "agents:\n  estimate:\n    model: cfg-est\n");
+    const models: string[] = [];
+    const deps = { ...DEPS, env: { LUBU_HOME: home }, runner: estimateRunner(models) };
+
+    // Act
+    const first = await runAsync(["estimate"], deps);
+    const second = await runAsync(["estimate", "--report"], deps);
+    const pilot = await runAsync(["estimate", "--pilot", "1", "--report"], deps);
+    const pilotOnly = await runAsync(["estimate", "--pilot", "1", "--only", "cf"], deps);
+
+    // Assert
+    expect(first.err).toBe("");
+    expect(first.code).toBe(0);
+    expect(first.out).toContain("local: 1 estimated");
+    expect(models).toEqual(["cfg-est", "cfg-est", "cfg-est"]);
+    expect(second.out).toContain("1 cached");
+    expect(pilot.code).toBe(0);
+    expect(pilot.out).toContain("MAE ");
+    expect(pilot.out).toContain("cf:10A");
+    expect(pilotOnly.code).toBe(0);
+  });
+
+  it("estimate flags filter sites, read statements, handle string config and invalid config", async () => {
+    // Arrange
+    const home = tempDir();
+    await estimateHome(home);
+    const db = openDatabase(join(home, "lubu.db"));
+    await db
+      .insertInto("problem")
+      .values({
+        id: "cf:9999Z",
+        site: "cf",
+        code: "9999Z",
+        name: "No code",
+        created_at: "x",
+        updated_at: "x",
+      })
+      .execute();
+    await db.destroy();
+    writeFileSync(join(home, "config.yaml"), "agents:\n  estimate: cfg-str\n");
+    const models: string[] = [];
+    const deps = { ...DEPS, env: { LUBU_HOME: home }, runner: estimateRunner(models) };
+
+    const badHome = join(tempDir(), "not-a-dir");
+    writeFileSync(badHome, "");
+
+    // Act
+    const dry = await runAsync(
+      ["estimate", "--only", "cf,local", "--limit", "2", "--dry-run", "--force", "--report"],
+      deps,
+    );
+    const broken = await runAsync(["estimate"], { ...DEPS, env: { LUBU_HOME: badHome } });
+
+    // Assert
+    expect(dry.code).toBe(0);
+    expect(dry.out).toContain("cf:9999Z skipped: no AC code and no statement");
+    expect(models).toEqual(["cfg-str"]);
+    expect(broken.code).not.toBe(0);
+    expect(broken.err).toContain("EEXIST");
+  });
+
+  it("estimate given a bad limit or pilot count exits non-zero", async () => {
+    // Arrange
+    const deps = { ...DEPS, env: { LUBU_HOME: tempDir() } };
+
+    // Act
+    const badLimit = await runAsync(["estimate", "--limit", "0"], deps);
+    const badPilot = await runAsync(["estimate", "--pilot", "abc"], deps);
+
+    // Assert
+    expect(badLimit.code).not.toBe(0);
+    expect(badPilot.code).not.toBe(0);
   });
 });

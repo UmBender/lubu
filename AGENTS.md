@@ -110,6 +110,15 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   os pendentes; `--new` expira os pendentes e grava um plano novo;
   `--skip <id>` marca como `skipped`; `--dry-run` imprime sem gravar e
   `--report` mostra o total de candidatos por tipo.
+- `lubu estimate [--only <sites>] [--limit n] [--dry-run] [--force]
+  [--pilot n] [--report]` estima o rating na escala do CF para problemas
+  sem dificuldade (`local`, `gempro`, `dmoj`, `cf` e `atcoder` sem rating;
+  CSES fica fora) pelo `agy -p` (ADR-T13-1), comparando com 6 problemas do
+  CF resolvidos com código nos mesmos tópicos. `--pilot n` mede MAE, viés
+  e correlação às cegas em problemas com rating conhecido; os resultados
+  vão para `difficulty_estimate` e entram em `lubu skills` com
+  confiabilidade `0.5` só quando falta rating de judge. Modelo padrão
+  `gemini-4-neon-high` (`agents: {estimate: …}` em `config.yaml`).
 
 ## Skills de agente
 

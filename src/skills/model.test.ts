@@ -384,4 +384,73 @@ describe("skill model", () => {
     expect(report.missed).toBe(0);
     expect(report.saved).toBe(0);
   });
+
+  it("skill model uses latest agent difficulty estimate only when judge rating is missing", async () => {
+    // Arrange
+    const db = await seed();
+    const run = await db
+      .insertInto("agent_run")
+      .values({
+        agent: "agy",
+        model: "m",
+        prompt_id: "estimate-difficulty",
+        prompt_version: 1,
+        input_sha256: SHA,
+        status: "ok",
+        output_json: "{}",
+        started_at: STAMP,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await db
+      .insertInto("difficulty_estimate")
+      .values([
+        {
+          problem_id: "gempro:x",
+          rating: 1200,
+          confidence: 0.6,
+          agent_run_id: run.id,
+          created_at: "2026-11-25T00:00:00.000Z",
+        },
+        {
+          problem_id: "gempro:x",
+          rating: 2100,
+          confidence: 0.9,
+          agent_run_id: run.id,
+          created_at: "2026-11-26T00:00:00.000Z",
+        },
+        // Must be ignored because cf:3010A already has a CF judge rating.
+        {
+          problem_id: "cf:3010A",
+          rating: 3500,
+          confidence: 0.9,
+          agent_run_id: run.id,
+          created_at: "2026-11-26T00:00:00.000Z",
+        },
+      ])
+      .execute();
+    const before = await compute(
+      await (async () => {
+        const baseline = await seed();
+        dbs.push(baseline);
+        return baseline;
+      })(),
+      true,
+    );
+
+    // Act
+    const report = await compute(db, true);
+
+    // Assert
+    expect(report.sites.find((s) => s.site === "gempro")).toEqual({
+      site: "gempro",
+      rated: 1,
+      unrated: 0,
+    });
+    expect(report.global.evidence).toBe(before.global.evidence + 1);
+    expect(node(report, "implementation")?.evidence).toBe(4);
+    expect(node(report, "implementation")?.value).toBeGreaterThan(
+      node(before, "implementation")?.value ?? Infinity,
+    );
+  });
 });

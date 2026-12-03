@@ -22,6 +22,13 @@ import { renderSyncReport, renderSyncSummary } from "../judges/report.ts";
 import { classifyProblems, DEFAULT_CLASSIFY_MODELS } from "../agents/classify/classify.ts";
 import type { Tier } from "../agents/classify/input.ts";
 import { renderClassifyReport, renderClassifySummary } from "../agents/classify/report.ts";
+import { DEFAULT_ESTIMATE_MODEL, estimateDifficulties } from "../agents/difficulty/estimate.ts";
+import { runPilot } from "../agents/difficulty/pilot.ts";
+import {
+  renderEstimateReport,
+  renderEstimateSummary,
+  renderPilotReport,
+} from "../agents/difficulty/report.ts";
 import { fetchStatement } from "../judges/statements.ts";
 import type { AgentRunner } from "../agents/runner.ts";
 import { gemproCredentials } from "../judges/gempro.ts";
@@ -353,6 +360,67 @@ export function parseLimit(value: string): number {
   return Number(value);
 }
 
+export interface EstimateCommandOptions {
+  only?: string[];
+  limit?: number;
+  dryRun?: boolean;
+  force?: boolean;
+  pilot?: number;
+  report?: boolean;
+}
+
+/** `lubu estimate`: CF-scale difficulty estimates for unrated problems (ADR-T13-1). */
+export async function estimateCommand(
+  io: Output,
+  deps: ProgramDeps,
+  options: EstimateCommandOptions,
+): Promise<void> {
+  const { env, cwd, clock } = deps;
+  const dataDir = resolveDataDir(env, cwd);
+  const config = loadUserConfig(dataDir);
+  const cfgEst = config.agents?.estimate;
+  const model = typeof cfgEst === "string" ? cfgEst : (cfgEst?.model ?? DEFAULT_ESTIMATE_MODEL);
+  const taxonomy = loadTaxonomy();
+  mkdirSync(dataDir, { recursive: true });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    if (options.pilot !== undefined) {
+      const report = await runPilot({
+        db,
+        dataDir,
+        taxonomy,
+        runner: deps.runner,
+        clock,
+        model,
+        count: options.pilot,
+        ...(options.only === undefined ? {} : { only: options.only }),
+      });
+      io.out(renderPilotReport(report, options.report === true));
+      return;
+    }
+    // Statements are read without the disk cache: they are never stored (ADR-0003).
+    const http = politeClient({ get: deps.judgeGet, clock, sleep: deps.sleep });
+    const report = await estimateDifficulties({
+      db,
+      dataDir,
+      taxonomy,
+      runner: deps.runner,
+      clock,
+      model,
+      statement: (c) =>
+        fetchStatement(http, { site: c.site, code: c.problemCode, url: c.url }).catch(() => null),
+      ...(options.only === undefined ? {} : { only: options.only }),
+      ...(options.limit === undefined ? {} : { limit: options.limit }),
+      force: options.force === true,
+      dryRun: options.dryRun === true,
+    });
+    io.out(options.report === true ? renderEstimateReport(report) : renderEstimateSummary(report));
+  } finally {
+    await db.destroy();
+  }
+}
+
 /** The `lubu` command tree. Commands are added here as tasks land. */
 export function buildProgram(io: Output, deps: ProgramDeps): Command {
   const program = new Command("lubu")
@@ -470,6 +538,23 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .action(async (options: PlanCommandOptions, command: Command) => {
       try {
         await planCommand(io, deps, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("estimate")
+    .description("estimate CF-scale difficulty for unrated problems, by agent (agy)")
+    .option("--only <sites>", "comma-separated sites", (v: string) => v.split(",").filter(Boolean))
+    .option("--limit <n>", "estimate at most n problems", parseLimit)
+    .option("--dry-run", "ask the agent but write nothing")
+    .option("--force", "ignore the cache")
+    .option("--pilot <n>", "run a blind pilot on n solved CF/AtCoder problems", parseLimit)
+    .option("-r, --report", "list every problem or the pilot's worst misses")
+    .action(async (options: EstimateCommandOptions, command: Command) => {
+      try {
+        await estimateCommand(io, deps, options);
       } catch (error) {
         command.error((error as Error).message);
       }

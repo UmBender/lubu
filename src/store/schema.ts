@@ -220,6 +220,16 @@ export interface ProblemAliasTable {
   created_at: string;
 }
 
+/** Agent-estimated difficulty on the Codeforces rating scale (migration 0005, ADR-T13-1). */
+export interface DifficultyEstimateTable {
+  id: Generated<number>;
+  problem_id: string;
+  rating: number;
+  confidence: number;
+  agent_run_id: number;
+  created_at: string;
+}
+
 export interface Database {
   contest: ContestTable;
   problem: ProblemTable;
@@ -234,6 +244,7 @@ export interface Database {
   problem_alias: ProblemAliasTable;
   agent_run_item: AgentRunItemTable;
   catalog_problem: CatalogProblemTable;
+  difficulty_estimate: DifficultyEstimateTable;
 }
 
 // Every column of every table, checked by the compiler against the
@@ -397,6 +408,14 @@ const SPEC: { [T in keyof Database]: Record<keyof Database[T], true> } = {
     category: true,
     tags_json: true,
     updated_at: true,
+  },
+  difficulty_estimate: {
+    id: true,
+    problem_id: true,
+    rating: true,
+    confidence: true,
+    agent_run_id: true,
+    created_at: true,
   },
 };
 

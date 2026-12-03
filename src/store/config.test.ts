@@ -100,4 +100,22 @@ describe("user config", () => {
     expect(() => loadUserConfig(badSize)).toThrow(configPath(badSize));
     expect(() => loadUserConfig(badMix)).toThrow(configPath(badMix));
   });
+
+  it("user config reads the estimate model as object or string", () => {
+    // Arrange
+    const objDir = dataDir();
+    writeFileSync(configPath(objDir), "agents:\n  estimate:\n    model: model-est\n");
+    const strDir = dataDir();
+    writeFileSync(configPath(strDir), "agents:\n  estimate: model-est-str\n");
+
+    // Act and Assert
+    expect(loadUserConfig(objDir)).toEqual({
+      handles: {},
+      agents: { estimate: { model: "model-est" } },
+    });
+    expect(loadUserConfig(strDir)).toEqual({
+      handles: {},
+      agents: { estimate: "model-est-str" },
+    });
+  });
 });

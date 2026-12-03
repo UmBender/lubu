@@ -21,6 +21,8 @@ erDiagram
     participation |o--o{ attempt : "durante"
     problem ||--o{ problem_label : "rotulado por"
     agent_run |o--o{ problem_label : "gerou (se agente)"
+    problem ||--o{ difficulty_estimate : "estimado em"
+    agent_run ||--o{ difficulty_estimate : "gerou"
     attempt ||--o{ evaluation : "avaliada por"
     agent_run ||--o{ evaluation : "gerou"
     problem |o--o{ plan_item : "sugerido em"
@@ -108,6 +110,14 @@ erDiagram
         real uncertainty
         integer evidence_count
     }
+    difficulty_estimate {
+        integer id PK
+        text problem_id FK
+        integer rating "[800, 3500], múltiplo de 100"
+        real confidence "(0, 1]"
+        integer agent_run_id FK
+        text created_at
+    }
     plan_item {
         integer id PK
         text kind "upsolve | weak-topic | review | new-problem"
@@ -139,6 +149,7 @@ pelo código.
 | `problem_lookup` | a pendência de um problema provisório `local:` (fonte, site alvo, método, contest, divisão, letra, nome), migração `0002` ([[ADR-T02-2 Provisional problems for comp solutions]]) | `problem_id` |
 | `agent_run_item` | um problema de uma chamada em lote a um agente, com o hash da entrada do problema e o status do item; migração `0003`, sem chave estrangeira para `problem` (é histórico) ([[ADR-T08-1 Agent classifier with two model tiers]]) | `(agent_run_id, problem_id)` |
 | `catalog_problem` | os metadados públicos de um problema do problem set do CF ou da lista do CSES, tentado ou não (rating, resolvedores, seção, tags); migração `0004`, gravada pelo `lubu sync judges`, sem chave estrangeira para `problem` ([[ADR-T09-1 Skill model on the Codeforces rating scale]]) | `(site, code)` |
+| `difficulty_estimate` | estimativa de dificuldade na escala do CF feita por agente, append-only; migração `0005` ([[ADR-T13-1 Agent difficulty estimation]]) | `id` (histórico por problema) |
 | `problem_alias` | um id antigo (em geral `local:`) e o problema real em que ele virou; a importação segue o alias | `alias` |
 
 ## Regras que o banco garante
@@ -201,3 +212,6 @@ Dentro dele:
 - `skill_estimate`: um retrato por execução de `lubu skills`, uma linha
   por nó com evidência, `model_version = 1`
   ([[ADR-T09-1 Skill model on the Codeforces rating scale]]).
+- `difficulty_estimate`: estimativas por agente de problemas sem rating de
+  judge (`lubu estimate`), nunca sobrescreve `problem.difficulty`
+  ([[ADR-T13-1 Agent difficulty estimation]]).

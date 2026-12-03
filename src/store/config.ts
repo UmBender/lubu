@@ -30,6 +30,9 @@ export const UserConfigSchema = z.object({
       classify: z
         .object({ simple: z.string().min(1).optional(), strong: z.string().min(1).optional() })
         .optional(),
+      estimate: z
+        .union([z.string().min(1), z.object({ model: z.string().min(1).optional() })])
+        .optional(),
     })
     .optional(),
   plan: PlanConfigSchema.optional(),

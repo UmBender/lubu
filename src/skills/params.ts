@@ -7,7 +7,12 @@ export const RATING_MIN = 800;
 export const RATING_MAX = 3500;
 
 /** Weight multiplier by how far the difficulty can be trusted. */
-export const RELIABILITY = { "cf-rating": 1, atcoder: 0.8, "cses-estimate": 0.6 } as const;
+export const RELIABILITY = {
+  "cf-rating": 1,
+  atcoder: 0.8,
+  "cses-estimate": 0.6,
+  "agent-estimate": 0.5,
+} as const;
 
 /** AtCoder Problems difficulty → Codeforces rating, linear between points. */
 export const ATCODER_TO_CF: readonly (readonly [number, number])[] = [

@@ -146,4 +146,26 @@ describe("difficulty", () => {
     // Act and Assert
     expect(problemDifficulty(easy, new Map())?.rating).toBe(801);
   });
+
+  it("problem difficulty uses agent estimate when judge difficulty is missing and judge wins", () => {
+    // Arrange
+    const estimates = new Map([
+      ["local:p1", 1600],
+      ["cf:1A", 2200],
+    ]);
+    const local = { site: "local", code: "p1", difficulty: null, difficultyScale: null };
+    const cf = { site: "cf", code: "1A", difficulty: 1400, difficultyScale: "cf-rating" };
+
+    // Act and Assert
+    expect(problemDifficulty(local, new Map(), estimates)).toEqual({
+      rating: 1600,
+      reliability: 0.5,
+      source: "agent-estimate",
+    });
+    expect(problemDifficulty(cf, new Map(), estimates)).toEqual({
+      rating: 1400,
+      reliability: 1,
+      source: "cf-rating",
+    });
+  });
 });
