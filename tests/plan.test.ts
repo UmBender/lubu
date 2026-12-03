@@ -68,5 +68,5 @@ describe("lubu plan binary", () => {
     expect(dry).toContain("cf:2000C");
     expect(created).toContain("#1 [new-problem] cf:2000C");
     expect(pending).toContain("#1 [new-problem] cf:2000C");
-  });
+  }, 60_000); // three cold starts of the binary pass 20s on a loaded machine
 });
