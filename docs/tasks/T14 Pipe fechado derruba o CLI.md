@@ -1,7 +1,7 @@
 ---
 id: T14
 title: Pipe fechado derruba o CLI
-status: ready
+status: in-progress
 wave: 0
 branch: fix/cli-epipe
 depends_on: []
@@ -39,6 +39,14 @@ origem em `Object.out` (`src/cli/main.ts:11`).
 - **AC-2** — Outros erros de escrita no stdout continuam falhando.
   *Test:* `tests/regressions/T14-closed-pipe.test.ts` ›
   "lubu given another stdout write error still fails"
+
+O comando não é interrompido no meio: a saída que sobra é descartada e o
+trabalho em curso (ex.: gravações no banco) termina. O código de saída é o
+do próprio comando, 0 quando ele dá certo.
+
+Os dois testes rodam o `bin/lubu.js` de verdade. O AC-2 usa o `/dev/full`
+como stdout (erro `ENOSPC`); ele descreve um comportamento que deve ser
+mantido e por isso já passa antes da correção.
 
 ## Out of scope
 
