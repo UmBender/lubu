@@ -1,7 +1,7 @@
 ---
 id: T10
 title: Plano e recomendações
-status: in-progress
+status: review
 wave: 0
 branch: task/T10-study-plan
 depends_on: [T09]
@@ -278,3 +278,18 @@ mudam junto com a regra.
   arquivos, 38 propriedades com 20 000 casos). Abaixo de 100% em
   `src/plan/**` ficam apenas guardas defensivos para datas inválidas/nulas
   e desempates raros. Status → `review`.
+- 2026-12-03 — Review do dono: ADR-T10-2 (mistura 4/3/1/2, sobra para
+  problema novo, revisão só com falha ou demora, estimativas da T13 na
+  revisão). `main` trazida para a branch, com os conflitos resolvidos
+  mantendo os dois lados.
+- 2026-12-03 — `store.test.ts` passou a esperar `generator_version = 2` em
+  commit de teste próprio, porque a regra mudou.
+- 2026-12-03 — O teste do binário `tests/plan.test.ts` passou de 20 s com a
+  máquina carregada (22 s; 14 s sozinho). Ganhou limite de 60 s. O
+  `tests/import-comp.test.ts` estourou os 20 s do mesmo jeito (carga 27) e
+  não foi mudado; a cobertura passou com `--testTimeout=90000` (468
+  testes). `pnpm test:fuzz` verde (22 arquivos, 45 testes).
+- 2026-12-03 — Prévia numa cópia do banco (`.lubu/t10-v2`, `--dry-run`):
+  4 upsolve, 1 revisão, 5 problemas novos (não há tópico fraco, e as 3
+  vagas foram para problema novo). Candidatos: upsolve 130, tópico fraco
+  0, revisão 293, novo 1418. Status → `review`.
