@@ -1,11 +1,11 @@
 ---
 id: T15
 title: Commit de questão do gempro com id provisório
-status: ready
+status: in-progress
 wave: 0
 branch: fix/commit-gempro-list-id
 depends_on: [T05, T06, T11]
-adrs: []
+adrs: [ADR-T15-1]
 feature:
 tutorial:
 tags: [task, bug]
@@ -46,36 +46,49 @@ banco. A confirmar no passo de testes.
 
 ## Spec
 
-Os testes são os previstos; o passo de spec pode refiná-los.
+Decisão: [[ADR-T15-1 Commit looks up known gempro list ids]], que emenda o
+[[ADR-T11-2 Comp commit units, ids and the database-free first slice]]:
+consultar o banco no `lubu commit`, só para leitura. Continua sem rede e
+sem agente.
 
 - **AC-1** — Item de lista do gempro cujo id o banco conhece (pelo alias do
-  provisório ou pela coleção e pelo número do item) vai para o trailer
+  provisório ou pela lista e pelo número do item) vai para o trailer
   `Problem` com o id `gempro:<slug>`.
   *Test:* `tests/regressions/T15-commit-gempro-list-id.test.ts` ›
-  "lubu commit given a synced gempro list item uses the judge id"
+  "lubu commit given a synced gempro list item uses the judge id";
+  `src/ingest/known-id.test.ts` ›
+  "known gempro id given an alias of the provisional id follows it" e
+  "known gempro id given the list and the item number finds the problem";
+  `src/ingest/known-id.prop.test.ts` ›
+  "known gempro id given any item number with leading zeros finds only the
+  problem of that number".
 - **AC-2** — Se o problema já tem um AC `submit` com o mesmo código, o
   commit não cria outro: só preenche o `commit_sha`.
   *Test:* `tests/regressions/T15-commit-gempro-list-id.test.ts` ›
   "lubu commit given a submitted gempro item records no second accept"
-- **AC-3** — Sem banco, sem a coleção no banco ou com mais de um candidato,
+- **AC-3** — Sem banco, sem a lista no banco ou com mais de um candidato,
   o commit mantém o provisório `local:` de hoje.
-  *Test:* `src/ingest/committer.test.ts` ›
-  "comp commit given an unknown or ambiguous gempro item keeps the
+  *Test:* `src/ingest/known-id.test.ts` ›
+  "known gempro id given an unknown or ambiguous item is null" e
+  "known gempro id given no database file is null and creates nothing";
+  `src/cli/commit.test.ts` ›
+  "commit given a gempro item the database does not know keeps the
   provisional id"
 - **AC-4** — `--problem` continua vencendo o id encontrado no banco.
-  *Test:* `src/ingest/committer.test.ts` ›
-  "comp commit given a problem flag overrides the database id"
+  *Test:* `src/cli/commit.test.ts` ›
+  "commit given a problem flag on a known gempro item uses the flag"
 - **AC-5** — O `--dry-run` mostra o mesmo id que o commit gravaria e não
   escreve no banco.
-  *Test:* `src/ingest/committer.test.ts` ›
-  "comp commit given a dry run previews the database id and writes nothing"
-
-Consultar o banco no `lubu commit` muda o que o ADR-T11-2 decidiu: o passo
-de spec escreve um ADR que o emende. Continua sem rede e sem agente.
+  *Test:* `src/cli/commit.test.ts` ›
+  "commit dry run of a known gempro item shows the judge id and writes
+  nothing"; `src/store/db.test.ts` ›
+  "read only database given a write refuses it"
 
 ## Out of scope
 
 - Reescrever commits do `~/comp` já feitos com um id `local:`.
+- Itens de lista que o `lubu sync gempro` ainda não gravou no banco (nunca
+  submetidos nem registrados): continuam provisórios até o próximo sync.
 - Contests do gempro e outros sites com id provisório (CodeChef, CSES). Os
   contests do gempro podem ter o mesmo problema; não foi testado.
 - Mudar o `lubu submit`.
@@ -85,6 +98,8 @@ de spec escreve um ADR que o emende. Continua sem rede e sem agente.
 - `src/ingest/**`
 - `src/cli/**`
 - `tests/regressions/T15-commit-gempro-list-id.test.ts`
+- `src/store/db.ts`, `src/store/db.test.ts` (abrir o banco só para leitura)
+- `AGENTS.md` (a descrição do `lubu commit`)
 - `docs/decisions/ADR-T15-*`
 
 ## Subtasks (one commit each)
