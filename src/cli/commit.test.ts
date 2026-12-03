@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { CommanderError } from "commander";
 import { sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
-import { seedAttempt } from "../../tests/fixtures/capture.ts";
+import { seedAttempt, seedProblem } from "../../tests/fixtures/capture.ts";
 import { hermeticGitEnv, cpp } from "../../tests/fixtures/comp-repo.ts";
 import { fixtureGet } from "../../tests/fixtures/judges.ts";
 import {
@@ -407,6 +407,62 @@ describe("lubu commit", () => {
     await run(dir, ["questions", "--site", "cses", "--dry-run", "--yes"]);
 
     expect(existsSync(join(home, "lubu.db"))).toBe(false);
+  });
+
+  /** A data folder that knows item 10 of the gempro BFS list. */
+  async function knowItem() {
+    const db = openDatabase(join(home, "lubu.db"));
+    await migrateToLatest(db);
+    await seedProblem(db, "gempro:tqs-bfs-10", { contest: "gempro:tqs-bfs", idx: "10" });
+    await db.updateTable("contest").set({ name: "Tem Que Saber - BFS", kind: "list" }).execute();
+    await db.destroy();
+  }
+  const LIST_ITEM = "tem_que_saber/bfs/10/main.cpp";
+
+  it("commit given a gempro item the database does not know keeps the provisional id", async () => {
+    const dir = repo();
+    put(dir, LIST_ITEM, cpp("l"));
+
+    const result = await run(dir, ["tem_que_saber/bfs/10", "--yes"]);
+
+    expect(result.err).toBe("");
+    expect(parseCommitMessage(lastMessage(dir))?.problems).toEqual([
+      { id: "local:gempro-tem-que-saber-bfs-10", path: LIST_ITEM },
+    ]);
+  });
+
+  it("commit given a problem flag on a known gempro item uses the flag", async () => {
+    const dir = repo();
+    put(dir, LIST_ITEM, cpp("l"));
+    await knowItem();
+
+    const result = await run(dir, [
+      "tem_que_saber/bfs/10",
+      "--problem",
+      "main=gempro:other",
+      "--yes",
+    ]);
+
+    expect(result.err).toBe("");
+    expect(parseCommitMessage(lastMessage(dir))?.problems).toEqual([
+      { id: "gempro:other", path: LIST_ITEM },
+    ]);
+  });
+
+  it("commit dry run of a known gempro item shows the judge id and writes nothing", async () => {
+    const dir = repo();
+    put(dir, LIST_ITEM, cpp("l"));
+    await knowItem();
+    const before = state(dir);
+    const bytes = readFileSync(join(home, "lubu.db"));
+
+    const result = await run(dir, ["tem_que_saber/bfs/10", "--dry-run", "--yes"]);
+
+    expect(result.err).toBe("");
+    expect(result.out).toContain(`Problem: gempro:tqs-bfs-10 ${LIST_ITEM}`);
+    expect(state(dir)).toEqual(before);
+    expect(readFileSync(join(home, "lubu.db"))).toEqual(bytes);
+    expect(existsSync(join(home, "code"))).toBe(false);
   });
 
   it("commit given a data folder it cannot open fails before committing", async () => {

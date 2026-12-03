@@ -1,9 +1,9 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
-import { migrateToLatest, openDatabase } from "./db.ts";
+import { migrateToLatest, openDatabase, openDatabaseReadOnly } from "./db.ts";
 
 const dirs: string[] = [];
 
@@ -12,6 +12,32 @@ afterEach(() => {
 });
 
 describe("database", () => {
+  it("read only database given a write refuses it", async () => {
+    // Arrange
+    const dir = mkdtempSync(join(tmpdir(), "lubu-db-"));
+    dirs.push(dir);
+    const file = join(dir, "lubu.db");
+    const writable = openDatabase(file);
+    await migrateToLatest(writable);
+    await writable.destroy();
+
+    // Act
+    const db = openDatabaseReadOnly(file);
+    const write = sql`create table t (x)`.execute(db);
+
+    // Assert
+    await expect(write).rejects.toThrow("readonly");
+    await db.destroy();
+  });
+
+  it("read only database given a missing file fails and creates nothing", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lubu-db-"));
+    dirs.push(dir);
+
+    expect(() => openDatabaseReadOnly(join(dir, "lubu.db"))).toThrow();
+    expect(existsSync(join(dir, "lubu.db"))).toBe(false);
+  });
+
   it("database file opens in WAL mode with foreign keys on", async () => {
     // Arrange
     const dir = mkdtempSync(join(tmpdir(), "lubu-db-"));
