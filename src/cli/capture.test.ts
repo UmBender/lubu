@@ -177,6 +177,20 @@ describe("lubu submit", () => {
     });
   });
 
+  it("submit of a file outside the comp takes the readme beside it", async () => {
+    const at = box();
+    const outside = tempDir("lubu-scratch-");
+    put(outside, "README.md", `refs: "${CF_PROBLEMSET_URL}"\n`);
+
+    const result = await lubu(at, ["submit", put(outside, "answer", "42\n"), "ac"]);
+
+    expect(result.err).toBe("");
+    expect((await stored(at)).attempts[0]).toMatchObject({
+      problem_id: "cf:4A",
+      language: "txt",
+    });
+  });
+
   it("submit takes the problem from the readme next to the file", async () => {
     const at = box();
     put(at.comp, "questions/water/README.md", `refs: "${CF_PROBLEMSET_URL}"\n`);
@@ -264,6 +278,27 @@ describe("lubu contest and log", () => {
     expect(idle.err).toContain("no open contest");
     expect(again.code).not.toBe(0);
     expect(again.err).toContain("local:gempro-training-contest-8");
+  });
+
+  it("contest stop lists the problems in order whatever the order of the submits", async () => {
+    const at = box();
+    await lubu(at, ["contest", "start", "cf:2154"]);
+    await lubu(at, ["submit", "contest/189/b.cpp", "ac"]);
+    await lubu(at, ["submit", "contest/189/a.cpp", "wa"]);
+
+    const stop = await lubu(at, ["contest", "stop"]);
+
+    expect(stop.out).toBe("contest cf:2154 stopped: 2 attempts\n  cf:2154A: WA\n  cf:2154B: AC\n");
+  });
+
+  it("log given a data folder it cannot open fails saying why", async () => {
+    const at = box();
+    const blocked = { ...at, home: join(put(at.home, "file", "x"), "data") };
+
+    const result = await lubu(blocked, ["log"]);
+
+    expect(result.code).not.toBe(0);
+    expect(result.err).toContain("ENOTDIR");
   });
 
   it("contest start after a stop reopens and says so", async () => {

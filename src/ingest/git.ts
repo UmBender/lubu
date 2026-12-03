@@ -76,14 +76,7 @@ export function readRepo(path: string, ref: string, env: Env): RepoSnapshot {
     return parseBlobBatch(raw);
   };
   const messages = parseMessages(
-    git([
-      "log",
-      "-z",
-      "--no-color",
-      "--grep=^Lubu-Commit:",
-      `--format=${MESSAGE_FORMAT}`,
-      head,
-    ]),
+    git(["log", "-z", "--no-color", "--grep=^Lubu-Commit:", `--format=${MESSAGE_FORMAT}`, head]),
   );
   return { head, commits, tree, read, messages };
 }

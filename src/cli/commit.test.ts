@@ -1,9 +1,10 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CommanderError } from "commander";
 import { sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
+import { seedAttempt } from "../../tests/fixtures/capture.ts";
 import { hermeticGitEnv, cpp } from "../../tests/fixtures/comp-repo.ts";
 import { fixtureGet } from "../../tests/fixtures/judges.ts";
 import {
@@ -15,6 +16,7 @@ import {
 } from "../../tests/fixtures/pending-comp.ts";
 import { fixedClock } from "../core/clock.ts";
 import { parseCommitMessage } from "../ingest/commit-message.ts";
+import { sha256Hex } from "../store/code-store.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { compPath } from "./commit.ts";
 import { buildProgram, type ProgramDeps } from "./program.ts";
@@ -381,6 +383,22 @@ describe("lubu commit", () => {
         submitted_at: "2026-12-03T12:00:00.000Z",
       },
     ]);
+  });
+
+  it("commit of code already submitted as accepted adds no second attempt", async () => {
+    const dir = repo();
+    const db = openDatabase(join(home, "lubu.db"));
+    await migrateToLatest(db);
+    await seedAttempt(db, {
+      problem: "local:cses-mail-delivery",
+      sha: sha256Hex(readFileSync(join(dir, "questions/mail_delivery/main.cpp"))),
+    });
+    await db.destroy();
+
+    const result = await run(dir, ["questions/mail_delivery", "--site", "cses", "--yes"]);
+
+    expect(result.err).toBe("");
+    expect(result.out).toContain("recorded 0 attempt(s), 1 already there");
   });
 
   it("commit dry run creates no database", async () => {

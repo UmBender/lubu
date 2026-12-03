@@ -18,7 +18,7 @@ function dataDir(): string {
 const SINCE = "2026-12-03T12:00:00.000Z";
 
 describe("capture date", () => {
-  it.each(["", "\n", "# only a comment\n"])(
+  it.each(["", "\n", "# only a comment\n", "# no newline at the end"])(
     "capture date given a config %o is written",
     (content) => {
       const dir = dataDir();

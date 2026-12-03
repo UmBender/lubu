@@ -1216,19 +1216,17 @@ async function runSource(
     const data = await fetchGempro(o, report);
     apply = (w) => applyGempro(w, data);
   }
-  await o.db
-    .transaction()
-    .execute((trx) =>
-      apply({
-        trx,
-        now,
-        captureSince: o.captureSince ?? null,
-        taxonomy: o.taxonomy,
-        report,
-        resolutions,
-        unmapped,
-      }),
-    );
+  await o.db.transaction().execute((trx) =>
+    apply({
+      trx,
+      now,
+      captureSince: o.captureSince ?? null,
+      taxonomy: o.taxonomy,
+      report,
+      resolutions,
+      unmapped,
+    }),
+  );
   report.unmappedTags = [...unmapped].sort();
 }
 

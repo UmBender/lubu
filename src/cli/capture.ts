@@ -184,7 +184,7 @@ export async function contestStopCommand(io: Output, deps: ProgramDeps): Promise
       verdicts.set(problemId, [...(verdicts.get(problemId) ?? []), verdict]);
     }
     io.out(`contest ${contest.contestId} stopped: ${attempts.length} attempts\n`);
-    for (const [problemId, list] of [...verdicts].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    for (const [problemId, list] of [...verdicts].sort(([a], [b]) => a.localeCompare(b))) {
       io.out(`  ${problemId}: ${list.join(" ")}\n`);
     }
   });

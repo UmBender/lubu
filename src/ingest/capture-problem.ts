@@ -2,7 +2,13 @@ import { basename, dirname } from "node:path";
 import { parseCommitSubject } from "./commit-grammar.ts";
 import { buildTitle, canonicalSite } from "./commit-message.ts";
 import { ProblemId } from "./config.ts";
-import { fromReadme, problemInContest, resolveIdentity, slugify, type Identity } from "./identity.ts";
+import {
+  fromReadme,
+  problemInContest,
+  resolveIdentity,
+  slugify,
+  type Identity,
+} from "./identity.ts";
 import { classifyPath, type PathLayout } from "./layout.ts";
 import { inferSite, normalizeSite, SITE_NAMES, type SiteId } from "./sites.ts";
 

@@ -334,7 +334,12 @@ export async function importComp(options: ImportOptions): Promise<ImportReport> 
             readmeUrl,
             override,
           })
-        : trailerIdentity(claim.plan, { id: claim.problemId, path: layout.path }, layout, readmeUrl);
+        : trailerIdentity(
+            claim.plan,
+            { id: claim.problemId, path: layout.path },
+            layout,
+            readmeUrl,
+          );
     const content = blobs.get(candidate.hash) ?? Buffer.alloc(0);
     return {
       candidate,
