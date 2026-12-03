@@ -186,4 +186,65 @@ describe("generatePlan", () => {
       "cf:2000A",
     ]);
   });
+
+  it("generate plan reviews a failed gempro problem using its latest agent estimate", async () => {
+    // Arrange
+    const db = await seededDb();
+    const now = "2026-11-01T10:00:00.000Z";
+    await db
+      .insertInto("problem")
+      .values({ id: "gempro:x", site: "gempro", code: "x", created_at: now, updated_at: now })
+      .execute();
+    await db
+      .insertInto("attempt")
+      .values(
+        (["WA", "AC"] as const).map((verdict, i) => ({
+          problem_id: "gempro:x",
+          origin: "gempro",
+          verdict,
+          submitted_at: `2026-11-18T10:0${i}:00.000Z`,
+          submitted_at_precision: "exact",
+          created_at: now,
+        })),
+      )
+      .execute();
+    const run = await db
+      .insertInto("agent_run")
+      .values({
+        agent: "agy",
+        model: "m",
+        prompt_id: "estimate-difficulty",
+        prompt_version: 1,
+        input_sha256: "0".repeat(64),
+        status: "ok",
+        output_json: "{}",
+        started_at: now,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await db
+      .insertInto("difficulty_estimate")
+      .values(
+        [1200, 1500].map((rating, i) => ({
+          problem_id: "gempro:x",
+          rating,
+          confidence: 0.8,
+          agent_run_id: run.id,
+          created_at: `2026-11-0${i + 2}T00:00:00.000Z`,
+        })),
+      )
+      .execute();
+
+    // Act
+    const plan = await generatePlan({
+      db,
+      taxonomy: TAXONOMY,
+      clock: fixedClock(Date.parse("2026-11-27T12:00:00.000Z")),
+      settings: DEFAULT_PLAN_SETTINGS,
+    });
+
+    // Assert
+    const review = plan.items.find((i) => i.candidate.problemId === "gempro:x");
+    expect(review?.candidate).toMatchObject({ kind: "review", rating: 1500 });
+  });
 });
