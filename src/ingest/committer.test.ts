@@ -2,6 +2,7 @@ import { chmodSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { attemptRows, cleanup, sandbox, seedAttempt } from "../../tests/fixtures/capture.ts";
 import { createRepo, hermeticGitEnv, cpp } from "../../tests/fixtures/comp-repo.ts";
 import {
   CF_PROBLEM_LINK,
@@ -10,6 +11,11 @@ import {
   put,
   state,
 } from "../../tests/fixtures/pending-comp.ts";
+import { fixedClock } from "../core/clock.ts";
+import { sha256Hex } from "../store/code-store.ts";
+import { importComp } from "./comp-import.ts";
+import { buildCommitMessage, type CommitPlan } from "./commit-message.ts";
+import { recordCommit } from "./commit-record.ts";
 import {
   commitUnit,
   contestId,
@@ -289,5 +295,152 @@ describe("committer", () => {
       StagedError,
     );
     expect(state(dir)).toEqual(before);
+  });
+});
+
+const PLAN: CommitPlan = {
+  kind: "contest",
+  virtual: false,
+  site: "atcoder",
+  name: "atcoder beginner contest 485",
+  list: null,
+  contest: "atcoder:abc485",
+  problems: [
+    { id: "atcoder:abc485_a", path: "contest/189/a.cpp" },
+    { id: "atcoder:abc485_b", path: "contest/189/b.cpp" },
+  ],
+  link: null,
+  solvedAt: "2026-12-03",
+};
+const FILES = PLAN.problems.map((p) => p.path);
+
+describe("commit record", () => {
+  afterEach(cleanup);
+
+  async function committed() {
+    const dir = repo();
+    const box = await sandbox();
+    const sha = commitUnit(dir, ENV, FILES, buildCommitMessage(PLAN));
+    const options = {
+      repo: dir,
+      env: ENV,
+      rules: RULES,
+      db: box.db,
+      dataDir: box.dataDir,
+      clock: fixedClock(Date.UTC(2026, 11, 3, 12)),
+    };
+    return { dir, box, sha, options };
+  }
+
+  it("commit unit returns the hash of the new commit", async () => {
+    const { dir, sha } = await committed();
+
+    expect(git(dir, "rev-parse", "HEAD").trim()).toBe(sha);
+  });
+
+  it("record commit stores an accepted attempt per problem with commit code and date", async () => {
+    const { box, sha, options } = await committed();
+
+    const result = await recordCommit(options, PLAN, sha);
+
+    expect(result).toEqual({ added: 2, present: 0 });
+    const rows = await attemptRows(box.db);
+    expect(rows).toMatchObject(
+      PLAN.problems.map((p, i) => ({
+        problem_id: p.id,
+        origin: "commit",
+        verdict: "AC",
+        verdict_presumed: 1,
+        submitted_at_precision: "day",
+        language: "C++",
+        code_sha256: sha256Hex(Buffer.from(cpp(i === 0 ? "189a" : "189b"))),
+        source_ref: p.path,
+        commit_sha: sha,
+        identity_confidence: "exact",
+      })),
+    );
+    expect(rows[0]?.submitted_at).toBe("2026-12-03T12:00:00.000Z");
+    expect(await box.db.selectFrom("contest").select("id").executeTakeFirstOrThrow()).toEqual({
+      id: "atcoder:abc485",
+    });
+  });
+
+  it("record commit given an accepted submit of the same code adds no second attempt", async () => {
+    const { box, sha, options } = await committed();
+    await seedAttempt(box.db, {
+      problem: "atcoder:abc485_a",
+      verdict: "AC",
+      sha: sha256Hex(Buffer.from(cpp("189a"))),
+    });
+    await seedAttempt(box.db, {
+      problem: "atcoder:abc485_b",
+      verdict: "WA",
+      sha: sha256Hex(Buffer.from(cpp("189b"))),
+    });
+
+    const result = await recordCommit(options, PLAN, sha);
+
+    expect(result).toEqual({ added: 1, present: 1 });
+    expect((await attemptRows(box.db)).map((a) => [a.origin, a.verdict, a.commit_sha])).toEqual([
+      ["submit", "AC", sha],
+      ["submit", "WA", null],
+      ["commit", "AC", sha],
+    ]);
+  });
+
+  it("record commit twice and a later import add nothing", async () => {
+    const { dir, box, sha, options } = await committed();
+    await recordCommit(options, PLAN, sha);
+    const before = await attemptRows(box.db);
+
+    const again = await recordCommit(options, PLAN, sha);
+    const report = await importComp({
+      repo: dir,
+      ref: "HEAD",
+      env: ENV,
+      rules: RULES,
+      overrides: [],
+      db: box.db,
+      dataDir: box.dataDir,
+      clock: options.clock,
+    });
+
+    expect(again).toEqual({ added: 0, present: 2 });
+    expect(
+      report.solutions.filter((s) => s.path.startsWith("contest/189/")).map((s) => s.status),
+    ).toEqual(["present", "present"]);
+    const after = await attemptRows(box.db);
+    expect(after.filter((a) => a.problem_id.startsWith("atcoder:abc485"))).toEqual(before);
+  });
+
+  it("record commit of a provisional list item stores its lookup", async () => {
+    const dir = repo();
+    const box = await sandbox();
+    put(dir, "tem_que_saber/bfs/10/main.cpp", cpp("l"));
+    const plan: CommitPlan = {
+      kind: "list",
+      virtual: false,
+      site: "gempro",
+      name: "10",
+      list: "tem que saber - bfs",
+      contest: null,
+      problems: [
+        { id: "local:gempro-tem-que-saber-bfs-10", path: "tem_que_saber/bfs/10/main.cpp" },
+      ],
+      link: null,
+      solvedAt: "2026-11-01",
+    };
+    const sha = commitUnit(dir, ENV, ["tem_que_saber/bfs/10/main.cpp"], buildCommitMessage(plan));
+
+    await recordCommit(
+      { repo: dir, env: ENV, rules: RULES, db: box.db, dataDir: box.dataDir, clock: fixedClock(0) },
+      plan,
+      sha,
+    );
+
+    expect(await box.db.selectFrom("problem_lookup").select(["method", "idx"]).execute()).toEqual([
+      { method: "gempro", idx: "10" },
+    ]);
+    expect((await attemptRows(box.db))[0]?.submitted_at).toBe("2026-11-01T12:00:00.000Z");
   });
 });

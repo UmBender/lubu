@@ -286,6 +286,88 @@ describe("comp import", () => {
     ]).toEqual(before);
   });
 
+  it("commit with lubu trailers is imported as exact", async () => {
+    // Arrange: a title the grammar would read as a provisional gempro problem
+    const ctx = await setup();
+    const dir = tempDir("lubu-trailers-");
+    const message = [
+      "feat: add contest training contest 9 from gempro",
+      "",
+      "Kind: contest",
+      "Problem: local:gempro-training-contest-9-a contest/1/a.cpp",
+      "Problem: cf:4A contest/1/b.cpp",
+      "Solved-At: 2026-11-20",
+      "Lubu-Commit: 1",
+    ].join("\n");
+    createRepo(dir, [
+      {
+        subject: message,
+        date: "2026-11-20T22:00:00-03:00",
+        write: { "contest/1/a.cpp": cpp("9a"), "contest/1/b.cpp": cpp("9b") },
+      },
+    ]);
+
+    // Act
+    const report = await importComp({
+      repo: dir,
+      ref: "HEAD",
+      env: hermeticGitEnv(),
+      rules: loadImportRules(),
+      overrides: [],
+      db: ctx.db,
+      dataDir: ctx.dataDir,
+      clock: fixedClock(NOW),
+    });
+
+    // Assert
+    expect(report.solutions.map((s) => [s.problemId, s.identity.confidence])).toEqual([
+      ["local:gempro-training-contest-9-a", "exact"],
+      ["cf:4A", "exact"],
+    ]);
+    const attempts = await ctx.db.selectFrom("attempt").selectAll().orderBy("id").execute();
+    expect(attempts.map((a) => [a.submitted_at, a.submitted_at_precision])).toEqual([
+      ["2026-11-21T01:00:00.000Z", "day"],
+      ["2026-11-21T01:00:00.000Z", "day"],
+    ]);
+    expect(await ctx.db.selectFrom("problem_lookup").select("method").execute()).toEqual([
+      { method: "gempro" },
+    ]);
+  });
+
+  it("accepted submit of the same problem and code counts as already imported", async () => {
+    // Arrange
+    const ctx = await setup();
+    const dir = tempDir("lubu-submitted-");
+    createRepo(dir, [
+      {
+        subject: "feat: add question watermelon from codeforces",
+        date: "2026-11-20T12:00:00-03:00",
+        write: { "questions/watermelon/main.cpp": cpp("w") },
+      },
+    ]);
+    const options = {
+      repo: dir,
+      ref: "HEAD",
+      env: hermeticGitEnv(),
+      rules: loadImportRules(),
+      overrides: [],
+      db: ctx.db,
+      dataDir: ctx.dataDir,
+      clock: fixedClock(NOW),
+    };
+    await importComp(options);
+    await ctx.db.updateTable("attempt").set({ origin: "submit", source_ref: null }).execute();
+
+    // Act
+    const report = await importComp(options);
+
+    // Assert
+    expect(report.solutions.map((s) => s.status)).toEqual(["present"]);
+    expect(await ctx.db.selectFrom("attempt").select("origin").execute()).toEqual([
+      { origin: "submit" },
+    ]);
+  });
+
   it("attempt recorded by lubu commit with the same problem and code is not duplicated", async () => {
     // Arrange
     const ctx = await setup();

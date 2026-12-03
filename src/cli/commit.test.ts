@@ -1,7 +1,8 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CommanderError } from "commander";
+import { sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
 import { hermeticGitEnv, cpp } from "../../tests/fixtures/comp-repo.ts";
 import { fixtureGet } from "../../tests/fixtures/judges.ts";
@@ -14,13 +15,17 @@ import {
 } from "../../tests/fixtures/pending-comp.ts";
 import { fixedClock } from "../core/clock.ts";
 import { parseCommitMessage } from "../ingest/commit-message.ts";
+import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { compPath } from "./commit.ts";
 import { buildProgram, type ProgramDeps } from "./program.ts";
 
 const dirs: string[] = [];
+/** The temporary data folder of the test: `lubu commit` records attempts there. */
+let home = "";
 function repo(): string {
   const dir = mkdtempSync(join(tmpdir(), "lubu-commit-cli-"));
-  dirs.push(dir);
+  home = mkdtempSync(join(tmpdir(), "lubu-commit-data-"));
+  dirs.push(dir, home);
   createPendingComp(dir);
   return dir;
 }
@@ -34,7 +39,7 @@ async function run(dir: string, args: string[], answers?: string[], cwd = dir) {
   const questions: string[] = [];
   const deps: ProgramDeps = {
     clock: fixedClock(Date.UTC(2026, 11, 3, 12)),
-    env: hermeticGitEnv(),
+    env: { ...hermeticGitEnv(), LUBU_HOME: home },
     cwd,
     judgeGet: fixtureGet(),
     sleep: () => Promise.resolve(),
@@ -355,6 +360,62 @@ describe("lubu commit", () => {
     [{}, "rel", "/work/rel"],
   ])("comp path given env %o and path %s is %s", (env, path, expected) => {
     expect(compPath(env, "/work", path)).toBe(expected);
+  });
+
+  it("commit records one accepted attempt per problem in the data folder", async () => {
+    const dir = repo();
+
+    const result = await run(dir, ["questions/mail_delivery", "--site", "cses", "--yes"]);
+
+    expect(result.err).toBe("");
+    expect(result.out).toContain("recorded 1 attempt");
+    const db = openDatabase(join(home, "lubu.db"));
+    const rows = await db.selectFrom("attempt").selectAll().execute();
+    await db.destroy();
+    expect(rows).toMatchObject([
+      {
+        problem_id: "local:cses-mail-delivery",
+        origin: "commit",
+        verdict: "AC",
+        commit_sha: git(dir, "rev-parse", "HEAD").trim(),
+        submitted_at: "2026-12-03T12:00:00.000Z",
+      },
+    ]);
+  });
+
+  it("commit dry run creates no database", async () => {
+    const dir = repo();
+
+    await run(dir, ["questions", "--site", "cses", "--dry-run", "--yes"]);
+
+    expect(existsSync(join(home, "lubu.db"))).toBe(false);
+  });
+
+  it("commit given a data folder it cannot open fails before committing", async () => {
+    const dir = repo();
+    const before = state(dir);
+    writeFileSync(join(home, "file"), "x");
+    home = join(home, "file");
+
+    const result = await run(dir, ["questions/mail_delivery", "--site", "cses", "--yes"]);
+
+    expect(result.code).not.toBe(0);
+    expect(state(dir)).toEqual(before);
+  });
+
+  it("commit whose attempts cannot be recorded says the import will", async () => {
+    const dir = repo();
+    const db = openDatabase(join(home, "lubu.db"));
+    await migrateToLatest(db);
+    await sql`create trigger refuse before insert on attempt
+      begin select raise(abort, 'refused'); end`.execute(db);
+    await db.destroy();
+
+    const result = await run(dir, ["questions/mail_delivery", "--site", "cses", "--yes"]);
+
+    expect(result.code).not.toBe(0);
+    expect(result.err).toContain("lubu import comp");
+    expect(count(dir)).toBe(2);
   });
 
   it("commit with nothing pending says so", async () => {

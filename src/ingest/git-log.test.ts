@@ -3,6 +3,7 @@ import {
   originCommits,
   parseBlobBatch,
   parseLog,
+  parseMessages,
   parseTree,
   type CommitRecord,
 } from "./git-log.ts";
@@ -13,6 +14,21 @@ const H3 = "c".repeat(40);
 const H4 = "d".repeat(40);
 
 describe("git output parsers", () => {
+  it("message parser given full messages returns each by its commit", () => {
+    // Arrange: `git log -z --format=%H%x1f%B`
+    const raw = `${H1}\x1ffeat: one\n\nLubu-Commit: 1\n\0${H2}\x1ffeat: two\n\0`;
+
+    // Act and Assert
+    expect(parseMessages(raw)).toEqual(
+      new Map([
+        [H1, "feat: one\n\nLubu-Commit: 1\n"],
+        [H2, "feat: two\n"],
+      ]),
+    );
+    expect(parseMessages("")).toEqual(new Map());
+    expect(() => parseMessages("not a record\0")).toThrow("git log");
+  });
+
   it("log parser given renames, empty commits and odd paths returns every change", () => {
     // Arrange: `git log --reverse -z --name-status -M --format=%x1e%H%x1f%aI%x1f%s`
     const raw =

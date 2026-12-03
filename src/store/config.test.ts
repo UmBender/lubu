@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { configPath, loadUserConfig } from "./config.ts";
+import { configPath, loadUserConfig, recordCaptureSince } from "./config.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -14,6 +14,59 @@ function dataDir(): string {
   dirs.push(dir);
   return dir;
 }
+
+const SINCE = "2026-12-03T12:00:00.000Z";
+
+describe("capture date", () => {
+  it.each(["", "\n", "# only a comment\n"])(
+    "capture date given a config %o is written",
+    (content) => {
+      const dir = dataDir();
+      writeFileSync(configPath(dir), content);
+
+      recordCaptureSince(dir, SINCE);
+
+      expect(loadUserConfig(dir)).toEqual({ handles: {}, capture_since: SINCE });
+    },
+  );
+
+  it("capture date given no data folder creates it with the date", () => {
+    const dir = join(dataDir(), "new");
+
+    recordCaptureSince(dir, SINCE);
+
+    expect(loadUserConfig(dir).capture_since).toBe(SINCE);
+  });
+
+  it("capture date keeps the rest of the file and its comments", () => {
+    const dir = dataDir();
+    writeFileSync(configPath(dir), "# mine\nhandles: {codeforces: owner-cf}\n");
+
+    recordCaptureSince(dir, SINCE);
+
+    expect(readFileSync(configPath(dir), "utf8")).toContain("# mine");
+    expect(loadUserConfig(dir)).toEqual({
+      handles: { codeforces: "owner-cf" },
+      capture_since: SINCE,
+    });
+  });
+
+  it("capture date already set is never moved", () => {
+    const dir = dataDir();
+    writeFileSync(configPath(dir), "capture_since: 2026-01-01\n");
+
+    recordCaptureSince(dir, SINCE);
+
+    expect(loadUserConfig(dir).capture_since).toBe("2026-01-01");
+  });
+
+  it("capture date that is not a date is refused", () => {
+    const dir = dataDir();
+    writeFileSync(configPath(dir), "capture_since: soon\n");
+
+    expect(() => loadUserConfig(dir)).toThrow("capture_since");
+  });
+});
 
 describe("user config", () => {
   it("user config given no file is empty", () => {

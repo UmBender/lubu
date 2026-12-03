@@ -1,6 +1,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { parseBlobBatch, parseLog, type CommitRecord, type FileChange } from "./git-log.ts";
+import {
+  parseBlobBatch,
+  parseLog,
+  parseMessages,
+  type CommitRecord,
+  type FileChange,
+} from "./git-log.ts";
 
 // Builds what git prints for these records, as the example test shows it
 // (`git log --reverse -z --name-status -M --format=%x1e%H%x1f%aI%x1f%s`).
@@ -40,6 +46,20 @@ const commit: fc.Arbitrary<CommitRecord> = fc.record({
 });
 
 describe("git output parser properties", () => {
+  it("message parser reads back any messages", () => {
+    const message = fc.string({ maxLength: 60 }).filter((m) => !m.includes("\0"));
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.tuple(hash, message), { selector: (t) => t[0], maxLength: 6 }),
+        (messages) => {
+          const raw = messages.map(([h, m]) => `${h}\x1f${m}\0`).join("");
+
+          expect([...parseMessages(raw)]).toEqual(messages);
+        },
+      ),
+    );
+  });
+
   it("log parser reads back any formatted history", () => {
     fc.assert(
       fc.property(fc.array(commit, { maxLength: 6 }), (commits) => {
