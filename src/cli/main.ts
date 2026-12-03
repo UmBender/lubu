@@ -1,8 +1,23 @@
+import { createInterface } from "node:readline/promises";
 import { CommanderError } from "commander";
 import { systemClock } from "../core/clock.ts";
 import { agyRunner } from "../agents/runner.ts";
 import { fetchGet, realSleep } from "../judges/fetch.ts";
 import { buildProgram } from "./program.ts";
+
+/** One question at the terminal; Ctrl-C or Ctrl-D cancels the command. */
+async function askTerminal(question: string): Promise<string> {
+  const lines = createInterface({ input: process.stdin, output: process.stdout });
+  const closed = new AbortController();
+  lines.once("close", () => closed.abort());
+  try {
+    return await lines.question(question, { signal: closed.signal });
+  } catch (error) {
+    throw new Error("cancelled", { cause: error });
+  } finally {
+    lines.close();
+  }
+}
 
 // Entry point of the `lubu` command (bin/lubu.js). Real time, randomness and
 // I/O are wired here and handed down; the rest of src/ never reaches for them.
@@ -18,6 +33,7 @@ const program = buildProgram(
     judgeGet: fetchGet,
     sleep: realSleep,
     runner: agyRunner({ command: process.env["LUBU_AGY_BIN"] ?? "agy", env: process.env }),
+    ...(process.stdin.isTTY ? { ask: askTerminal } : {}),
   },
 );
 

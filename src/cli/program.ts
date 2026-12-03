@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { Command, InvalidArgumentError, Option } from "commander";
 import { z } from "zod";
 import type { Clock } from "../core/clock.ts";
@@ -33,7 +33,7 @@ import { fetchStatement } from "../judges/statements.ts";
 import type { AgentRunner } from "../agents/runner.ts";
 import { gemproCredentials } from "../judges/gempro.ts";
 import { SOURCES, syncJudges, type Handles, type SourceId } from "../judges/sync.ts";
-import { commitCommand, type CommitOptions } from "./commit.ts";
+import { commitCommand, compPath, type CommitOptions } from "./commit.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -103,12 +103,7 @@ export async function importCompCommand(
   const overrides = loadOverrides(
     options.overrides === undefined ? OVERRIDES_PATH : resolve(cwd, options.overrides),
   );
-  const home = env["HOME"] ?? "";
-  let repo: string;
-  if (options.path === undefined) repo = join(home, "comp");
-  else if (options.path.startsWith("~/")) repo = join(home, options.path.slice(2));
-  else repo = resolve(cwd, options.path);
-
+  const repo = compPath(env, cwd, options.path);
   const dataDir = resolveDataDir(env, cwd);
   mkdirSync(dataDir, { recursive: true });
   const db = openDatabase(dataPaths(dataDir).db);
