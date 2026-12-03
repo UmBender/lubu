@@ -1,11 +1,11 @@
 ---
 id: T10
 title: Plano e recomendações
-status: review
+status: in-progress
 wave: 0
 branch: task/T10-study-plan
 depends_on: [T09]
-adrs: [ADR-T03-2, ADR-T09-1, ADR-T10-1]
+adrs: [ADR-T03-2, ADR-T09-1, ADR-T10-1, ADR-T10-2]
 feature:
 tutorial:
 tags: [task]
@@ -146,6 +146,29 @@ Escolhas complementares (padrões do plano de batch):
 - **AC-8** — `lubu plan` liga tudo no CLI e no binário; execução real na
   cópia `.lubu/t10` registrada no *Log* para conferência do dono.
   - Testes: `src/cli/program.test.ts`, `tests/plan.test.ts`.
+
+## Mudanças do review (2026-12-03)
+
+Decisões do dono, registradas em
+[[ADR-T10-2 Review by failure or slow solve and new problems first]]. Onde
+conflitarem com o texto acima, valem estas.
+
+- **AC-9** — A mistura padrão é 4 upsolve, 3 tópico fraco, 1 revisão e 2
+  problemas novos, e a vaga que sobra vai primeiro para problema novo.
+  - Testes: `src/plan/select.test.ts`, `src/plan/select.prop.test.ts`.
+- **AC-10** — Um problema é lento quando o tempo dele num contest passa do
+  percentil 75 dos meus tempos em problemas de rating a até ±100, com 8
+  pares ou mais.
+  - Testes: `src/plan/slow.test.ts`, `src/plan/slow.prop.test.ts`.
+- **AC-11** — A revisão só inclui problemas com falha antes do AC ou
+  lentos, aceita dificuldade estimada por agente, e a justificativa diz o
+  motivo. `generator_version = 2`.
+  - Testes: `src/plan/candidates.test.ts`, `src/plan/reason.test.ts`,
+    `src/plan/plan.test.ts`, `tests/plan.test.ts`.
+
+Isso substitui o critério "rating acima da estimativa" do AC-3 e a
+exclusão de problemas sem rating de judge. Os testes antigos dessas regras
+mudam junto com a regra.
 
 ## Out of scope
 
