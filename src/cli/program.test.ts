@@ -664,6 +664,63 @@ describe("lubu program", () => {
     expect(result.err).toContain("EEXIST");
   });
 
+  it("plan command supports dry-run report new pending listing completion and skip", async () => {
+    // Arrange
+    const home = tempDir();
+    writeFileSync(
+      join(home, "config.yaml"),
+      "handles:\n  codeforces: lubu-owner\n  atcoder: lubu-owner\nplan:\n  size: 4\n",
+    );
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+    await runAsync(["sync", "judges", "--only", "codeforces,cses"], deps);
+
+    // Act
+    const before = await runAsync(["plan"], deps);
+    const dry = await runAsync(["plan", "--dry-run", "--report"], deps);
+    const created = await runAsync(["plan", "--new", "--report"], deps);
+    const listed = await runAsync(["plan", "--report"], deps);
+
+    // Assert
+    expect(before.code).toBe(0);
+    expect(before.out).toContain("no pending plan items");
+    expect(dry.code).toBe(0);
+    expect(dry.out).toContain("study plan v2");
+    expect(dry.out).toContain("candidates:");
+    expect(dry.out).toContain("dry run: nothing was written");
+    expect(created.code).toBe(0);
+    expect(created.out).toContain("#1 [");
+    expect(listed.code).toBe(0);
+    expect(listed.out).toContain("#1 [");
+    expect(listed.out).toContain("candidates:");
+
+    // Skip item #1 and verify it disappears from pending list.
+    const skipped = await runAsync(["plan", "--skip", "1"], deps);
+    expect(skipped.code).toBe(0);
+    expect(skipped.out).toContain("skipped #1");
+    const afterSkip = await runAsync(["plan"], deps);
+    expect(afterSkip.out).not.toContain("#1 [");
+  });
+
+  it("plan command rejects invalid flags and conflicting options", async () => {
+    // Arrange
+    const deps = { ...DEPS, env: { LUBU_HOME: tempDir() } };
+
+    // Act
+    const conflictNew = await runAsync(["plan", "--new", "--skip", "1"], deps);
+    const conflictDry = await runAsync(["plan", "--dry-run", "--skip", "1"], deps);
+    const badSkip = await runAsync(["plan", "--skip", "zero"], deps);
+    const missing = await runAsync(["plan", "--skip", "999"], deps);
+
+    // Assert
+    expect(conflictNew.code).not.toBe(0);
+    expect(conflictNew.err).toContain("--skip");
+    expect(conflictDry.code).not.toBe(0);
+    expect(conflictDry.err).toContain("--skip");
+    expect(badSkip.code).not.toBe(0);
+    expect(missing.code).not.toBe(0);
+    expect(missing.err).toContain("not found");
+  });
+
   it("estimate command estimates problems, reads config model and runs pilot", async () => {
     // Arrange
     const home = tempDir();

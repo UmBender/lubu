@@ -1,0 +1,128 @@
+import type { PlanGeneration } from "./plan.ts";
+import type { CandidateCounts, CompletedPlanItem, PlanItemView } from "./types.ts";
+
+// CLI formatting for lubu plan (ADR-T10-1).
+
+export interface RenderPendingInput {
+  completed: readonly CompletedPlanItem[];
+  pending: readonly PlanItemView[];
+  counts?: CandidateCounts;
+}
+
+export interface RenderGeneratedInput {
+  generation: PlanGeneration;
+  savedItems?: readonly PlanItemView[];
+  completed?: readonly CompletedPlanItem[];
+  expired?: number;
+  dryRun: boolean;
+  report: boolean;
+}
+
+const r = (x: number) => String(Math.round(x));
+
+function countsLine(counts: CandidateCounts): string {
+  return `candidates: upsolve ${counts.upsolve} · weak-topic ${counts["weak-topic"]} · review ${counts.review} · new-problem ${counts["new-problem"]}`;
+}
+
+function formatCompletedLines(completed: readonly CompletedPlanItem[]): string[] {
+  return completed.map(
+    (c) =>
+      `completed #${c.id} ${c.problemId} [${c.kind}] (attempt #${c.attemptId}, ${c.completedAt.slice(0, 10)})`,
+  );
+}
+
+function formatItemLines(
+  label: string,
+  kind: string,
+  problemId: string | null,
+  name: string | null,
+  url: string | null,
+  reason: string,
+): string[] {
+  const title = name === null ? "" : ` — ${name}`;
+  const head = `${label} [${kind}] ${problemId ?? "(none)"}${title}`;
+  const lines = [head];
+  if (url !== null) lines.push(`  ${url}`);
+  lines.push(`  ${reason}`);
+  return lines;
+}
+
+export function renderPendingPlan(input: RenderPendingInput): string {
+  const lines: string[] = [...formatCompletedLines(input.completed)];
+  if (input.pending.length === 0) {
+    lines.push("no pending plan items (run `lubu plan --new` to generate one)");
+  } else {
+    lines.push(`pending plan (${input.pending.length} items)`);
+    for (const item of input.pending) {
+      lines.push(
+        ...formatItemLines(
+          `#${item.id}`,
+          item.kind,
+          item.problemId,
+          item.name,
+          item.url,
+          item.reason,
+        ),
+      );
+    }
+  }
+  if (input.counts !== undefined) lines.push(countsLine(input.counts));
+  return `${lines.join("\n")}\n`;
+}
+
+export function renderGeneratedPlan(input: RenderGeneratedInput): string {
+  const { generation } = input;
+  const lines: string[] = [];
+  if (input.completed !== undefined && input.completed.length > 0) {
+    lines.push(...formatCompletedLines(input.completed));
+  }
+  lines.push(
+    `study plan v${generation.generatorVersion} · ${generation.generatedAt.slice(0, 10)} · practice ${r(generation.practiceEstimate)} ± ${r(generation.practiceUncertainty)} · contest ${r(generation.contestEstimate)} (Δ ${r(generation.contestOffset)})`,
+  );
+  if (input.expired !== undefined && input.expired > 0) {
+    lines.push(
+      `expired ${input.expired} previous pending ${input.expired === 1 ? "item" : "items"}`,
+    );
+  }
+  const rows = input.savedItems;
+  if (rows !== undefined) {
+    if (rows.length === 0) {
+      lines.push("no candidates available: run lubu sync judges and lubu classify first");
+    }
+    for (const item of rows) {
+      lines.push(
+        ...formatItemLines(
+          `#${item.id}`,
+          item.kind,
+          item.problemId,
+          item.name,
+          item.url,
+          item.reason,
+        ),
+      );
+    }
+  } else {
+    if (generation.items.length === 0) {
+      lines.push("no candidates available: run lubu sync judges and lubu classify first");
+    }
+    generation.items.forEach((item, index) => {
+      lines.push(
+        ...formatItemLines(
+          `#${index + 1}`,
+          item.candidate.kind,
+          item.candidate.problemId,
+          item.candidate.name,
+          item.candidate.url,
+          item.reason,
+        ),
+      );
+    });
+  }
+  if (input.report) lines.push(countsLine(generation.counts));
+  if (input.dryRun) lines.push("dry run: nothing was written");
+  return `${lines.join("\n")}\n`;
+}
+
+export function renderSkippedItem(item: PlanItemView): string {
+  return `skipped #${item.id} [${item.kind}] ${item.problemId ?? "(none)"}\n`;
+}
