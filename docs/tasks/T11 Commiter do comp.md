@@ -1,7 +1,7 @@
 ---
 id: T11
 title: Commiter do comp
-status: in-progress
+status: review
 wave: 0
 branch: task/T11-comp-committer
 depends_on: [T02, T03]
@@ -125,18 +125,19 @@ database-free first slice]]): AC-1 a AC-5. AC-6 e AC-7 esperam a T06.
 - `src/ingest/commit-message.ts` e testes
 - `src/ingest/committer.ts` e testes
 - `src/cli/commit.ts` e testes, mais o registro em `src/cli/program.ts`
-- `src/cli/main.ts` (a pergunta no terminal), `tests/commit.test.ts`
+- `src/cli/main.ts` (a pergunta no terminal), `tests/commit.test.ts`,
+  `tests/fixtures/pending-comp.ts`
 - `AGENTS.md` (o comando), `vitest.config.ts` (limiares)
 - `src/ingest/comp-import.ts` (só a leitura dos trailers, AC-7)
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T11): specify comp committer acceptance criteria`
-- [ ] tests — `test(T11): add failing tests for the comp committer`
-- [ ] models — `feat(T11): add commit plan and message types`
-- [ ] behaviour — `feat(T11): implement lubu commit`
-- [ ] quality — `chore(T11): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T11): record comp committer log`
+- [x] spec — `docs(T11): specify comp committer acceptance criteria`
+- [x] tests — `test(T11): add failing tests for the comp committer`
+- [x] models — `feat(T11): add commit plan and message types`
+- [x] behaviour — `feat(T11): implement lubu commit`
+- [x] quality — `chore(T11): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T11): record comp committer log`
 
 ## Notas para o batch
 
@@ -158,3 +159,29 @@ database-free first slice]]): AC-1 a AC-5. AC-6 e AC-7 esperam a T06.
   referencia.
 - 2026-12-03 — O dono pediu o `lubu commit` primeiro, para todos os
   judges e o CF. A T06 saiu do `depends_on` desta fatia (ADR-T11-2).
+- 2026-12-03 — Fatia AC-1 a AC-5 implementada. AC-6 e AC-7 continuam
+  abertos (esperam a T06), então o status fica `review`. `pnpm check`
+  verde (540 testes), `pnpm coverage` verde, `pnpm test:fuzz` verde; o
+  limiar de `src/ingest` subiu para 99/98/100/87.
+- 2026-12-03 — Teste corrigido em commit próprio: os testes vermelhos
+  citavam URLs reais do Codeforces, que o `tests/network.test.ts` proíbe.
+  Os links foram para `tests/fixtures/pending-comp.ts`, com os mesmos
+  valores e asserções. O passo de qualidade só acrescentou testes.
+- 2026-12-03 — UNATTENDED CHOICE: `--list <lista>` foi acrescentado. Sem
+  ele, a lista é `tem que saber - <pasta>`, e o site de `tem_que_saber/` e
+  de `gempro/` é `gempro` (também com `--yes`). Nome de contest nunca é
+  aceito por sugestão com `--yes`; nome de questão vem da pasta.
+- 2026-12-03 — UNATTENDED CHOICE: além do `README.md` da unidade, entra o
+  `README.md` ao lado de uma solução preparada, porque a importação lê o
+  link dele primeiro. Um `README.md` sem solução pendente fica de fora.
+- 2026-12-03 — UNATTENDED CHOICE: nome, lista e site com a palavra `from`
+  são recusados, porque o título G1 seria lido errado. Algo no stage
+  recusa também o `--dry-run`. O trailer `Link` de um problema `local:`
+  vem do `README.md` quando não há `--link`.
+- 2026-12-03 — Se o `git commit` falhar (um hook, por exemplo), os
+  arquivos ficam no stage, porque o `lubu` nunca faz `reset`
+  (ADR-T11-1); a mensagem de erro avisa.
+- 2026-12-03 — Pendente para o dono: conferir `lubu commit --dry-run` no
+  `~/comp` real. Atenção a um `README.md` de contest que aponte para um
+  problema só: pelas regras da importação, todas as letras ganham o mesmo
+  id (`--contest` resolve no CF, AtCoder e CodeChef).

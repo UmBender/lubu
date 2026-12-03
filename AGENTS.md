@@ -122,6 +122,19 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   confiabilidade `0.5` só quando falta rating de judge. Modelo padrão
   `gemini-4-neon-high` (`agents: {estimate: …}` em `config.yaml`).
 
+- `lubu commit [pastas…] [--path <dir>] [--site <site>] [--name <nome>]
+  [--list <lista>] [--contest <id>] [--virtual] [--except <arquivo>]
+  [--problem <arquivo>=<id>] [--link <url>] [--date <AAAA-MM-DD>]
+  [--dry-run] [--yes]` faz os commits das soluções novas ou modificadas do
+  `~/comp`, um por unidade (contest, questão ou item de lista), com o
+  título de sempre e trailers git com os dados exatos (ADR-T11-2). Prepara
+  só a fonte principal de cada problema e o `README.md`; o resto aparece em
+  `left out`, com o motivo. Pergunta o que falta e confirma cada commit
+  (`--yes` não pergunta e falha se faltar algo); recusa se já houver algo
+  no stage. `--name`, `--list`, `--contest`, `--virtual`, `--except`,
+  `--problem` e `--link` valem para uma unidade só: diga a pasta. Ainda não
+  grava tentativas no banco.
+
 ## Skills de agente
 
 - **`implement-task`** (`/implement-task T03`): implementa uma task de
