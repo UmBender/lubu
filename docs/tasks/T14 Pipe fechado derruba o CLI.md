@@ -1,7 +1,7 @@
 ---
 id: T14
 title: Pipe fechado derruba o CLI
-status: review
+status: done
 wave: 0
 branch: fix/cli-epipe
 depends_on: []
