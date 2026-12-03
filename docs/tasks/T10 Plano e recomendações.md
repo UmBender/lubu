@@ -1,7 +1,7 @@
 ---
 id: T10
 title: Plano e recomendações
-status: review
+status: done
 wave: 0
 branch: task/T10-study-plan
 depends_on: [T09]
