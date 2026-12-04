@@ -1,7 +1,7 @@
 ---
 id: T15
 title: Commit de questão do gempro com id provisório
-status: review
+status: done
 wave: 0
 branch: fix/commit-gempro-list-id
 depends_on: [T05, T06, T11]
