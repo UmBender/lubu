@@ -43,6 +43,7 @@ import {
   type SubmitOptions,
 } from "./capture.ts";
 import { commitCommand, compPath, type CommitOptions } from "./commit.ts";
+import { attachCommandHelp, registerHelpCommand } from "./help.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -655,6 +656,9 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
         command.error((error as Error).message);
       }
     });
+
+  registerHelpCommand(program, io);
+  attachCommandHelp(program);
 
   return program;
 }

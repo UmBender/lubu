@@ -9,12 +9,351 @@ export interface HelpGuide {
   readonly body: string | null;
 }
 
+const QUESTION_GUIDE = `Guide: solving a standalone question, upsolve or list item
+
+1. Create the solution file in ~/comp (optional: add a README.md with the problem URL).
+   - Codeforces / AtCoder / CSES / gempro URLs in README.md let lubu infer the problem.
+
+2. Record each submission right after sending it (before editing again):
+   lubu submit sol.cpp wa -t 3 --problem cf:2154B
+   lubu submit sol.cpp ac --time 46ms --memory 256kb --problem cf:2154B
+   lubu submit a.cpp ac --problem https://cses.fi/problemset/task/1072
+
+   In Vim, run :Submit inside the buffer (saves automatically):
+   :Submit wa -t 3 --problem cf:2154B
+   :Submit ac --time 46ms --memory 256kb
+
+   Note: after the first submit of a file in ~/comp, lubu remembers its problem id
+   for subsequent attempts of that same file, so --problem can be omitted.
+
+3. Commit the solution in ~/comp (records the AC if not already submitted):
+   lubu commit
+   lubu commit --dry-run
+   lubu commit path/to/folder --site cses --name "Two Knights" --link <url>
+   lubu commit path/to/folder --site gempro --list "Lista 1" --name "Problema A"
+
+4. Sync official judge metadata, verdict, time and memory:
+   lubu sync judges
+   lubu log -n 10`;
+
+const STUDY_GUIDE = `Guide: updating your skill model and study plan
+
+1. Sync submissions, ratings and problem catalogs from the judges:
+   lubu sync judges
+   lubu sync gempro
+
+2. Classify solved and attempted problems with the taxonomy (via agy):
+   lubu classify
+   lubu classify --dry-run --report
+
+3. Estimate CF-scale difficulty for unrated problems (gempro, local, unrated CF/AtCoder):
+   lubu estimate
+   lubu estimate --pilot 20 --report
+
+4. Compute your skill estimates per taxonomy node and save a snapshot:
+   lubu skills
+   lubu skills --dimension idea --min-evidence 3
+
+5. View or generate a deterministic study plan:
+   lubu plan
+   lubu plan --new --report
+   lubu plan --skip 3`;
+
+const VIM_GUIDE = `Guide: using :Submit in Vim
+
+The :Submit command in ~/dotfiles/vim/.vimrc saves the current buffer and runs
+\`lubu submit <current-file> <args>\` without leaving Vim.
+
+Usage:
+  :Submit <verdict> [options]
+  :Submit                        show inline help in Vim
+  :Submit --help                 show inline help in Vim
+
+Examples:
+  :Submit ac
+  :Submit wa -t 3
+  :Submit ac --time 46ms --memory 256kb
+  :Submit wa -t 5 --submission https://atcoder.jp/contests/abc380/submissions/12345
+  :Submit tle --problem D --note "O(n^2) on worst case"
+
+Tips:
+  - Press <Tab> after :Submit to complete verdicts and flags.
+  - During an open contest (lubu contest start ...), files named a.cpp, b.cpp,
+    c1.cpp (or a/main.cpp) infer the problem automatically.
+  - Run :Submit right after submitting to the judge, before editing the code again.`;
+
+/** Workflow guides shown in `lubu help`. */
+export const GUIDES: readonly HelpGuide[] = [
+  {
+    id: "contest",
+    summary: "running a live or virtual contest (CF, AtCoder/ABC, gempro)",
+    body: null,
+  },
+  {
+    id: "question",
+    summary: "solving a standalone question, upsolve or list item",
+    body: QUESTION_GUIDE,
+  },
+  {
+    id: "study",
+    summary: "syncing judges, classifying, estimating skills and generating a plan",
+    body: STUDY_GUIDE,
+  },
+  {
+    id: "vim",
+    summary: "recording submissions from Vim with :Submit",
+    body: VIM_GUIDE,
+  },
+];
+
+const STANDALONE_GUIDES = new Map<string, string>(
+  GUIDES.flatMap((g) => (g.body === null ? [] : [[g.id, g.body]])),
+);
+
+function renderGuidesFooter(): string {
+  const width = Math.max(...GUIDES.map((g) => g.id.length)) + 2;
+  const lines = GUIDES.map((g) => `  ${g.id.padEnd(width)}${g.summary}`);
+  return [
+    "Guides:",
+    ...lines,
+    "",
+    'Run "lubu help <command|guide>" for detailed help and examples.',
+  ].join("\n");
+}
+
+const COMMAND_HELP: Readonly<Record<string, string>> = {
+  "": renderGuidesFooter(),
+
+  contest: `Workflow (live or virtual contest):
+  1. Start the contest before submitting:
+     lubu contest start 2154
+     lubu contest start atcoder:abc380
+     lubu contest start https://atcoder.jp/contests/abc380 --virtual
+     lubu contest start "saturday practice" --site cf
+
+  2. Submit each attempt before editing the file again (terminal or Vim :Submit):
+     lubu submit b.cpp wa -t 3
+     :Submit ac --time 98ms --memory 3584kb
+
+     Files named a.cpp, b.cpp, c1.cpp (or a/main.cpp) infer the problem from
+     the open contest automatically. Use --problem B if the file has another name.
+
+  3. Close the contest, commit solutions and sync official judge data:
+     lubu contest stop
+     lubu commit
+     lubu sync judges
+     lubu log
+
+Examples:
+  lubu contest start 2154
+  lubu contest start atcoder:abc380 --virtual
+  lubu contest stop`,
+
+  "contest start": `Examples:
+  lubu contest start 2154
+  lubu contest start cf:2154 --virtual
+  lubu contest start atcoder:abc380
+  lubu contest start https://atcoder.jp/contests/abc380
+  lubu contest start "regional warmup" --site gempro
+
+Notes:
+  - Only one contest can be open at a time.
+  - Every \`lubu submit\` until \`lubu contest stop\` is linked to this participation.`,
+
+  "contest stop": `Examples:
+  lubu contest stop
+
+Notes:
+  - Closes the currently open contest and prints a summary of attempts per problem.`,
+
+  submit: `Problem inference order (when --problem is omitted):
+  1. Letter of the filename (a.cpp, b.cpp, a/main.cpp) inside the open contest.
+  2. Link in the README.md next to the file (or in its ~/comp unit).
+  3. Problem of the previous attempt for the same ~/comp file.
+  4. Interactive prompt (or error when there is no TTY, e.g. from Vim).
+
+Examples:
+  lubu submit a.cpp ac
+  lubu submit b.cpp wa -t 3
+  lubu submit c.cpp ac --time 46ms --memory 256kb
+  lubu submit sol.cpp tle --problem cf:2154B --note "missing pruning"
+  lubu submit c.cpp wa --submission https://codeforces.com/contest/2154/submission/123456
+
+Notes:
+  - Saves a snapshot of the file as-is on disk: run BEFORE editing again.
+  - Pass --submission <id|URL> when you have two consecutive failures on the same
+    problem within 10 minutes so \`lubu sync judges\` can match them unambiguously.
+  - In Vim, use \`:Submit <verdict> [options]\` (see \`lubu help vim\`).`,
+
+  commit: `Examples:
+  lubu commit
+  lubu commit --dry-run
+  lubu commit codeforces/2154 --site cf --contest 2154
+  lubu commit atcoder/abc380 --site atcoder --name "ABC 380" --virtual
+  lubu commit cses/two-knights --site cses --name "Two Knights" --link <url> --yes
+  lubu commit gempro/lista1/a --site gempro --list "Lista 1" --name "A"
+  lubu commit codeforces/2154 --except debug.cpp --problem sol.cpp=cf:2154C
+
+Notes:
+  - Commits one unit at a time (contest, standalone question or list item) with
+    standard subject and git trailers, staging only the main source and README.md.
+  - Refuses to run if there are already staged changes in ~/comp.
+  - Records one AC attempt per committed problem without duplicating existing ACs.
+  - Flags --name, --list, --contest, --virtual, --except, --problem and --link
+    apply to a single unit: pass its folder path.`,
+
+  log: `Examples:
+  lubu log
+  lubu log -n 50
+  lubu log --problem cf:2154B
+
+Notes:
+  - Lists recent attempts newest first and shows the open contest if any.`,
+
+  sync: `Examples:
+  lubu sync judges
+  lubu sync judges --only codeforces,atcoder
+  lubu sync judges --refresh --report
+  lubu sync gempro
+
+Notes:
+  - Completes locally submitted attempts with official judge verdicts, time,
+    memory and failed test numbers (matching by submission id or unique ±10 min match).
+  - Configure handles in <data-dir>/config.yaml (\`handles: {codeforces, atcoder}\`).`,
+
+  "sync judges": `Examples:
+  lubu sync judges
+  lubu sync judges --only atcoder
+  lubu sync judges --cf-handle myhandle --atcoder-handle myhandle
+  lubu sync judges --refresh --report
+
+Notes:
+  - Sources: codeforces, atcoder, cses, gempro.
+  - Responses are cached on disk (24h catalogs, 1h personal data); --refresh ignores cache.`,
+
+  "sync gempro": `Examples:
+  lubu sync gempro
+  lubu sync gempro --refresh --report
+
+Notes:
+  - Public contests, lists and problems need no login.
+  - Personal submissions use LUBU_GEMPRO_USER + LUBU_GEMPRO_PASSWORD (or LUBU_GEMPRO_TOKEN)
+    from the environment.`,
+
+  import: `Examples:
+  lubu import comp
+  lubu import comp --report
+  lubu import comp --path ~/comp --ref HEAD`,
+
+  "import comp": `Examples:
+  lubu import comp
+  lubu import comp --report
+  lubu import comp --path /path/to/comp --ref main
+
+Notes:
+  - Reads only git history (never modifies ~/comp) and is idempotent.
+  - --report lists excluded files and ambiguous folders with override suggestions.`,
+
+  taxonomy: `Examples:
+  lubu taxonomy
+  lubu taxonomy --dimension idea
+  lubu taxonomy --dimension pitfall`,
+
+  classify: `Examples:
+  lubu classify
+  lubu classify --only cses,cf --limit 20
+  lubu classify --dry-run --report
+  lubu classify --tier strong --model gemini-4-neon-high
+
+Notes:
+  - Uses agy (override binary with LUBU_AGY_BIN) and skips already-classified problems
+    unless --force is passed.`,
+
+  skills: `Examples:
+  lubu skills
+  lubu skills --dimension idea --min-evidence 3
+  lubu skills --dry-run --report
+
+Notes:
+  - Estimates skill per taxonomy node on the CF rating scale and saves a snapshot
+    unless --dry-run is given.`,
+
+  plan: `Examples:
+  lubu plan
+  lubu plan --new
+  lubu plan --new --report
+  lubu plan --dry-run --report
+  lubu plan --skip 2
+
+Notes:
+  - Without flags, reconciles completed items and lists pending ones.
+  - Customize size, mix and contestOffset in <data-dir>/config.yaml.`,
+
+  estimate: `Examples:
+  lubu estimate
+  lubu estimate --only gempro,local --limit 10
+  lubu estimate --dry-run --report
+  lubu estimate --pilot 20 --report
+
+Notes:
+  - Estimates CF-scale difficulty for unrated problems via agy (CSES is excluded).
+  - --pilot runs a blind accuracy check on solved rated CF/AtCoder problems.`,
+};
+
+function findCommand(root: Command, path: readonly string[]): Command | null {
+  let current: Command = root;
+  for (const segment of path) {
+    const next = current.commands.find((c) => c.name() === segment);
+    if (next === undefined) return null;
+    current = next;
+  }
+  return current;
+}
+
+function attachRecursively(command: Command, prefix: string): void {
+  const text = COMMAND_HELP[prefix];
+  if (text !== undefined) command.addHelpText("after", `\n${text}`);
+  for (const sub of command.commands) {
+    const key = prefix === "" ? sub.name() : `${prefix} ${sub.name()}`;
+    attachRecursively(sub, key);
+  }
+}
+
 /** Attaches examples and workflow notes to the root program and its commands. */
-export function attachCommandHelp(_program: Command): void {
-  throw new Error("todo");
+export function attachCommandHelp(program: Command): void {
+  attachRecursively(program, "");
 }
 
 /** Replaces the default `help` subcommand with one that knows both commands and guides. */
-export function registerHelpCommand(_program: Command, _io: Output): void {
-  throw new Error("todo");
+export function registerHelpCommand(program: Command, io: Output): void {
+  program.helpCommand(false);
+  program
+    .command("help [topic...]")
+    .description("display help and examples for a command or workflow guide")
+    .action((topic: string[], _options: unknown, command: Command) => {
+      const first = topic[0];
+      if (first === undefined) {
+        program.outputHelp();
+        return;
+      }
+      if (topic.length === 1) {
+        const body = STANDALONE_GUIDES.get(first);
+        if (body !== undefined) {
+          io.out(`${body}\n`);
+          return;
+        }
+      }
+      const target = findCommand(program, topic);
+      if (target !== null) {
+        target.outputHelp();
+        return;
+      }
+      const commands = program.commands.map((c) => c.name()).filter((name) => name !== "help");
+      const guides = GUIDES.map((g) => g.id);
+      command.error(
+        `unknown help topic "${topic.join(" ")}"\n` +
+          `Available commands: ${commands.join(", ")}\n` +
+          `Available guides: ${guides.join(", ")}`,
+      );
+    });
 }
