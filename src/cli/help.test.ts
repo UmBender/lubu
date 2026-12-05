@@ -1,0 +1,146 @@
+import { CommanderError } from "commander";
+import { describe, expect, it } from "vitest";
+import { fixtureGet } from "../../tests/fixtures/judges.ts";
+import type { AgentCall, AgentResult, AgentRunner } from "../agents/runner.ts";
+import { fixedClock } from "../core/clock.ts";
+import { buildProgram, type ProgramDeps } from "./program.ts";
+
+const NOOP_RUNNER: AgentRunner = {
+  agent: "agy",
+  run<T>(_call: AgentCall<T>): Promise<AgentResult<T>> {
+    return Promise.resolve({ status: "invalid-output", raw: "", error: "unused" });
+  },
+};
+
+const DEPS: ProgramDeps = {
+  clock: fixedClock(Date.UTC(2026, 10, 26)),
+  env: {},
+  cwd: "/",
+  judgeGet: fixtureGet(),
+  sleep: () => Promise.resolve(),
+  runner: NOOP_RUNNER,
+};
+
+function run(args: string[]): { out: string; err: string; code: number } {
+  const io = { out: "", err: "" };
+  const program = buildProgram({ out: (t) => (io.out += t), err: (t) => (io.err += t) }, DEPS);
+  try {
+    program.parse(args, { from: "user" });
+    return { ...io, code: 0 };
+  } catch (error) {
+    if (!(error instanceof CommanderError)) throw error;
+    return { ...io, code: error.exitCode };
+  }
+}
+
+describe("lubu help", () => {
+  it("help without arguments prints commands and guides", () => {
+    // Act
+    const viaCmd = run(["help"]);
+    const viaFlag = run(["--help"]);
+
+    // Assert
+    expect(viaCmd.code).toBe(0);
+    expect(viaCmd.err).toBe("");
+    expect(viaCmd.out).toContain("Commands:");
+    expect(viaCmd.out).toContain("Guides:");
+    expect(viaCmd.out).toContain("contest");
+    expect(viaCmd.out).toContain("question");
+    expect(viaCmd.out).toContain("study");
+    expect(viaCmd.out).toContain("vim");
+    expect(viaCmd.out).toContain("lubu help <command|guide>");
+    expect(viaFlag.code).toBe(0);
+    expect(viaFlag.out).toBe(viaCmd.out);
+  });
+
+  it("help for each command includes usage and examples matching --help", () => {
+    // Arrange
+    const commands: string[][] = [
+      ["contest"],
+      ["contest", "start"],
+      ["contest", "stop"],
+      ["submit"],
+      ["commit"],
+      ["sync"],
+      ["sync", "judges"],
+      ["sync", "gempro"],
+      ["import"],
+      ["import", "comp"],
+      ["log"],
+      ["taxonomy"],
+      ["classify"],
+      ["skills"],
+      ["plan"],
+      ["estimate"],
+    ];
+
+    // Act and Assert
+    for (const path of commands) {
+      const viaHelp = run(["help", ...path]);
+      const viaFlag = run([...path, "--help"]);
+      expect(viaHelp.code, path.join(" ")).toBe(0);
+      expect(viaHelp.err, path.join(" ")).toBe("");
+      expect(viaHelp.out, path.join(" ")).toBe(viaFlag.out);
+      expect(viaHelp.out, path.join(" ")).toContain("Examples:");
+    }
+  });
+
+  it("help contest explains live and virtual contest workflows", () => {
+    // Act
+    const result = run(["help", "contest"]);
+
+    // Assert
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("lubu contest start");
+    expect(result.out).toContain("atcoder:abc");
+    expect(result.out).toContain("--virtual");
+    expect(result.out).toContain(":Submit");
+    expect(result.out).toContain("lubu contest stop");
+    expect(result.out).toContain("lubu commit");
+    expect(result.out).toContain("lubu sync judges");
+  });
+
+  it("help for standalone guides prints the workflow and exits zero", () => {
+    // Act
+    const question = run(["help", "question"]);
+    const study = run(["help", "study"]);
+    const vim = run(["help", "vim"]);
+
+    // Assert
+    expect(question.code).toBe(0);
+    expect(question.err).toBe("");
+    expect(question.out).toContain("lubu submit");
+    expect(question.out).toContain("lubu commit");
+    expect(question.out).toContain("README.md");
+    expect(question.out).toContain("--problem");
+
+    expect(study.code).toBe(0);
+    expect(study.err).toBe("");
+    expect(study.out).toContain("lubu sync judges");
+    expect(study.out).toContain("lubu classify");
+    expect(study.out).toContain("lubu estimate");
+    expect(study.out).toContain("lubu skills");
+    expect(study.out).toContain("lubu plan");
+
+    expect(vim.code).toBe(0);
+    expect(vim.err).toBe("");
+    expect(vim.out).toContain(":Submit");
+    expect(vim.out).toContain("--time");
+    expect(vim.out).toContain("--submission");
+  });
+
+  it("help given an unknown topic exits non-zero and lists available topics", () => {
+    // Act
+    const unknown = run(["help", "nope"]);
+    const badSub = run(["help", "contest", "nope"]);
+
+    // Assert
+    expect(unknown.code).not.toBe(0);
+    expect(unknown.err).toContain('unknown help topic "nope"');
+    expect(unknown.err).toContain("question");
+    expect(unknown.err).toContain("contest");
+
+    expect(badSub.code).not.toBe(0);
+    expect(badSub.err).toContain('unknown help topic "contest nope"');
+  });
+});
