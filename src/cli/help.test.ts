@@ -1,13 +1,13 @@
 import { CommanderError } from "commander";
 import { describe, expect, it } from "vitest";
 import { fixtureGet } from "../../tests/fixtures/judges.ts";
-import type { AgentCall, AgentResult, AgentRunner } from "../agents/runner.ts";
+import type { AgentResult, AgentRunner } from "../agents/runner.ts";
 import { fixedClock } from "../core/clock.ts";
 import { buildProgram, type ProgramDeps } from "./program.ts";
 
 const NOOP_RUNNER: AgentRunner = {
   agent: "agy",
-  run<T>(_call: AgentCall<T>): Promise<AgentResult<T>> {
+  run<T>(): Promise<AgentResult<T>> {
     return Promise.resolve({ status: "invalid-output", raw: "", error: "unused" });
   },
 };
