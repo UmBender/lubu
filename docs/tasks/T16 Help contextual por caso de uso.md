@@ -1,7 +1,7 @@
 ---
 id: T16
 title: Help contextual por caso de uso
-status: in-progress
+status: review
 wave: 0
 branch: task/T16-contextual-help
 depends_on: []
@@ -61,11 +61,11 @@ em `lubu help question`, fazer um contest em `lubu help contest`, usar o
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T16): specify contextual help and workflow guides`
-- [ ] tests — `test(T16): add tests for contextual help and guides`
-- [ ] models — `feat(T16): define help guide and command help interfaces`
-- [ ] behaviour — `feat(T16): implement contextual help and workflow guides`
-- [ ] quality — `chore(T16): verify check and coverage for contextual help`
-- [ ] docs — `docs(T16): update T16 log and AGENTS.md`
+- [x] tests — `test(T16): add tests for contextual help and guides`
+- [x] models — `feat(T16): define help guide and command help interfaces`
+- [x] behaviour — `feat(T16): implement contextual help and workflow guides`
+- [x] quality — `chore(T16): remove unused parameter in help test`
+- [x] docs — `docs(T16): update T16 log and AGENTS.md`
 
 ## Notas para o batch
 
@@ -76,3 +76,8 @@ em `lubu help question`, fazer um contest em `lubu help contest`, usar o
 ## Log
 
 - Spec criado em `docs/tasks/T16 Help contextual por caso de uso.md`.
+- Implementado `src/cli/help.ts` com `attachCommandHelp` (exemplos e notas
+  em todos os comandos e subcomandos, sincronizados com `--help`) e
+  `registerHelpCommand` (`lubu help [topic...]`, suportando comandos,
+  subcomandos e os guias `contest`, `question`, `study` e `vim`).
+- `pnpm check` e `pnpm coverage` verdes (100% em `src/cli/**`).

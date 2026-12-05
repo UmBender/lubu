@@ -59,6 +59,10 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   no PATH).
 - Sem instalar: `pnpm lubu -- <args>` ou `node bin/lubu.js <args>`.
 - `lubu --version` (ou `-v`) imprime a versão do `package.json`.
+- `lubu help [tópico…]` imprime a lista de comandos e guias (`contest`,
+  `question`, `study`, `vim`), a ajuda completa com exemplos de qualquer
+  comando/subcomando (idêntica a `lubu <cmd> --help`) ou o passo a passo de
+  um guia de caso de uso.
 - `lubu taxonomy [--dimension subject|idea|pitfall]` imprime a taxonomia
   como árvore.
 - `lubu import comp [--path <dir>] [--ref <ref>] [--report] [--rules <file>]
