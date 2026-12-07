@@ -1,7 +1,7 @@
 ---
 id: T16
 title: Help contextual por caso de uso
-status: review
+status: done
 wave: 0
 branch: task/T16-contextual-help
 depends_on: []
