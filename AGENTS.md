@@ -163,6 +163,12 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   participação (id como `cf:2154`, número do CF, URL do CF, AtCoder ou
   gempro, ou um nome livre) e `lubu contest stop` a fecha e resume; os
   `submit` do intervalo entram nela. Só há um contest aberto por vez.
+- `lubu listen [--port <n>] [--path <dir>] [--once]` escuta o
+  **Competitive Companion** em `127.0.0.1` (porta padrão `10043`), cria a
+  pasta no layout `L8` (`contest/<site>/<contest>/`) ou `questions/<slug>/`,
+  salva os testes de exemplo em `samples/<problema>/<k>.in` e `<k>.out` e
+  cria um `writeup.md` com `video:` no cabeçalho se ainda não existir
+  (ADR-T18-1). Nunca sobrescreve arquivos de solução nem roda `git`.
 - `lubu log [-n <n>] [--problem <id>]` lista as tentativas, da mais nova
   para a mais antiga, e o contest aberto.
 
@@ -218,11 +224,13 @@ para corrigir ou apagar uma tentativa.
   Nunca no git, em fixtures, em logs ou em mensagens de erro.
 - **Dados de terceiros** (ADR-0003): o código dos colegas nunca entra no
   banco nem nas fixtures; de um enunciado, guarda-se só o link e um resumo.
-- **O `~/comp` é só leitura**, com uma exceção (ADR-T11-1): o
-  `lubu commit` pode fazer `git add -- <arquivos que listou>` e
+- **O `~/comp` é só leitura**, com duas exceções explícitas:
+  `lubu commit` (ADR-T11-1) pode fazer `git add -- <arquivos que listou>` e
   `git commit`, sempre com confirmação (ou `--yes`), nunca push, amend,
-  reset nem outra escrita. Nenhum outro comando escreve nele, e nenhum
-  teste o toca.
+  reset nem outra escrita; `lubu listen` (ADR-T18-1) pode criar
+  `samples/<problema>/*.in|.out` e um novo `writeup.md` (sem sobrescrever
+  arquivos existentes e sem rodar `git`). Nenhum outro comando escreve nele,
+  e nenhum teste o toca.
 
 ## Fluxo de uma task (SDD + TDD)
 

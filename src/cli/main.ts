@@ -1,9 +1,39 @@
+import { createServer } from "node:http";
 import { createInterface } from "node:readline/promises";
 import { CommanderError } from "commander";
 import { systemClock } from "../core/clock.ts";
 import { agyRunner } from "../agents/runner.ts";
 import { fetchGet, realSleep } from "../judges/fetch.ts";
+import type { CompanionListener } from "./listen.ts";
 import { buildProgram } from "./program.ts";
+
+/** Local-only HTTP server for Competitive Companion (ADR-T18-1). */
+const httpListenCompanion: CompanionListener = (port, onBody) =>
+  new Promise((resolve, reject) => {
+    const server = createServer((req, res) => {
+      if (req.method !== "POST") {
+        res.writeHead(405).end();
+        return;
+      }
+      const chunks: Buffer[] = [];
+      req.on("data", (chunk: Buffer) => chunks.push(chunk));
+      req.on("end", () => {
+        const reply = onBody(Buffer.concat(chunks).toString("utf8"));
+        res.writeHead(reply.status).end();
+        if (reply.stop) server.close();
+      });
+    });
+    const stop = () => server.close();
+    process.once("SIGINT", stop);
+    process.once("SIGTERM", stop);
+    server.once("error", reject);
+    server.once("close", () => {
+      process.off("SIGINT", stop);
+      process.off("SIGTERM", stop);
+      resolve();
+    });
+    server.listen(port, "127.0.0.1");
+  });
 
 /** One question at the terminal; Ctrl-C or Ctrl-D cancels the command. */
 async function askTerminal(question: string): Promise<string> {
@@ -40,6 +70,7 @@ const program = buildProgram(
     judgeGet: fetchGet,
     sleep: realSleep,
     runner: agyRunner({ command: process.env["LUBU_AGY_BIN"] ?? "agy", env: process.env }),
+    listenCompanion: httpListenCompanion,
     ...(process.stdin.isTTY ? { ask: askTerminal } : {}),
   },
 );
