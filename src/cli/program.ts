@@ -43,7 +43,12 @@ import {
   type SubmitOptions,
 } from "./capture.ts";
 import { commitCommand, compPath, type CommitOptions } from "./commit.ts";
-import type { CompanionListener } from "./listen.ts";
+import {
+  DEFAULT_LISTEN_PORT,
+  listenCommand,
+  type CompanionListener,
+  type ListenOptions,
+} from "./listen.ts";
 import { attachCommandHelp, registerHelpCommand } from "./help.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
@@ -496,6 +501,20 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .action(async (folders: string[], options: CommitOptions, command: Command) => {
       try {
         await commitCommand(io, deps, folders, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("listen")
+    .description("listen on 127.0.0.1 for Competitive Companion and save samples into ~/comp")
+    .option("--port <n>", `local port (default: ${DEFAULT_LISTEN_PORT})`)
+    .option("-p, --path <dir>", "the comp repository (default: ~/comp)")
+    .option("--once", "stop after the first problem or batch arrives")
+    .action(async (options: ListenOptions, command: Command) => {
+      try {
+        await listenCommand(io, deps, options);
       } catch (error) {
         command.error((error as Error).message);
       }

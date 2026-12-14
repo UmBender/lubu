@@ -104,12 +104,37 @@ describe("lubu listen", () => {
   it("listen command given invalid port or missing listener fails cleanly", async () => {
     // Act
     const badPort = await runListen(["--port", "abc"], []);
-    const noListener = await runListen(["--port", "10043"]);
+    const outOfRange = await runListen(["--port", "0"], []);
+    const noListener = await runListen([]);
 
     // Assert
     expect(badPort.code).not.toBe(0);
     expect(badPort.err).toContain("--port");
+    expect(outOfRange.code).not.toBe(0);
+    expect(outOfRange.err).toContain("--port");
     expect(noListener.code).not.toBe(0);
     expect(noListener.err).toContain("listener");
+  });
+
+  it("listen command uses default port, handles single-problem once and continuous mode", async () => {
+    // Arrange
+    const repo = tempDir("lubu-listen-single-");
+    const one = JSON.stringify({
+      name: "A. Solo",
+      group: "Codeforces",
+      url: COMPANION_URLS.cfProblemset,
+      tests: [{ input: "1\n", output: "1\n" }],
+    });
+
+    // Act
+    const single = await runListen(["--path", repo, "--once"], [one, one]);
+    const continuous = await runListen(["--path", repo], [one, one]);
+
+    // Assert
+    expect(single.code).toBe(0);
+    expect(single.ports).toEqual([10043]);
+    expect(single.statuses).toEqual([200]);
+    expect(continuous.code).toBe(0);
+    expect(continuous.statuses).toEqual([200, 200]);
   });
 });
