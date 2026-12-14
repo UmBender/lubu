@@ -43,6 +43,7 @@ import {
   type SubmitOptions,
 } from "./capture.ts";
 import { commitCommand, compPath, type CommitOptions } from "./commit.ts";
+import type { CompanionListener } from "./listen.ts";
 import { attachCommandHelp, registerHelpCommand } from "./help.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
@@ -89,6 +90,8 @@ export interface ProgramDeps {
   runner: AgentRunner;
   /** Asks the person at the terminal; absent when there is no terminal. */
   ask?: (question: string) => Promise<string>;
+  /** Local HTTP listener for Competitive Companion (main.ts wires node:http). */
+  listenCompanion?: CompanionListener;
 }
 
 export interface ImportCompOptions {
