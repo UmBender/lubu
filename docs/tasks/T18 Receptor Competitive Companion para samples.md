@@ -1,7 +1,7 @@
 ---
 id: T18
 title: Receptor Competitive Companion para samples
-status: in-progress
+status: review
 wave: 0
 branch: task/T18-companion-listener
 depends_on: [T17]
@@ -68,12 +68,12 @@ Decisão: [[ADR-T18-1 Competitive Companion local listener and sample files]].
 
 ## Subtasks
 
-- [ ] Escrever spec e ADR-T18-1
-- [ ] Escrever testes falhando para AC-1..AC-5
-- [ ] Adicionar schemas e assinaturas em `companion.ts` e `listen.ts`
-- [ ] Implementar `companion.ts`, `listen.ts`, `program.ts` e `main.ts`
-- [ ] Passar `pnpm check` e `pnpm coverage`
-- [ ] Atualizar docs, Log e marcar `review`
+- [x] Escrever spec e ADR-T18-1
+- [x] Escrever testes falhando para AC-1..AC-5
+- [x] Adicionar schemas e assinaturas em `companion.ts` e `listen.ts`
+- [x] Implementar `companion.ts`, `listen.ts`, `program.ts` e `main.ts`
+- [x] Passar `pnpm check` e `pnpm coverage`
+- [x] Atualizar docs, Log e marcar `review`
 
 ## Files owned
 
@@ -90,4 +90,9 @@ Decisão: [[ADR-T18-1 Competitive Companion local listener and sample files]].
 
 ## Log
 
-- 2026-12-14: branch `task/T18-companion-listener` criada e spec/ADR escritos.
+- 2026-12-14: branch `task/T18-companion-listener` criada e spec/ADR escritos (`ce5d8a1`).
+- 2026-12-14: testes vermelhos commitados para AC-1..AC-5 (`34e55b9`), com URLs reais isoladas em `tests/fixtures/companion.ts` (`tests/network.test.ts`).
+- 2026-12-14: schemas zod (`CompanionPayloadSchema`) e interfaces de `companion.ts`/`listen.ts`/`ProgramDeps` adicionados (`580ff80`).
+- 2026-12-14: comportamento implementado em `src/ingest/companion.ts`, `src/cli/listen.ts`, `src/cli/program.ts` e `src/cli/main.ts` (`ccd3314`).
+- 2026-12-14: `chore(T18)` (`d19c6f1`) — ajuste de `@typescript-eslint/require-await` no teste e formatação Prettier.
+- 2026-12-14: `pnpm check` (116 arquivos, 797 testes, `tsc`, `eslint --max-warnings 0`, `prettier`, `build`) e `pnpm coverage` (100% em `src/cli/**` e todos os limiares verdes) passaram. Status alterado para `review` e `ADR-T18-1` para `accepted`.

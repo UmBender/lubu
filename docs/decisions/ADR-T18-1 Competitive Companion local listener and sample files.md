@@ -1,7 +1,7 @@
 ---
 id: ADR-T18-1
 title: Competitive Companion local listener and sample files
-status: proposed
+status: accepted
 kind: decision
 date: 2026-12-14
 task: T18
