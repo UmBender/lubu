@@ -55,7 +55,9 @@ export async function listenCommand(
     }
     const { saved } = result;
     const note = saved.writeupCreated ? " + writeup.md" : "";
-    io.out(`saved ${saved.unit}/samples/${saved.problem} (${saved.sampleCount} sample(s))${note}\n`);
+    io.out(
+      `saved ${saved.unit}/samples/${saved.problem} (${saved.sampleCount} sample(s))${note}\n`,
+    );
     if (options.once !== true) return { status: 200, stop: false };
     if (saved.batch === undefined) return { status: 200, stop: true };
     const seen = (batches.get(saved.batch.id) ?? 0) + 1;

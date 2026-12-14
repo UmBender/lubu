@@ -36,13 +36,14 @@ async function runListen(
     ...(bodies === undefined
       ? {}
       : {
-          listenCompanion: async (port, onBody) => {
+          listenCompanion: (port, onBody) => {
             ports.push(port);
             for (const body of bodies) {
               const reply = onBody(body);
               statuses.push(reply.status);
               if (reply.stop) break;
             }
+            return Promise.resolve();
           },
         }),
   };

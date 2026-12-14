@@ -41,8 +41,7 @@ export interface CompanionSaved {
 }
 
 export type CompanionResult =
-  | { ok: true; status: 200; saved: CompanionSaved }
-  | { ok: false; status: 400; error: string };
+  { ok: true; status: 200; saved: CompanionSaved } | { ok: false; status: 400; error: string };
 
 const WRITEUP_TEMPLATE = [
   "---",
@@ -69,7 +68,13 @@ export function targetForCompanion(url: string, name: string): CompanionTarget {
     if (first === "problemset" && second === "problem" && third && fourth) {
       return { unit: `contest/cf/${third}`, problem: fourth.toLowerCase() };
     }
-  } else if (host === "atcoder.jp" && first === "contests" && second && third === "tasks" && fourth) {
+  } else if (
+    host === "atcoder.jp" &&
+    first === "contests" &&
+    second &&
+    third === "tasks" &&
+    fourth
+  ) {
     const contest = second.toLowerCase();
     const prefix = `${contest}_`;
     const taskLower = fourth.toLowerCase();
