@@ -1,6 +1,6 @@
 // Folder layouts L1–L8 of ~/comp (docs/architecture/Inventário do comp.md, ADR-T17-1).
 
-import type { SiteId } from "./sites.ts";
+import { SITE_IDS, type SiteId } from "./sites.ts";
 
 export type LayoutId = "L1" | "L2" | "L3" | "L4" | "L5" | "L6" | "L7" | "L8";
 
@@ -42,6 +42,7 @@ export function classifyPath(path: string): PathLayout | null {
     unitLength: number,
     letter: string | null,
     shape: number | null,
+    siteContest?: SiteContestRef,
   ): PathLayout => ({
     path,
     layout,
@@ -49,6 +50,7 @@ export function classifyPath(path: string): PathLayout | null {
     letter: letter?.toUpperCase() ?? null,
     shape,
     ext,
+    ...(siteContest === undefined ? {} : { siteContest }),
   });
 
   switch (segments[0]) {
@@ -79,6 +81,10 @@ export function classifyPath(path: string): PathLayout | null {
 
 const LETTER = /^[a-z]\d?$/i;
 const DIGITS = /^\d+$/;
+const CONTEST_CODE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+const PROBLEM_CODE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+const SITE_ID_SET: ReadonlySet<string> = new Set(SITE_IDS);
+const LETTER_ONLY_SITES: ReadonlySet<SiteId> = new Set(["cf", "atcoder"]);
 /** Main-file shapes of a question folder, best first. */
 const QUESTION_SHAPES = ["main", "a", "src/Main"];
 
@@ -87,10 +93,22 @@ type Make = (
   unitLength: number,
   letter: string | null,
   shape: number | null,
+  siteContest?: SiteContestRef,
 ) => PathLayout;
 
 function classifyContest(segments: readonly string[], stem: string, make: Make): PathLayout | null {
   const [, first = "", second = ""] = segments;
+  if (SITE_ID_SET.has(first) && CONTEST_CODE.test(second) && segments.length >= 4) {
+    const site = first as SiteId;
+    const inner = segments.slice(3);
+    if (inner.length === 1) {
+      const valid = LETTER_ONLY_SITES.has(site) ? LETTER.test(stem) : PROBLEM_CODE.test(stem);
+      if (valid) {
+        return make("L8", 3, stem, 0, { site, contest: second, problem: stem });
+      }
+    }
+    return make("L8", 3, null, null);
+  }
   let unitLength: number;
   if (DIGITS.test(first)) unitLength = 2;
   else if (DIGITS.test(second) && segments.length > 3) unitLength = 3;

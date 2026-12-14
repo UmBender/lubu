@@ -180,12 +180,14 @@ async function planUnit(context: Context, unit: PendingUnit): Promise<Planned> {
   if (mains.length === 0) return { unit: unit.unit, skipped: "every solution is excluded" };
   const folder = posix.basename(unit.unit).replace(/_/g, " ");
 
-  const gempro = unit.kind === "list" || unit.unit.startsWith("gempro/") ? "gempro" : null;
+  const siteContest = mains[0]?.layout.siteContest;
+  const inferredSite =
+    siteContest?.site ?? (unit.kind === "list" || unit.unit.startsWith("gempro/") ? "gempro" : null);
   const siteText = await field(context, {
     given: options.site,
     question: `site of ${unit.unit}`,
-    suggest: () => gempro,
-    implied: gempro,
+    suggest: () => inferredSite,
+    implied: inferredSite,
   });
   if (siteText === null) return missing(context, unit.unit, "site");
   const site = canonicalSite(siteText);
@@ -202,15 +204,17 @@ async function planUnit(context: Context, unit: PendingUnit): Promise<Planned> {
   }
 
   const contestLike = unit.kind === "contest";
+  const impliedName = siteContest !== undefined ? siteContest.contest : contestLike ? null : folder;
   const name = await field(context, {
     given: options.name ?? (unit.kind === "list" ? folder : undefined),
     question: `name of the ${unit.kind} in ${unit.unit}`,
     suggest: () => {
+      if (siteContest !== undefined) return siteContest.contest;
       if (!contestLike) return folder;
       const last = lastContestName(repo, deps.env, site);
       return last === null ? null : nextContestName(last.toLowerCase());
     },
-    implied: contestLike ? null : folder,
+    implied: impliedName,
   });
   if (name === null) return missing(context, unit.unit, "name");
 
