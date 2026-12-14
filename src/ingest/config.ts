@@ -175,8 +175,18 @@ export function ruleMatches(rule: ExcludeRule, path: string): boolean {
   switch (rule.kind) {
     case "root":
       return path.startsWith(rule.value);
-    case "dir":
-      return segments.slice(0, -1).includes(rule.value);
+    case "dir": {
+      const dirs = segments.slice(0, -1);
+      // `contest/atcoder/<contest>/...` is the L8 site folder, not an ACL copy (ADR-T17-1).
+      const start =
+        rule.value === "atcoder" &&
+        dirs[0] === "contest" &&
+        dirs[1] === "atcoder" &&
+        dirs.length >= 3
+          ? 2
+          : 0;
+      return dirs.slice(start).includes(rule.value);
+    }
     case "file":
       return segments.at(-1) === rule.value;
     case "commit":

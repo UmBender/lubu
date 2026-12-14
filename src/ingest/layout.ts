@@ -1,22 +1,33 @@
-// Folder layouts L1–L7 of ~/comp (docs/architecture/Inventário do comp.md).
+// Folder layouts L1–L8 of ~/comp (docs/architecture/Inventário do comp.md, ADR-T17-1).
 
-export type LayoutId = "L1" | "L2" | "L3" | "L4" | "L5" | "L6" | "L7";
+import { SITE_IDS, type SiteId } from "./sites.ts";
+
+export type LayoutId = "L1" | "L2" | "L3" | "L4" | "L5" | "L6" | "L7" | "L8";
+
+/** Parsed site, contest code and problem code for an L8 path. */
+export interface SiteContestRef {
+  site: SiteId;
+  contest: string;
+  problem: string;
+}
 
 export interface PathLayout {
   path: string;
   layout: LayoutId;
   /** The folder of one contest, question, list item or study. */
   unit: string;
-  /** Problem letter in a contest, uppercase ("A", "C1"), else null. */
+  /** Problem letter or code in a contest, uppercase ("A", "C1", "INCMEX"), else null. */
   letter: string | null;
   /** Rank among the main-file shapes (0 is best), or null for an auxiliary file. */
   shape: number | null;
   /** Extension, lowercase. */
   ext: string;
+  /** Present on L8 paths (`contest/<site>/<contest>/<problem>.<ext>`). */
+  siteContest?: SiteContestRef;
 }
 
 /** Contest-like layouts; the others are question-like. */
-export const CONTEST_LAYOUTS: ReadonlySet<LayoutId> = new Set(["L1", "L2", "L3", "L7"]);
+export const CONTEST_LAYOUTS: ReadonlySet<LayoutId> = new Set(["L1", "L2", "L3", "L7", "L8"]);
 
 /** The layout of a path, or null when it is outside every layout. */
 export function classifyPath(path: string): PathLayout | null {
@@ -31,6 +42,7 @@ export function classifyPath(path: string): PathLayout | null {
     unitLength: number,
     letter: string | null,
     shape: number | null,
+    siteContest?: SiteContestRef,
   ): PathLayout => ({
     path,
     layout,
@@ -38,6 +50,7 @@ export function classifyPath(path: string): PathLayout | null {
     letter: letter?.toUpperCase() ?? null,
     shape,
     ext,
+    ...(siteContest === undefined ? {} : { siteContest }),
   });
 
   switch (segments[0]) {
@@ -68,6 +81,10 @@ export function classifyPath(path: string): PathLayout | null {
 
 const LETTER = /^[a-z]\d?$/i;
 const DIGITS = /^\d+$/;
+const CONTEST_CODE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+const PROBLEM_CODE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+const SITE_ID_SET: ReadonlySet<string> = new Set(SITE_IDS);
+const LETTER_ONLY_SITES: ReadonlySet<SiteId> = new Set(["cf", "atcoder"]);
 /** Main-file shapes of a question folder, best first. */
 const QUESTION_SHAPES = ["main", "a", "src/Main"];
 
@@ -76,10 +93,22 @@ type Make = (
   unitLength: number,
   letter: string | null,
   shape: number | null,
+  siteContest?: SiteContestRef,
 ) => PathLayout;
 
 function classifyContest(segments: readonly string[], stem: string, make: Make): PathLayout | null {
   const [, first = "", second = ""] = segments;
+  if (SITE_ID_SET.has(first) && CONTEST_CODE.test(second) && segments.length >= 4) {
+    const site = first as SiteId;
+    const inner = segments.slice(3);
+    if (inner.length === 1) {
+      const valid = LETTER_ONLY_SITES.has(site) ? LETTER.test(stem) : PROBLEM_CODE.test(stem);
+      if (valid) {
+        return make("L8", 3, stem, 0, { site, contest: second, problem: stem });
+      }
+    }
+    return make("L8", 3, null, null);
+  }
   let unitLength: number;
   if (DIGITS.test(first)) unitLength = 2;
   else if (DIGITS.test(second) && segments.length > 3) unitLength = 3;

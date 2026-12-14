@@ -334,4 +334,49 @@ describe("identity", () => {
     expect(findOverride("contest/50/a.cpp", overrides)?.ignore).toBe(true);
     expect(findOverride("contest/500/a.cpp", overrides)).toBeNull();
   });
+
+  it("identity given an L8 path returns exact problem and contest ids", () => {
+    // Act
+    const cf = identity("contest/cf/2293/c1.cpp", null);
+    const ac = identity("contest/atcoder/abc488/a.cpp", null);
+    const chef = identity("contest/codechef/START268B/INCMEX.cpp", null);
+    const gempro = identity("contest/gempro/training-8/b.cpp", null);
+
+    // Assert
+    expect([cf, ac, chef, gempro].map(brief)).toEqual([
+      ["cf:2293C1", "A", "exact"],
+      ["atcoder:abc488_a", "A", "exact"],
+      ["codechef:INCMEX", "A", "exact"],
+      ["gempro:training-8-b", "A", "exact"],
+    ]);
+    expect(cf.contest).toEqual({ id: "cf:2293", site: "cf", code: "2293", name: "2293" });
+    expect(ac.contest).toEqual({
+      id: "atcoder:abc488",
+      site: "atcoder",
+      code: "abc488",
+      name: "abc488",
+    });
+    expect(chef.contest).toEqual({
+      id: "codechef:START268B",
+      site: "codechef",
+      code: "START268B",
+      name: "START268B",
+    });
+    expect(chef.idx).toBe("INCMEX");
+    expect(chef.lookup).toBeNull();
+  });
+
+  it("identity given an L8 path lets override and readme take precedence", () => {
+    // Act
+    const withOverride = identity("contest/cf/2293/a.cpp", null, {
+      override: override({ path: "contest/cf/2293/a.cpp", problem: "cf:9999Z" }),
+    });
+    const withReadme = identity("contest/cf/2293/a.cpp", null, {
+      readmeUrl: README_CASES[0]?.url ?? null,
+    });
+
+    // Assert
+    expect(brief(withOverride)).toEqual(["cf:9999Z", "A", "exact"]);
+    expect(brief(withReadme)).toEqual(["cf:1989A", "A", "exact"]);
+  });
 });

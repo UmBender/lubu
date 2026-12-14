@@ -132,4 +132,36 @@ describe("layout", () => {
       [null, null],
     ]);
   });
+
+  it("layout classifier given L8 site contest paths extracts site, contest and problem", () => {
+    // Arrange
+    const paths = [
+      "contest/cf/2293/a.cpp",
+      "contest/cf/2293/c1.cpp",
+      "contest/cf/2293/gen.cpp",
+      "contest/atcoder/abc488/a.cpp",
+      "contest/atcoder/abc488/brute.cpp",
+      "contest/codechef/START268B/INCMEX.cpp",
+      "contest/codechef/START268B/maximaop.cpp",
+      "contest/USACO/a/main.cpp",
+    ];
+
+    // Act
+    const got = paths.map((p) => {
+      const c = classifyPath(p);
+      return c === null ? null : [c.layout, c.unit, c.letter, c.shape];
+    });
+
+    // Assert
+    expect(got).toEqual([
+      ["L8", "contest/cf/2293", "A", 0],
+      ["L8", "contest/cf/2293", "C1", 0],
+      ["L8", "contest/cf/2293", null, null],
+      ["L8", "contest/atcoder/abc488", "A", 0],
+      ["L8", "contest/atcoder/abc488", null, null],
+      ["L8", "contest/codechef/START268B", "INCMEX", 0],
+      ["L8", "contest/codechef/START268B", "MAXIMAOP", 0],
+      ["L3", "contest/USACO", "A", 0],
+    ]);
+  });
 });

@@ -1,7 +1,7 @@
 import type { LookupMethod } from "../store/schema.ts";
 import type { CommitClaim } from "./commit-grammar.ts";
 import type { Override } from "./config.ts";
-import { CONTEST_LAYOUTS, type PathLayout } from "./layout.ts";
+import { CONTEST_LAYOUTS, type PathLayout, type SiteContestRef } from "./layout.ts";
 import { SITE_NAMES, type SiteId } from "./sites.ts";
 
 export type { LookupMethod } from "../store/schema.ts";
@@ -361,6 +361,35 @@ function questionIdentity(
   });
 }
 
+function fromSiteContest(ref: SiteContestRef): Identity {
+  const idx = ref.problem.toUpperCase();
+  let contestCode = ref.contest;
+  let problemId: string;
+  switch (ref.site) {
+    case "cf":
+      problemId = `cf:${contestCode}${idx}`;
+      break;
+    case "atcoder":
+      contestCode = ref.contest.toLowerCase();
+      problemId = `atcoder:${contestCode}_${ref.problem.toLowerCase()}`;
+      break;
+    case "codechef":
+      contestCode = ref.contest.toUpperCase();
+      problemId = `codechef:${idx}`;
+      break;
+    default:
+      problemId = problemInContest(ref.site, contestCode, ref.problem);
+      break;
+  }
+  return build({
+    problemId,
+    contest: contestRef(`${ref.site}:${contestCode}`),
+    idx,
+    grade: "A",
+    reason: "L8 site contest path",
+  });
+}
+
 /** The identity of one main solution. Throws on an override it cannot apply. */
 export function resolveIdentity(input: IdentityInput): Identity {
   const { layout, claim, mixed, readmeUrl, override } = input;
@@ -369,6 +398,7 @@ export function resolveIdentity(input: IdentityInput): Identity {
     const fromLink = fromReadme(readmeUrl, layout.letter);
     if (fromLink !== null) return fromLink;
   }
+  if (layout.siteContest !== undefined) return fromSiteContest(layout.siteContest);
   if (claim === null) return unknownIdentity(layout, "commit outside the grammar", null);
 
   const contestLike = CONTEST_LAYOUTS.has(layout.layout);

@@ -55,13 +55,19 @@ export class StagedError extends Error {
 }
 
 const README = "README.md";
+const WRITEUP = "writeup.md";
 const DELETED_REASON = "deleted: lubu commit does not remove files";
 const IRREGULAR_REASON = "not a regular file";
 const NOT_SOURCE_REASON = "not a source file";
 const NO_LAYOUT_REASON = "outside every folder layout of the comp (ADR-T01-1)";
 const NO_OUTPUT_REASON = "no output: writes nothing, so it was never accepted (ADR-T02-3)";
 const AUXILIARY_REASON = "auxiliary: another file of the same problem is its solution (ADR-T01-1)";
-const LONE_README_REASON = "no pending solution next to it";
+const LONE_COMPANION_REASON = "no pending solution next to it";
+
+function isCompanionFile(path: string): boolean {
+  const name = posix.basename(path);
+  return name === README || name === WRITEUP || name.endsWith(".draw");
+}
 
 /** Runs a git command that only reads; never refreshes the index. */
 function read(repo: string, env: Env, args: readonly string[]): string {
@@ -146,12 +152,12 @@ export function pendingChanges(repo: string, env: Env, rules: ImportRules): Pend
   const staged = status.filter((s) => s.index !== " " && s.index !== "?").map((s) => s.path);
 
   const leftOut: LeftOut[] = [];
-  const readmes: string[] = [];
+  const companions: string[] = [];
   const pending = new Map<string, PathLayout>();
   for (const { tree, path } of status) {
     if (tree === " ") continue;
     if (tree === "D") leftOut.push({ path, reason: DELETED_REASON });
-    else if (posix.basename(path) === README && isRegularFile(join(repo, path))) readmes.push(path);
+    else if (isCompanionFile(path) && isRegularFile(join(repo, path))) companions.push(path);
     else {
       const checked = checkSource(repo, path, rules);
       if ("reason" in checked) leftOut.push({ path, reason: checked.reason });
@@ -188,12 +194,12 @@ export function pendingChanges(repo: string, env: Env, rules: ImportRules): Pend
     unit.files.push(layout.path);
     units.set(layout.unit, unit);
   }
-  for (const path of readmes) {
+  for (const path of companions) {
     const folder = posix.dirname(path);
     const owner = [...units.values()].find(
       (u) => u.unit === folder || u.mains.some((m) => posix.dirname(m.layout.path) === folder),
     );
-    if (owner === undefined) leftOut.push({ path, reason: LONE_README_REASON });
+    if (owner === undefined) leftOut.push({ path, reason: LONE_COMPANION_REASON });
     else owner.files.push(path);
   }
   for (const unit of units.values()) unit.files.sort();
