@@ -507,7 +507,7 @@ describe("lubu commit", () => {
     const dir = repo();
     put(dir, "contest/codechef/START268B/INCMEX.cpp", cpp("incmex"));
     put(dir, "contest/codechef/START268B/MAXIMAOP.cpp", cpp("maximaop"));
-    put(dir, "contest/codechef/START268B/writeup.md", "---\nvideo: https://youtu.be/abc\n---\n");
+    put(dir, "contest/codechef/START268B/writeup.md", "---\nvideo: https://example.org/v/1\n---\n");
     put(dir, "contest/codechef/START268B/notes.draw", "diagram");
 
     const result = await run(dir, ["contest/codechef/START268B", "--yes"]);
@@ -543,5 +543,17 @@ describe("lubu commit", () => {
     const acMsg = git(dir, "log", "-1", "--format=%B");
     expect(acMsg).toContain("Contest: atcoder:abc488");
     expect(acMsg).toContain("Problem: atcoder:abc488_b contest/atcoder/abc488/b.cpp");
+  });
+
+  it("commit interactively on an L8 contest suggests site and contest code", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2293/a.cpp", cpp("cf-a"));
+
+    const res = await run(dir, ["contest/cf/2293"], ["", "", "y"]);
+
+    expect(res.code).toBe(0);
+    expect(res.questions[0]).toContain("[cf]");
+    expect(res.questions[1]).toContain("[2293]");
+    expect(git(dir, "log", "-1", "--format=%B")).toContain("Contest: cf:2293");
   });
 });

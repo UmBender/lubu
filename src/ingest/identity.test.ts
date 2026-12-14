@@ -372,11 +372,11 @@ describe("identity", () => {
       override: override({ path: "contest/cf/2293/a.cpp", problem: "cf:9999Z" }),
     });
     const withReadme = identity("contest/cf/2293/a.cpp", null, {
-      readmeUrl: "https://codeforces.com/contest/1989/problem/B",
+      readmeUrl: README_CASES[0]?.url ?? null,
     });
 
     // Assert
     expect(brief(withOverride)).toEqual(["cf:9999Z", "A", "exact"]);
-    expect(brief(withReadme)).toEqual(["cf:1989B", "A", "exact"]);
+    expect(brief(withReadme)).toEqual(["cf:1989A", "A", "exact"]);
   });
 });

@@ -182,7 +182,8 @@ async function planUnit(context: Context, unit: PendingUnit): Promise<Planned> {
 
   const siteContest = mains[0]?.layout.siteContest;
   const inferredSite =
-    siteContest?.site ?? (unit.kind === "list" || unit.unit.startsWith("gempro/") ? "gempro" : null);
+    siteContest?.site ??
+    (unit.kind === "list" || unit.unit.startsWith("gempro/") ? "gempro" : null);
   const siteText = await field(context, {
     given: options.site,
     question: `site of ${unit.unit}`,

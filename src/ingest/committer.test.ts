@@ -191,7 +191,7 @@ describe("committer", () => {
   it("pending changes includes writeup.md and draw files with their unit", () => {
     const dir = repo();
     put(dir, "contest/codechef/START268B/INCMEX.cpp", cpp("incmex"));
-    put(dir, "contest/codechef/START268B/writeup.md", "---\nvideo: https://youtu.be/abc\n---\n");
+    put(dir, "contest/codechef/START268B/writeup.md", "---\nvideo: https://example.org/v/1\n---\n");
     put(dir, "contest/codechef/START268B/notes.draw", "diagram");
 
     const changes = pendingChanges(dir, ENV, RULES);
