@@ -1,7 +1,7 @@
 ---
 id: T17
 title: Layout por judge em contest e notas no commit
-status: review
+status: done
 wave: 0
 branch: task/T17-site-contest-layout
 depends_on: [T02, T11]
@@ -97,3 +97,4 @@ Decisão: [[ADR-T17-1 Site-structured contest layout and commit notes]].
   - Ajuste de teste em `committer.test.ts` (`0561bcf`): `contest/189` já tinha soluções pendentes no fixture, trocado para `contest/999` no teste de `writeup.md`/`*.draw` órfãos.
 - 2026-12-14: `chore(T17)` (`9b695b1`) — formatação Prettier, troca de URLs reais nos testes por `example.org`/fixture (`tests/network.test.ts`) e teste interativo de `lubu commit` em `L8` para manter 100% de cobertura em `src/cli/**`.
 - 2026-12-14: `pnpm check` (113 arquivos, 788 testes, `tsc`, `eslint`, `prettier`, `build`) e `pnpm coverage` verdes. Status alterado para `review` e `ADR-T17-1` para `accepted`.
+- 2026-12-14: integrada na `main` com `git merge --no-ff` e marcada como `done`.
