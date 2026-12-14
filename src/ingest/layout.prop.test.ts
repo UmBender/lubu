@@ -59,4 +59,24 @@ describe("layout properties", () => {
       }),
     );
   });
+
+  it("layout classifier given any L8 codechef path assigns unit and uppercase problem", () => {
+    const contestCode = fc.stringMatching(/^[A-Za-z][A-Za-z0-9_-]{1,12}$/);
+    const problemCode = fc.stringMatching(/^[A-Za-z0-9][A-Za-z0-9_-]{1,12}$/);
+
+    fc.assert(
+      fc.property(contestCode, problemCode, ext, (contest, problem, e) => {
+        // Act
+        const c = classifyPath(`contest/codechef/${contest}/${problem}.${e}`);
+
+        // Assert
+        expect(c && { layout: c.layout, unit: c.unit, letter: c.letter, shape: c.shape }).toEqual({
+          layout: "L8",
+          unit: `contest/codechef/${contest}`,
+          letter: problem.toUpperCase(),
+          shape: 0,
+        });
+      }),
+    );
+  });
 });

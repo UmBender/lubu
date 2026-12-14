@@ -502,4 +502,46 @@ describe("lubu commit", () => {
     expect(result.code).toBe(0);
     expect(result.out).toContain("nothing to commit");
   });
+
+  it("commit given an L8 codechef contest with writeup and draw commits without flags", async () => {
+    const dir = repo();
+    put(dir, "contest/codechef/START268B/INCMEX.cpp", cpp("incmex"));
+    put(dir, "contest/codechef/START268B/MAXIMAOP.cpp", cpp("maximaop"));
+    put(dir, "contest/codechef/START268B/writeup.md", "---\nvideo: https://youtu.be/abc\n---\n");
+    put(dir, "contest/codechef/START268B/notes.draw", "diagram");
+
+    const result = await run(dir, ["contest/codechef/START268B", "--yes"]);
+
+    expect(result.code).toBe(0);
+    expect(result.err).toBe("");
+    const msg = git(dir, "log", "-1", "--format=%B");
+    expect(msg).toContain("Contest: codechef:START268B");
+    expect(msg).toContain("Problem: codechef:INCMEX contest/codechef/START268B/INCMEX.cpp");
+    expect(msg).toContain("Problem: codechef:MAXIMAOP contest/codechef/START268B/MAXIMAOP.cpp");
+    const files = git(dir, "show", "--name-only", "--format=", "HEAD").trim().split("\n");
+    expect(files).toEqual([
+      "contest/codechef/START268B/INCMEX.cpp",
+      "contest/codechef/START268B/MAXIMAOP.cpp",
+      "contest/codechef/START268B/notes.draw",
+      "contest/codechef/START268B/writeup.md",
+    ]);
+  });
+
+  it("commit given L8 cf and atcoder contests infers exact ids and contest trailers", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2293/a.cpp", cpp("cf-a"));
+    put(dir, "contest/atcoder/abc488/b.cpp", cpp("ac-b"));
+
+    const cfRes = await run(dir, ["contest/cf/2293", "--yes"]);
+    expect(cfRes.code).toBe(0);
+    const cfMsg = git(dir, "log", "-1", "--format=%B");
+    expect(cfMsg).toContain("Contest: cf:2293");
+    expect(cfMsg).toContain("Problem: cf:2293A contest/cf/2293/a.cpp");
+
+    const acRes = await run(dir, ["contest/atcoder/abc488", "--yes"]);
+    expect(acRes.code).toBe(0);
+    const acMsg = git(dir, "log", "-1", "--format=%B");
+    expect(acMsg).toContain("Contest: atcoder:abc488");
+    expect(acMsg).toContain("Problem: atcoder:abc488_b contest/atcoder/abc488/b.cpp");
+  });
 });

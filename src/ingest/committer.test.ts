@@ -188,6 +188,40 @@ describe("committer", () => {
     ]);
   });
 
+  it("pending changes includes writeup.md and draw files with their unit", () => {
+    const dir = repo();
+    put(dir, "contest/codechef/START268B/INCMEX.cpp", cpp("incmex"));
+    put(dir, "contest/codechef/START268B/writeup.md", "---\nvideo: https://youtu.be/abc\n---\n");
+    put(dir, "contest/codechef/START268B/notes.draw", "diagram");
+
+    const changes = pendingChanges(dir, ENV, RULES);
+    const unit = changes.units.find((u) => u.unit === "contest/codechef/START268B");
+
+    expect(unit?.files).toEqual([
+      "contest/codechef/START268B/INCMEX.cpp",
+      "contest/codechef/START268B/notes.draw",
+      "contest/codechef/START268B/writeup.md",
+    ]);
+    expect(changes.leftOut.map((f) => f.path)).not.toContain(
+      "contest/codechef/START268B/writeup.md",
+    );
+    expect(changes.leftOut.map((f) => f.path)).not.toContain(
+      "contest/codechef/START268B/notes.draw",
+    );
+  });
+
+  it("pending changes leaves lone writeup.md and draw files out", () => {
+    const dir = repo();
+    put(dir, "contest/189/writeup.md", "# lonely writeup\n");
+    put(dir, "contest/189/notes.draw", "diagram");
+
+    const changes = pendingChanges(dir, ENV, RULES);
+    const reason = (path: string) => changes.leftOut.find((f) => f.path === path)?.reason;
+
+    expect(reason("contest/189/writeup.md")).toContain("no pending solution");
+    expect(reason("contest/189/notes.draw")).toContain("no pending solution");
+  });
+
   it.each<[string, string]>([
     ["questions", "not the top folder"],
     ["..", "not a git repository"],

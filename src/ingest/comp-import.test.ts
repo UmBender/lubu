@@ -554,4 +554,39 @@ describe("comp import", () => {
     expect(rules["questions/multisets/a.cpp"]).toBe("override");
     expect(rules["refs/book/heap.cpp"]).toBe("root refs/");
   });
+
+  it("comp importer given an L8 contest with writeup and draw imports exact problems", async () => {
+    // Arrange
+    const ctx = await setup();
+    const other = tempDir("lubu-comp-l8-");
+    buildCompRepo(other, [
+      {
+        subject: "feat: add contest start268b from codechef",
+        date: "2026-12-09T20:00:00Z",
+        files: {
+          "contest/codechef/START268B/INCMEX.cpp": '#include <iostream>\nint main(){std::cout<<1;}\n',
+          "contest/codechef/START268B/writeup.md": "---\nvideo: https://youtu.be/abc\n---\n",
+          "contest/codechef/START268B/notes.draw": "diagram",
+        },
+      },
+    ]);
+
+    // Act
+    const report = await importComp({
+      repo: other,
+      ref: "HEAD",
+      env: hermeticGitEnv(),
+      rules: loadImportRules(),
+      overrides: [],
+      db: ctx.db,
+      dataDir: ctx.dataDir,
+      clock: fixedClock(NOW),
+    });
+
+    // Assert
+    expect(byPath(report)).toEqual({
+      "contest/codechef/START268B/INCMEX.cpp": ["codechef:INCMEX", "exact"],
+    });
+    expect(report.excluded).toEqual([]);
+  });
 });
