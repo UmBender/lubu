@@ -1,7 +1,7 @@
 ---
 id: T17
 title: Layout por judge em contest e notas no commit
-status: in-progress
+status: review
 wave: 0
 branch: task/T17-site-contest-layout
 depends_on: [T02, T11]
@@ -72,12 +72,12 @@ Decisão: [[ADR-T17-1 Site-structured contest layout and commit notes]].
 
 ## Subtasks
 
-- [ ] Escrever spec e ADR-T17-1
-- [ ] Escrever testes falhando para AC-1..AC-5
-- [ ] Adicionar tipos/assinaturas do layout `L8`
-- [ ] Implementar `L8` em `layout`, `identity`, `committer` e `commit`
-- [ ] Passar `pnpm check` e `pnpm coverage`
-- [ ] Atualizar docs, Log e marcar `review`
+- [x] Escrever spec e ADR-T17-1
+- [x] Escrever testes falhando para AC-1..AC-5
+- [x] Adicionar tipos/assinaturas do layout `L8`
+- [x] Implementar `L8` em `layout`, `identity`, `committer` e `commit`
+- [x] Passar `pnpm check` e `pnpm coverage`
+- [x] Atualizar docs, Log e marcar `review`
 
 ## Files owned
 
@@ -89,4 +89,11 @@ Decisão: [[ADR-T17-1 Site-structured contest layout and commit notes]].
 
 ## Log
 
-- 2026-12-14: branch `task/T17-site-contest-layout` criada e spec/ADR escritos.
+- 2026-12-14: branch `task/T17-site-contest-layout` criada e spec/ADR escritos (`ab2d769`).
+- 2026-12-14: testes vermelhos commitados para AC-1..AC-5 (`4338393`, ajuste do helper `createRepo` em `6d56b16`).
+- 2026-12-14: tipos `LayoutId` (`"L8"`) e `SiteContestRef` adicionados (`f7444b6`).
+- 2026-12-14: comportamento implementado em `layout.ts`, `identity.ts`, `config.ts`, `committer.ts` e `commit.ts` (`72b6686`).
+  - Ajuste importante em `config.ts`: a regra `dir: atcoder` (cópias da ACL) passou a ignorar o segmento de site em `contest/atcoder/<contest>/...`, mantendo a exclusão de subpastas `atcoder/` dentro de contests (inclusive dentro de `L8`).
+  - Ajuste de teste em `committer.test.ts` (`0561bcf`): `contest/189` já tinha soluções pendentes no fixture, trocado para `contest/999` no teste de `writeup.md`/`*.draw` órfãos.
+- 2026-12-14: `chore(T17)` (`9b695b1`) — formatação Prettier, troca de URLs reais nos testes por `example.org`/fixture (`tests/network.test.ts`) e teste interativo de `lubu commit` em `L8` para manter 100% de cobertura em `src/cli/**`.
+- 2026-12-14: `pnpm check` (113 arquivos, 788 testes, `tsc`, `eslint`, `prettier`, `build`) e `pnpm coverage` verdes. Status alterado para `review` e `ADR-T17-1` para `accepted`.

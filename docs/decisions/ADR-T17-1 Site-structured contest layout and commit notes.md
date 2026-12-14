@@ -1,7 +1,7 @@
 ---
 id: ADR-T17-1
 title: Site-structured contest layout and commit notes
-status: proposed
+status: accepted
 kind: decision
 date: 2026-12-14
 task: T17

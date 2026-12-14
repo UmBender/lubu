@@ -138,8 +138,11 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   [--dry-run] [--yes]` faz os commits das soluções novas ou modificadas do
   `~/comp`, um por unidade (contest, questão ou item de lista), com o
   título de sempre e trailers git com os dados exatos (ADR-T11-2). Prepara
-  só a fonte principal de cada problema e o `README.md`; o resto aparece em
-  `left out`, com o motivo. Pergunta o que falta e confirma cada commit
+  só a fonte principal de cada problema, o `README.md`, o `writeup.md` e
+  arquivos `*.draw` da unidade (ADR-T17-1); o resto aparece em `left out`,
+  com o motivo. No layout `L8` (`contest/<site>/<contest>/<problema>.<ext>`),
+  infere site, contest e ids exatos direto do caminho. Pergunta o que falta
+  e confirma cada commit
   (`--yes` não pergunta e falha se faltar algo); recusa se já houver algo
   no stage. `--name`, `--list`, `--contest`, `--virtual`, `--except`,
   `--problem` e `--link` valem para uma unidade só: diga a pasta. Um item
