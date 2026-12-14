@@ -212,14 +212,14 @@ describe("committer", () => {
 
   it("pending changes leaves lone writeup.md and draw files out", () => {
     const dir = repo();
-    put(dir, "contest/189/writeup.md", "# lonely writeup\n");
-    put(dir, "contest/189/notes.draw", "diagram");
+    put(dir, "contest/999/writeup.md", "# lonely writeup\n");
+    put(dir, "contest/999/notes.draw", "diagram");
 
     const changes = pendingChanges(dir, ENV, RULES);
     const reason = (path: string) => changes.leftOut.find((f) => f.path === path)?.reason;
 
-    expect(reason("contest/189/writeup.md")).toContain("no pending solution");
-    expect(reason("contest/189/notes.draw")).toContain("no pending solution");
+    expect(reason("contest/999/writeup.md")).toContain("no pending solution");
+    expect(reason("contest/999/notes.draw")).toContain("no pending solution");
   });
 
   it.each<[string, string]>([
