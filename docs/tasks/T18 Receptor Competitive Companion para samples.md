@@ -1,7 +1,7 @@
 ---
 id: T18
 title: Receptor Competitive Companion para samples
-status: review
+status: done
 wave: 0
 branch: task/T18-companion-listener
 depends_on: [T17]
@@ -96,3 +96,4 @@ Decisão: [[ADR-T18-1 Competitive Companion local listener and sample files]].
 - 2026-12-14: comportamento implementado em `src/ingest/companion.ts`, `src/cli/listen.ts`, `src/cli/program.ts` e `src/cli/main.ts` (`ccd3314`).
 - 2026-12-14: `chore(T18)` (`d19c6f1`) — ajuste de `@typescript-eslint/require-await` no teste e formatação Prettier.
 - 2026-12-14: `pnpm check` (116 arquivos, 797 testes, `tsc`, `eslint --max-warnings 0`, `prettier`, `build`) e `pnpm coverage` (100% em `src/cli/**` e todos os limiares verdes) passaram. Status alterado para `review` e `ADR-T18-1` para `accepted`.
+- 2026-12-14: integrada na `main` com `git merge --no-ff` e marcada como `done`.
