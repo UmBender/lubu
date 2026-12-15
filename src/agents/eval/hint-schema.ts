@@ -26,9 +26,17 @@ export const HintResultSchema = HintAnswerSchema.extend({
 
 export type HintResult = z.infer<typeof HintResultSchema>;
 
+const FENCE = "```";
+
 export type HintCheck = { ok: true; value: HintAnswer } | { ok: false; error: string };
 
 /** Accepts only the asked level and only prose: no fenced code block anywhere. */
-export function checkHintAnswer(_answer: HintAnswer, _asked: HintLevel): HintCheck {
-  throw new Error("todo");
+export function checkHintAnswer(answer: HintAnswer, asked: HintLevel): HintCheck {
+  if (answer.level !== asked) {
+    return { ok: false, error: `the agent answered level ${answer.level}, not level ${asked}` };
+  }
+  if (answer.hint.includes(FENCE) || answer.follow_up_question.includes(FENCE)) {
+    return { ok: false, error: "the answer has a fenced code block; hints never carry code" };
+  }
+  return { ok: true, value: answer };
 }

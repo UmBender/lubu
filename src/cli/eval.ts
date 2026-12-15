@@ -7,8 +7,10 @@ import {
   DEFAULT_EVAL_EFFORT,
   evaluateAttempt,
 } from "../agents/eval/evaluate.ts";
+import { hintAttempt, type HintPrevious } from "../agents/eval/hint.ts";
+import type { HintLevel, HintResult } from "../agents/eval/hint-schema.ts";
 import type { EvalAnswer } from "../agents/eval/schema.ts";
-import type { Effort } from "../agents/runner.ts";
+import type { AgentRunner, Effort } from "../agents/runner.ts";
 import { classifyPath } from "../ingest/layout.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
@@ -118,12 +120,84 @@ function loadWriteup(
   return existsSync(candidate) ? readFileSync(candidate, "utf8") : null;
 }
 
+function parseHintLevel(raw: string): HintLevel {
+  if (raw !== "1" && raw !== "2" && raw !== "3") {
+    throw new Error(`--hint ${raw}: must be 1, 2 or 3`);
+  }
+  return Number(raw) as HintLevel;
+}
+
+function renderHint(problemId: string, attemptId: number, status: string, r: HintResult): string {
+  return [
+    `${problemId} (attempt #${attemptId}, hint level ${r.level}, ${status})`,
+    `Hint: ${r.hint}`,
+    `Question: ${r.follow_up_question}`,
+    "",
+  ].join("\n");
+}
+
+interface HintSession {
+  db: Kysely<Database>;
+  dataDir: string;
+  runner: AgentRunner;
+  model: string;
+  effort: Effort;
+  label: string;
+  attemptId: number;
+  writeup: string | null;
+  level: HintLevel;
+  force: boolean;
+  dryRun: boolean;
+}
+
+/** One hint level; with a terminal, reads my answer and offers the next level. */
+async function hintSession(io: Output, deps: ProgramDeps, session: HintSession): Promise<void> {
+  let level = session.level;
+  let previous: HintPrevious | null = null;
+  for (;;) {
+    const outcome = await hintAttempt({
+      db: session.db,
+      dataDir: session.dataDir,
+      taxonomy: loadTaxonomy(),
+      runner: session.runner,
+      clock: deps.clock,
+      attemptId: session.attemptId,
+      model: session.model,
+      effort: session.effort,
+      writeup: session.writeup,
+      level,
+      previous,
+      force: session.force,
+      dryRun: session.dryRun,
+    });
+    if (outcome.status === "dry-run") {
+      io.out(
+        `dry run: ${outcome.problemId} (attempt #${outcome.attemptId}, ${session.label}, hint level ${level})\n`,
+      );
+      return;
+    }
+    if ("error" in outcome) throw new Error(outcome.error);
+    io.out(renderHint(outcome.problemId, outcome.attemptId, outcome.status, outcome.result));
+    if (deps.ask === undefined || level === 3) return;
+    const answer = (await deps.ask("Your answer (empty to skip): ")).trim();
+    const next = (level + 1) as HintLevel;
+    const more = (await deps.ask(`Next hint, level ${next}? [y/N] `)).trim().toLowerCase();
+    if (more !== "y" && more !== "yes") return;
+    previous = {
+      question: outcome.result.follow_up_question,
+      answer: answer === "" ? null : answer,
+    };
+    level = next;
+  }
+}
+
 export async function evalCommand(
   io: Output,
   deps: ProgramDeps,
   target: string,
   options: EvalCliOptions,
 ): Promise<void> {
+  const hintLevel = options.hint === undefined ? null : parseHintLevel(options.hint);
   const dataDir = resolveDataDir(deps.env, deps.cwd);
   const config = loadUserConfig(dataDir);
   const evalCfg = config.agents?.eval;
@@ -153,6 +227,22 @@ export async function evalCommand(
     await migrateToLatest(db);
     const resolved = await resolveAttemptTarget(db, target, repo, deps.cwd);
     const writeup = loadWriteup(options.writeup, resolved.sourceRef, repo, deps.cwd);
+    if (hintLevel !== null) {
+      await hintSession(io, deps, {
+        db,
+        dataDir,
+        runner,
+        model,
+        effort,
+        label: `${agentName}/${model}/${effort}`,
+        attemptId: resolved.id,
+        writeup,
+        level: hintLevel,
+        force: options.force === true,
+        dryRun: options.dryRun === true,
+      });
+      return;
+    }
     const outcome = await evaluateAttempt({
       db,
       dataDir,

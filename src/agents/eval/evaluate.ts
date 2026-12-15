@@ -91,9 +91,24 @@ function renderPrompt(input: {
   ].join("\n");
 }
 
-/** Evaluates one stored attempt, caching in `agent_run` + `evaluation`. */
-export async function evaluateAttempt(options: EvaluateOptions): Promise<EvaluateOutcome> {
-  const { db, dataDir, taxonomy, runner, clock, attemptId, model, effort, writeup } = options;
+export type AttemptSource =
+  | {
+      ok: true;
+      problemId: string;
+      problemName: string | null;
+      verdict: string;
+      language: string | null;
+      codeSha: string;
+      code: string;
+    }
+  | { ok: false; problemId: string; error: string };
+
+/** Reads an attempt and its stored source code, or says why it cannot be read. */
+export async function loadAttemptSource(
+  db: Kysely<Database>,
+  dataDir: string,
+  attemptId: number,
+): Promise<AttemptSource> {
   const attempt = await db
     .selectFrom("attempt as a")
     .innerJoin("problem as p", "p.id", "a.problem_id")
@@ -109,12 +124,11 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
     .where("a.id", "=", attemptId)
     .executeTakeFirst();
   if (attempt === undefined) {
-    return { status: "failed", attemptId, problemId: "", error: `attempt ${attemptId} not found` };
+    return { ok: false, problemId: "", error: `attempt ${attemptId} not found` };
   }
   if (attempt.code_path === null || attempt.code_sha256 === null) {
     return {
-      status: "failed",
-      attemptId,
+      ok: false,
       problemId: attempt.problem_id,
       error: `attempt ${attemptId} has no stored source code`,
     };
@@ -122,16 +136,39 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
   const codeFile = join(dataDir, attempt.code_path);
   if (!existsSync(codeFile)) {
     return {
-      status: "failed",
-      attemptId,
+      ok: false,
       problemId: attempt.problem_id,
       error: `stored code file missing: ${attempt.code_path}`,
     };
   }
-  const code = readFileSync(codeFile, "utf8");
+  return {
+    ok: true,
+    problemId: attempt.problem_id,
+    problemName: attempt.problem_name,
+    verdict: attempt.verdict,
+    language: attempt.language,
+    codeSha: attempt.code_sha256,
+    code: readFileSync(codeFile, "utf8"),
+  };
+}
+
+/** Evaluates one stored attempt, caching in `agent_run` + `evaluation`. */
+export async function evaluateAttempt(options: EvaluateOptions): Promise<EvaluateOutcome> {
+  const { db, dataDir, taxonomy, runner, clock, attemptId, model, effort, writeup } = options;
+  const source = await loadAttemptSource(db, dataDir, attemptId);
+  if (!source.ok) {
+    return { status: "failed", attemptId, problemId: source.problemId, error: source.error };
+  }
+  const attempt = {
+    problem_id: source.problemId,
+    problem_name: source.problemName,
+    verdict: source.verdict,
+    language: source.language,
+  };
+  const code = source.code;
   const hash = inputHash({
     attemptId,
-    codeSha: attempt.code_sha256,
+    codeSha: source.codeSha,
     verdict: attempt.verdict,
     writeup,
     effort,
