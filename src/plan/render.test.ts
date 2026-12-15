@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CF_SITE_URL } from "../judges/codeforces.ts";
+import type { PitfallStat } from "../skills/pitfalls.ts";
 import { renderGeneratedPlan, renderPendingPlan, renderSkippedItem } from "./render.ts";
 import type { PlanGeneration } from "./plan.ts";
 import type { PlanItemView } from "./types.ts";
@@ -160,5 +161,80 @@ describe("plan render", () => {
     expect(emptyDry).toContain("no candidates available");
     expect(emptySaved).toContain("expired 1 previous pending item");
     expect(emptySaved).toContain("no candidates available");
+  });
+});
+
+describe("plan render recurring pitfalls", () => {
+  const pitfalls: PitfallStat[] = [
+    { nodeId: "pit-overflow", count: 3, score: 2.4, lastAt: "2026-11-02T10:00:00.000Z" },
+    { nodeId: "pit-precision", count: 2, score: 1, lastAt: null },
+  ];
+  const footer = "recurring pitfalls: pit-overflow ×3 (last 2026-11-02) · pit-precision ×2";
+  const generation: PlanGeneration = {
+    generatorVersion: 1,
+    generatedAt: "2026-11-27T12:00:00.000Z",
+    practiceEstimate: 1920,
+    practiceUncertainty: 45,
+    contestEstimate: 1800,
+    contestOffset: 120,
+    counts: { upsolve: 4, "weak-topic": 2, review: 1, "new-problem": 8 },
+    items: [],
+  };
+
+  it("renderPendingPlan with recurring pitfalls appends the footer", () => {
+    // Act
+    const out = renderPendingPlan({
+      completed: [],
+      pending: [],
+      counts: { upsolve: 1, "weak-topic": 1, review: 1, "new-problem": 1 },
+      pitfalls,
+    });
+
+    // Assert: after the items, before the candidate counts
+    const lines = out.trimEnd().split("\n");
+    expect(lines).toEqual([
+      "no pending plan items (run `lubu plan --new` to generate one)",
+      footer,
+      "candidates: upsolve 1 · weak-topic 1 · review 1 · new-problem 1",
+    ]);
+  });
+
+  it("renderGeneratedPlan with recurring pitfalls appends the footer", () => {
+    // Act
+    const dry = renderGeneratedPlan({ generation, dryRun: true, report: true, pitfalls });
+    const saved = renderGeneratedPlan({
+      generation,
+      savedItems: [],
+      dryRun: false,
+      report: false,
+      pitfalls,
+    });
+
+    // Assert
+    expect(dry.trimEnd().split("\n").slice(-3)).toEqual([
+      footer,
+      "candidates: upsolve 4 · weak-topic 2 · review 1 · new-problem 8",
+      "dry run: nothing was written",
+    ]);
+    expect(saved.trimEnd().split("\n").at(-1)).toBe(footer);
+  });
+
+  it("renderPendingPlan without pitfalls is unchanged", () => {
+    // Act
+    const plain = renderPendingPlan({ completed: [], pending: [] });
+    const none = renderPendingPlan({ completed: [], pending: [], pitfalls: [] });
+    const generated = renderGeneratedPlan({ generation, dryRun: true, report: false });
+    const generatedNone = renderGeneratedPlan({
+      generation,
+      dryRun: true,
+      report: false,
+      pitfalls: [],
+    });
+
+    // Assert
+    expect(none).toBe(plain);
+    expect(generatedNone).toBe(generated);
+    expect(plain).not.toContain("recurring pitfalls");
+    expect(generated).not.toContain("recurring pitfalls");
   });
 });

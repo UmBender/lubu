@@ -102,6 +102,20 @@ describe("lubu help", () => {
     expect(result.out).toContain("lubu sync judges");
   });
 
+  it("help skills and the study guide show the pitfall dimension and the plan footer", () => {
+    // Act
+    const skills = run(["help", "skills"]);
+    const plan = run(["help", "plan"]);
+    const study = run(["help", "study"]);
+
+    // Assert
+    expect(skills.code).toBe(0);
+    expect(skills.out).toContain("lubu skills --dimension pitfall");
+    expect(skills.out).toContain("lubu eval");
+    expect(plan.out).toContain("recurring pitfalls");
+    expect(study.out).toContain("lubu skills --dimension pitfall");
+  });
+
   it("help for standalone guides prints the workflow and exits zero", () => {
     // Act
     const question = run(["help", "question"]);

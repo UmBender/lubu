@@ -141,6 +141,63 @@ async function classifyHome(home: string): Promise<void> {
   await db.destroy();
 }
 
+/** Three evaluated attempts: overflow ×3, fast-io ×2, precision ×1. */
+async function seedEvaluations(home: string): Promise<void> {
+  const db = openDatabase(join(home, "lubu.db"));
+  await migrateToLatest(db);
+  await db
+    .insertInto("problem")
+    .values({ id: "cf:1A", site: "cf", code: "1A", created_at: "x", updated_at: "x" })
+    .execute();
+  const rows: [string, string[]][] = [
+    ["2026-11-01T00:00:00.000Z", ["pit-overflow", "pit-precision"]],
+    ["2026-11-10T00:00:00.000Z", ["pit-overflow", "pit-fast-io"]],
+    ["2026-10-01T00:00:00.000Z", ["pit-overflow", "pit-fast-io"]],
+  ];
+  for (const [submittedAt, nodes] of rows) {
+    const attempt = await db
+      .insertInto("attempt")
+      .values({
+        problem_id: "cf:1A",
+        origin: "cf-api",
+        verdict: "WA",
+        submitted_at: submittedAt,
+        submitted_at_precision: "exact",
+        created_at: "x",
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    const run = await db
+      .insertInto("agent_run")
+      .values({
+        agent: "agy",
+        model: "m",
+        prompt_id: "attempt-eval",
+        prompt_version: 1,
+        input_sha256: "a".repeat(64),
+        status: "ok",
+        output_json: "{}",
+        started_at: "x",
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await db
+      .insertInto("evaluation")
+      .values({
+        attempt_id: attempt.id,
+        agent_run_id: run.id,
+        schema_id: "attempt-eval",
+        schema_version: 1,
+        result_json: JSON.stringify({
+          pitfalls: nodes.map((node_id) => ({ node_id, evidence: "e" })),
+        }),
+        created_at: "x",
+      })
+      .execute();
+  }
+  await db.destroy();
+}
+
 const DEPS: ProgramDeps = {
   clock: fixedClock(Date.UTC(2026, 10, 26)),
   env: {},
@@ -643,11 +700,55 @@ describe("lubu program", () => {
 
     // Act
     const badMin = await runAsync(["skills", "--min-evidence", "zero"], deps);
-    const badDim = await runAsync(["skills", "--dimension", "pitfall"], deps);
+    const badDim = await runAsync(["skills", "--dimension", "bogus"], deps);
 
     // Assert
     expect(badMin.code).not.toBe(0);
     expect(badDim.code).not.toBe(0);
+  });
+
+  it("skills given the pitfall dimension prints recurring pitfalls and saves no snapshot", async () => {
+    // Arrange
+    const home = tempDir();
+    await seedEvaluations(home);
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+
+    // Act
+    const all = await runAsync(["skills", "--dimension", "pitfall"], deps);
+    const filtered = await runAsync(
+      ["skills", "--dimension", "pitfall", "--min-evidence", "2", "--dry-run"],
+      deps,
+    );
+    const db = openDatabase(join(home, "lubu.db"));
+    const snapshots = await db.selectFrom("skill_estimate").select("id").execute();
+    await db.destroy();
+
+    // Assert
+    expect(all.err).toBe("");
+    expect(all.code).toBe(0);
+    expect(all.out).toContain("pitfalls · 2026-11-26 · 3 evaluated attempts");
+    expect(all.out).toContain("pit-overflow  ");
+    expect(all.out).toContain("(3 attempts, last 2026-11-10)");
+    expect(all.out).toContain("pit-precision  ");
+    expect(all.out).not.toContain("global");
+    expect(all.out).not.toContain("snapshot");
+    expect(filtered.code).toBe(0);
+    expect(filtered.out).toContain("pit-fast-io");
+    expect(filtered.out).not.toContain("pit-precision");
+    expect(filtered.out).not.toContain("dry run");
+    expect(snapshots).toEqual([]);
+  });
+
+  it("skills given the pitfall dimension and no evaluations says to run lubu eval", async () => {
+    // Arrange
+    const deps = { ...DEPS, env: { LUBU_HOME: tempDir() } };
+
+    // Act
+    const result = await runAsync(["skills", "--dimension", "pitfall"], deps);
+
+    // Assert
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("no pitfalls yet: run lubu eval");
   });
 
   it("skills given a data folder that cannot be created exits non-zero", async () => {
@@ -699,6 +800,42 @@ describe("lubu program", () => {
     expect(skipped.out).toContain("skipped #1");
     const afterSkip = await runAsync(["plan"], deps);
     expect(afterSkip.out).not.toContain("#1 [");
+  });
+
+  it("plan command shows recurring pitfalls from evaluations in every listing", async () => {
+    // Arrange
+    const home = tempDir();
+    await seedEvaluations(home);
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+    const footer =
+      "recurring pitfalls: pit-overflow ×3 (last 2026-11-10) · pit-fast-io ×2 (last 2026-11-10)";
+
+    // Act
+    const pending = await runAsync(["plan"], deps);
+    const dry = await runAsync(["plan", "--dry-run"], deps);
+    const created = await runAsync(["plan", "--new"], deps);
+    const listed = await runAsync(["plan", "--report"], deps);
+
+    // Assert: precision has a single occurrence and stays out
+    for (const result of [pending, dry, created, listed]) {
+      expect(result.err).toBe("");
+      expect(result.code).toBe(0);
+      expect(result.out).toContain(footer);
+      expect(result.out).not.toContain("pit-precision");
+    }
+  });
+
+  it("plan command without evaluations prints no pitfalls footer", async () => {
+    // Arrange
+    const deps = { ...DEPS, env: { LUBU_HOME: tempDir() } };
+
+    // Act
+    const pending = await runAsync(["plan"], deps);
+    const dry = await runAsync(["plan", "--dry-run"], deps);
+
+    // Assert
+    expect(pending.out).not.toContain("recurring pitfalls");
+    expect(dry.out).not.toContain("recurring pitfalls");
   });
 
   it("plan command rejects invalid flags and conflicting options", async () => {
