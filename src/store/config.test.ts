@@ -171,4 +171,19 @@ describe("user config", () => {
       agents: { estimate: "model-est-str" },
     });
   });
+
+  it("user config parses agents.eval with agent, model and effort", () => {
+    // Arrange
+    const dir = dataDir();
+    writeFileSync(
+      configPath(dir),
+      "agents:\n  eval:\n    agent: claude\n    model: opus\n    effort: high\n",
+    );
+
+    // Act and Assert
+    expect(loadUserConfig(dir)).toEqual({
+      handles: {},
+      agents: { eval: { agent: "claude", model: "opus", effort: "high" } },
+    });
+  });
 });
