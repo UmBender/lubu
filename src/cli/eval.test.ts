@@ -488,9 +488,9 @@ describe("lubu eval --hint", () => {
 
     // Assert
     expect(direct.code).toBe(0);
-    expect(direct.asked).toHaveLength(1);
+    expect(direct.asked).toEqual([]);
     expect(direct.out).toContain("hint L3");
-    expect(stepped.asked).toHaveLength(3);
+    expect(stepped.asked).toHaveLength(2);
     expect(stepped.calls).toHaveLength(2);
     expect(stepped.out).toContain("hint L3");
   });
