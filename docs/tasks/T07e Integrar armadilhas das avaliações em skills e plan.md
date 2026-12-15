@@ -1,7 +1,7 @@
 ---
 id: T07e
 title: Integrar armadilhas das avaliações em skills e plan
-status: in-progress
+status: review
 wave: 2
 branch: task/T07e-pitfalls-in-skills-plan
 depends_on: [T07a, T09, T10]
@@ -71,11 +71,11 @@ ponderada pela recência, calculada na hora, sem `skill_estimate` e sem migraç�
 ## Subtasks
 
 - [x] Fechar spec e ADR (ADR-T07e-1: sem `skill_estimate`)
-- [ ] Escrever testes unitários e de propriedade falhando
-- [ ] Implementar leitura de `evaluation` em `src/skills/` e `src/plan/`
-- [ ] Atualizar `src/cli/help.ts`
-- [ ] Passar `pnpm check` e `pnpm coverage`
-- [ ] Atualizar docs, Log e marcar `review`
+- [x] Escrever testes unitários e de propriedade falhando
+- [x] Implementar leitura de `evaluation` em `src/skills/` e `src/plan/`
+- [x] Atualizar `src/cli/help.ts`
+- [x] Passar `pnpm check` e `pnpm coverage`
+- [x] Atualizar docs, Log e marcar `review`
 
 ## Files owned
 
@@ -84,10 +84,39 @@ ponderada pela recência, calculada na hora, sem `skill_estimate` e sem migraç�
 - `src/cli/help.ts`
 - `src/cli/program.ts` (ampliado pelo plano do batch: só a ligação do
   `--dimension pitfall` e do rodapé do plano)
-- `src/cli/program.test.ts` (ampliado: testes do CLI)
+- `src/cli/program.test.ts` e `src/cli/help.test.ts` (ampliados: testes do
+  CLI e da ajuda)
+- `vitest.config.ts` (só o limiar de ramos de `src/skills/**`, 88 → 89)
+- `AGENTS.md` (só os parágrafos de `lubu skills` e `lubu plan`)
 - `docs/decisions/ADR-T07e-1 Recurring pitfalls from evaluations.md`
 - `docs/tasks/T07e Integrar armadilhas das avaliações em skills e plan.md`
 
 ## Log
 
 - 2026-12-14: nota criada como `ready` após integração de `T07a`, `T09` e `T10`.
+- 2026-12-15 (batch): implementada em `task/T07e-pitfalls-in-skills-plan`.
+  - `src/skills/pitfalls.ts`: `parsePitfallNodes`, `scorePitfalls`,
+    `recurringPitfalls`, `computePitfalls`, `renderPitfalls`. Sem migração e
+    sem escrita em `skill_estimate` (ADR-T07e-1). `subject`/`idea` intactos.
+  - `lubu skills --dimension pitfall` imprime só a lista; `lubu plan` ganhou
+    a linha final `recurring pitfalls` (até 3, contagem ≥ 2) em `--dry-run`,
+    `--new` e na listagem de pendentes; sem armadilhas a saída é idêntica.
+  - Passo `models`: só tipos e assinaturas em `src/skills/pitfalls.ts` e
+    os campos `pitfalls?` dos renderizadores do plano.
+  - Correção de teste, em commit próprio antes do comportamento: a tabela
+    `evaluation` rejeita `result_json` que não é JSON válido (`CHECK
+    json_valid`), então o caso "linha ilegível" do teste de `computePitfalls`
+    passou a gravar um JSON válido sem o campo `pitfalls`. Caso, contagens
+    e asserções iguais.
+  - `src/cli/program.test.ts`: o caso de dimensão inválida usava
+    `--dimension pitfall`, que agora é válida; passou a usar `--dimension
+    bogus`. A asserção (sai com código ≠ 0) é a mesma.
+  - `pnpm check` verde (836 testes); `pnpm coverage` verde, `src/cli/**`
+    em 100%; limiar de ramos de `src/skills/**` subiu de 88 para 89.
+  - Não rodei `pnpm test:fuzz` (comando fora da lista permitida do batch);
+    os testes de propriedade rodam com a seed fixa em `check`/`coverage`.
+  - `UNATTENDED CHOICE:` o rodapé do plano fica entre os itens e a linha de
+    `candidates:`/`dry run`; uma avaliação mais nova ilegível de uma tentativa
+    conta como `skipped` e a tentativa não cai para uma avaliação mais velha.
+  - Para o dono conferir à mão: `lubu skills --dimension pitfall` e
+    `lubu plan` no banco real depois de alguns `lubu eval`.
