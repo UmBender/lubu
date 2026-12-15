@@ -520,6 +520,7 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .option("-p, --path <dir>", "the comp repository (default: ~/comp)")
     .option("--dry-run", "build the prompt without calling the agent or writing to the database")
     .option("--force", "ignore cached evaluation")
+    .option("--hint <1|2|3>", "ask for a Socratic hint of this level instead of the evaluation")
     .action(async (target: string, options: EvalCliOptions, command: Command) => {
       try {
         await evalCommand(io, deps, target, options);

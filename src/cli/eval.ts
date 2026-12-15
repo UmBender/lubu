@@ -28,6 +28,7 @@ export interface EvalCliOptions {
   path?: string;
   dryRun?: boolean;
   force?: boolean;
+  hint?: string;
 }
 
 const VALID_AGENTS = new Set(["agy", "claude"]);
