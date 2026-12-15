@@ -43,6 +43,7 @@ import {
   type SubmitOptions,
 } from "./capture.ts";
 import { commitCommand, compPath, type CommitOptions } from "./commit.ts";
+import { evalCommand, type EvalCliOptions } from "./eval.ts";
 import {
   DEFAULT_LISTEN_PORT,
   listenCommand,
@@ -93,6 +94,8 @@ export interface ProgramDeps {
   sleep: Sleep;
   /** The agent runner (agy in main.ts, a fake in tests). */
   runner: AgentRunner;
+  /** Optional Claude Code runner (`claude -p`), wired in main.ts. */
+  claudeRunner?: AgentRunner;
   /** Asks the person at the terminal; absent when there is no terminal. */
   ask?: (question: string) => Promise<string>;
   /** Local HTTP listener for Competitive Companion (main.ts wires node:http). */
@@ -501,6 +504,25 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .action(async (folders: string[], options: CommitOptions, command: Command) => {
       try {
         await commitCommand(io, deps, folders, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("eval")
+    .description("evaluate a stored attempt and its writeup with Socratic feedback")
+    .argument("<target>", "attempt id, problem id (<site>:<code>), or solution file path")
+    .option("--writeup <file>", "explicit writeup.md path (default: unit writeup.md in ~/comp)")
+    .option("--agent <agy|claude>", "agent runner to use (default: config.yaml or agy)")
+    .option("--model <id>", "model id (default: gemini-4-neon-high for agy, opus for claude)")
+    .option("--effort <low|medium|high>", "reasoning effort (default: high)")
+    .option("-p, --path <dir>", "the comp repository (default: ~/comp)")
+    .option("--dry-run", "build the prompt without calling the agent or writing to the database")
+    .option("--force", "ignore cached evaluation")
+    .action(async (target: string, options: EvalCliOptions, command: Command) => {
+      try {
+        await evalCommand(io, deps, target, options);
       } catch (error) {
         command.error((error as Error).message);
       }

@@ -33,6 +33,13 @@ export const UserConfigSchema = z.object({
       estimate: z
         .union([z.string().min(1), z.object({ model: z.string().min(1).optional() })])
         .optional(),
+      eval: z
+        .object({
+          agent: z.enum(["agy", "claude"]).optional(),
+          model: z.string().min(1).optional(),
+          effort: z.enum(["low", "medium", "high"]).optional(),
+        })
+        .optional(),
     })
     .optional(),
   plan: PlanConfigSchema.optional(),

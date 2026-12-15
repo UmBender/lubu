@@ -163,6 +163,15 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   participação (id como `cf:2154`, número do CF, URL do CF, AtCoder ou
   gempro, ou um nome livre) e `lubu contest stop` a fecha e resume; os
   `submit` do intervalo entram nela. Só há um contest aberto por vez.
+- `lubu eval <alvo> [--writeup <arquivo>] [--agent agy|claude] [--model <id>]
+  [--effort low|medium|high] [-p <dir>] [--dry-run] [--force]` avalia
+  estaticamente uma tentativa salva (`attempt_id`, `<site>:<code>` ou caminho
+  do arquivo) e o `writeup.md` da unidade (ADR-T07a-1): aponta complexidade,
+  gargalos, armadilhas (`pitfall` da taxonomia), brechas lógicas no writeup e
+  perguntas socráticas (sem entregar código pronto), gravando em `evaluation`
+  + `agent_run` com cache. Suporta `agy` (`gemini-4-neon-high`) e `claude`
+  (`opus`, esforço `high`, executável em `LUBU_CLAUDE_BIN`, padrão `claude`),
+  configuráveis em `config.yaml` (`agents: {eval: {agent, model, effort}}`).
 - `lubu listen [--port <n>] [--path <dir>] [--once]` escuta o
   **Competitive Companion** em `127.0.0.1` (porta padrão `10043`), cria a
   pasta no layout `L8` (`contest/<site>/<contest>/`) ou `questions/<slug>/`,
@@ -369,6 +378,7 @@ Fora do `check`:
 ### Definition of Done
 
 - [ ] Todo `AC-n` tem pelo menos um teste passando.
+- [ ] Todo comando ou feature nova do CLI tem ajuda com exemplos em `src/cli/help.ts` (verificada por `src/cli/help.test.ts`).
 - [ ] Todo bug corrigido tem um teste em `tests/regressions/`, commitado
       vermelho antes da correção.
 - [ ] Todo parser ou cálculo novo com invariante tem seu teste de

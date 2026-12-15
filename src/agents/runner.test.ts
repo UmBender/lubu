@@ -3,9 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { agyRunner, type AgentCall } from "./runner.ts";
+import { agyRunner, claudeRunner, type AgentCall } from "./runner.ts";
 
 const FAKE = join(import.meta.dirname, "..", "..", "tests", "fixtures", "fake-agy.mjs");
+const FAKE_CLAUDE = join(import.meta.dirname, "..", "..", "tests", "fixtures", "fake-claude.mjs");
 const Answer = z.object({ answer: z.number().int() });
 const dirs: string[] = [];
 
@@ -138,5 +139,75 @@ describe("agy runner", () => {
 
     // Assert
     expect(result.status).toBe("failed");
+  });
+});
+
+describe("claude runner", () => {
+  function claude(env: Record<string, string>) {
+    return claudeRunner({ command: process.execPath, prefixArgs: [FAKE_CLAUDE], env: { ...env } });
+  }
+
+  it("claude runner passes model, effort and json schema and validates structured output", async () => {
+    // Arrange
+    const dir = mkdtempSync(join(tmpdir(), "lubu-claude-"));
+    dirs.push(dir);
+    const argsFile = join(dir, "args.json");
+
+    // Act
+    const result = await claude({ FAKE_CLAUDE_MODE: "ok", FAKE_CLAUDE_ARGS: argsFile }).run({
+      ...CALL,
+      model: "opus",
+      effort: "high",
+    });
+    const resultOnly = await claude({ FAKE_CLAUDE_MODE: "result-only" }).run(CALL);
+
+    // Assert
+    expect(result).toMatchObject({
+      status: "ok",
+      output: { answer: 5 },
+      usage: { inputTokens: 120, outputTokens: 15 },
+    });
+    expect(resultOnly).toMatchObject({ status: "ok", output: { answer: 5 }, usage: null });
+    const seen = JSON.parse(readFileSync(argsFile, "utf8")) as {
+      args: string[];
+      cwd: string;
+      schema: { type: string; properties: Record<string, unknown> };
+    };
+    expect(seen.args.slice(0, 2)).toEqual(["-p", "What is 2+3?"]);
+    expect(seen.args).toEqual(
+      expect.arrayContaining([
+        "--model",
+        "opus",
+        "--effort",
+        "high",
+        "--output-format",
+        "json",
+        "--tools",
+        "",
+        "--no-session-persistence",
+      ]),
+    );
+    expect(seen.schema.type).toBe("object");
+    expect(Object.keys(seen.schema.properties)).toEqual(["answer"]);
+    expect(seen.cwd.startsWith(tmpdir())).toBe(true);
+  });
+
+  it("claude runner reports quota, error envelopes and invalid schema outputs", async () => {
+    // Act
+    const quota = await claude({ FAKE_CLAUDE_MODE: "quota" }).run(CALL);
+    const errEnv = await claude({ FAKE_CLAUDE_MODE: "error-envelope" }).run(CALL);
+    const badSchema = await claude({
+      FAKE_CLAUDE_MODE: "ok",
+      FAKE_CLAUDE_OUTPUT: '{"answer":"nope"}',
+    }).run(CALL);
+    const garbage = await claude({ FAKE_CLAUDE_MODE: "garbage" }).run(CALL);
+    const exit = await claude({ FAKE_CLAUDE_MODE: "exit" }).run(CALL);
+
+    // Assert
+    expect(quota.status).toBe("quota");
+    expect(errEnv.status).toBe("failed");
+    expect(badSchema.status).toBe("invalid-output");
+    expect(garbage.status).toBe("invalid-output");
+    expect(exit.status).toBe("failed");
   });
 });

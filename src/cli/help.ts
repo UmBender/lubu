@@ -196,7 +196,10 @@ Notes:
 
 Notes:
   - Commits one unit at a time (contest, standalone question or list item) with
-    standard subject and git trailers, staging only the main source and README.md.
+    standard subject and git trailers, staging the main sources, README.md,
+    writeup.md and *.draw files.
+  - In the L8 layout (contest/<site>/<contest>/<problem>.<ext>), infers site,
+    contest and exact problem ids directly from the path without flags.
   - Refuses to run if there are already staged changes in ~/comp.
   - Records one AC attempt per committed problem without duplicating existing ACs.
   - Flags --name, --list, --contest, --virtual, --except, --problem and --link
@@ -298,6 +301,31 @@ Notes:
 Notes:
   - Estimates CF-scale difficulty for unrated problems via agy (CSES is excluded).
   - --pilot runs a blind accuracy check on solved rated CF/AtCoder problems.`,
+
+  eval: `Examples:
+  lubu eval cf:2293B
+  lubu eval cf:2293B --agent claude --model opus --effort high
+  lubu eval contest/cf/2293/b.cpp --writeup contest/cf/2293/writeup.md
+  lubu eval 42 --dry-run
+  lubu eval cf:2293B --force
+
+Notes:
+  - Evaluates a stored attempt (by attempt id, problem id or file path) and its
+    unit writeup.md with complexity, taxonomy pitfalls, writeup logical gaps and
+    Socratic questions (never outputs corrected code).
+  - Supports agy (default: gemini-4-neon-high) and claude (default: opus, high;
+    binary via LUBU_CLAUDE_BIN). Configure defaults in config.yaml under agents.eval.`,
+
+  listen: `Examples:
+  lubu listen
+  lubu listen --once
+  lubu listen --port 27121 --path ~/comp --once
+
+Notes:
+  - Listens on 127.0.0.1 (default port 10043) for Competitive Companion POSTs.
+  - Creates the L8 folder (contest/<site>/<contest>/), saves samples under
+    samples/<problem>/<k>.in|.out and writes a writeup.md template (with video:)
+    if absent. Never overwrites existing solutions or runs git.`,
 };
 
 function findCommand(root: Command, path: readonly string[]): Command | null {
