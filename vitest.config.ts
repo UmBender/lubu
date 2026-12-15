@@ -32,7 +32,7 @@ export default defineConfig({
         "src/plan/**": { lines: 98, statements: 96, functions: 100, branches: 85 },
         // Below 100: `?? 0` fallbacks forced by noUncheckedIndexedAccess and
         // ties the data never produce; see the T09 Log.
-        "src/skills/**": { lines: 100, statements: 99, functions: 100, branches: 88 },
+        "src/skills/**": { lines: 100, statements: 99, functions: 100, branches: 89 },
         "src/store/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
         "src/taxonomy/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
       },
