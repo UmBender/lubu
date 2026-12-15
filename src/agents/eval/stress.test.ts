@@ -22,6 +22,7 @@ const PROPOSAL: StressProposal = {
   proposal: { generator_cpp: "// generator", brute_cpp: "// brute", max_tests: 20 },
 };
 const QUESTIONS: StressQuestions = { socratic_questions: ["What happens when the size is 2?"] };
+const matching = (pattern: RegExp) => expect.stringMatching(pattern) as unknown;
 const dirs: string[] = [];
 
 afterEach(() => {
@@ -234,7 +235,7 @@ describe("stressAttempt", () => {
       // Assert
       expect(out).toMatchObject({
         status,
-        error: expect.stringMatching(error),
+        error: matching(error),
         unfinished: { counterexample: { failure: "WA", size: 2 }, socratic_questions: [] },
       });
       const { runs, evaluations } = await rows();
@@ -262,12 +263,12 @@ describe("stressAttempt", () => {
       // Assert
       expect(out).toMatchObject({
         status: "failed",
-        error: expect.stringMatching(error),
+        error: matching(error),
         unfinished: null,
       });
       const { runs, evaluations } = await rows();
       expect(runs).toMatchObject([
-        { status: "invalid-output", output_json: null, error: expect.stringMatching(error) },
+        { status: "invalid-output", output_json: null, error: matching(error) },
       ]);
       expect(runs[0]?.raw_output).toContain("max_tests");
       expect(evaluations).toEqual([]);
@@ -286,7 +287,7 @@ describe("stressAttempt", () => {
     const out = await stressAttempt(options);
 
     // Assert
-    expect(out).toMatchObject({ status: "failed", error: expect.stringMatching(/statement/) });
+    expect(out).toMatchObject({ status: "failed", error: matching(/statement/) });
     const { runs, evaluations } = await rows();
     expect(runs).toMatchObject([{ status: "invalid-output", raw_output: null, output_json: null }]);
     expect(evaluations).toEqual([]);
@@ -344,7 +345,7 @@ describe("stressAttempt", () => {
       const out = await stressAttempt(options);
 
       // Assert
-      expect(out).toMatchObject({ status: "failed", error: expect.stringMatching(error) });
+      expect(out).toMatchObject({ status: "failed", error: matching(error) });
       expect(await rows()).toEqual({ runs: [], evaluations: [] });
     }
   });
@@ -358,7 +359,7 @@ describe("stressAttempt", () => {
     const out = await stressAttempt(options);
 
     // Assert
-    expect(out).toMatchObject({ status: "dry-run", prompt: expect.stringContaining(STATEMENT) });
+    expect(out).toMatchObject({ status: "dry-run", prompt: matching(new RegExp(STATEMENT)) });
     expect(compiled).toEqual([]);
     expect(await rows()).toEqual({ runs: [], evaluations: [] });
   });

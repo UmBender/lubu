@@ -5,6 +5,8 @@ import type { Program } from "./programs.ts";
 import type { SandboxExit } from "./sandbox.ts";
 import { MAX_SHOWN_CHARS, runDirect, runStress, type StressInput } from "./stress-run.ts";
 
+const matching = (pattern: RegExp) => expect.stringMatching(pattern) as unknown;
+
 type Play = (args: readonly string[], stdin: string) => string | Partial<SandboxExit>;
 
 function exitOf(result: string | Partial<SandboxExit>): SandboxExit {
@@ -127,7 +129,7 @@ describe("stress loop", () => {
       const run = await runStress(input({ ...over, solution: program(() => TIMEOUT) }));
 
       // Assert
-      expect(run).toMatchObject({ status: "rejected", error: expect.stringMatching(message) });
+      expect(run).toMatchObject({ status: "rejected", error: matching(message) });
     }
   });
 
@@ -148,10 +150,10 @@ describe("stress loop", () => {
     // Assert
     expect(unique).toMatchObject({
       status: "rejected",
-      error: expect.stringMatching(/brute force.*sample 2.*expected "11", got "10"/s),
+      error: matching(/brute force.*sample 2.*expected "11", got "10"/s),
     });
     expect(several).toMatchObject({ status: "done", samplesChecked: 2, tests: 40 });
-    expect(crash).toMatchObject({ status: "rejected", error: expect.stringContaining("sample 1") });
+    expect(crash).toMatchObject({ status: "rejected", error: matching(/sample 1/) });
   });
 
   it("stress loop stops at the total time limit", async () => {

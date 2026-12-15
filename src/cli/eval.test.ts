@@ -733,6 +733,8 @@ interface StressPlay {
   proposal?: StressProposal;
   /** The solution is wrong from this input on. */
   wrongFrom?: number;
+  /** How the solution exits when it is wrong (default 0). */
+  exitCode?: number;
   /** The message of the agent when it fails at the questions. */
   failQuestions?: string;
   clock?: Clock;
@@ -774,15 +776,17 @@ async function runStressEval(home: string, comp: string, args: string[], play: S
         Promise.resolve({
           ok: true,
           program: {
-            run: (programArgs, stdin) =>
-              Promise.resolve({
-                code: 0,
-                stdout: answer(source, programArgs, stdin),
+            run: (programArgs, stdin) => {
+              const stdout = answer(source, programArgs, stdin);
+              return Promise.resolve({
+                code: stdout === "oops\n" ? (play.exitCode ?? 0) : 0,
+                stdout,
                 stderr: "",
                 truncated: false,
                 timedOut: false,
                 timeMs: 1,
-              }),
+              });
+            },
           },
         }),
       ),
@@ -842,6 +846,25 @@ describe("lubu eval --stress", () => {
     expect(cached.out).toBe(viaLoop.out.replace("evaluated", "cached"));
     expect(viaAgent.out).toContain("Counterexample: WA on the input given by the agent");
     expect(viaAgent.out).toMatch(/expected output is what the agent says/);
+  });
+
+  it("eval --stress on a problem with several answers shows one valid output", async () => {
+    // Arrange
+    const { home, comp } = await setupStress();
+
+    // Act
+    const res = await runStressEval(home, comp, ["cf:2171A", "--stress"], {
+      proposal: { ...SOURCES, unique_output: false },
+      wrongFrom: 3,
+      exitCode: 1,
+    });
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("Counterexample: RE on case 3");
+    expect(res.out).toContain("One valid output:\n    3\n");
+    expect(res.out).not.toContain("Expected output:");
+    expect(res.out).toContain("only RE and TLE count");
   });
 
   it("eval --stress without a counterexample says so and succeeds", async () => {
