@@ -6,10 +6,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { seedAttempt } from "../../tests/fixtures/capture.ts";
 import { hermeticGitEnv } from "../../tests/fixtures/comp-repo.ts";
 import { fixtureGet } from "../../tests/fixtures/judges.ts";
+import type { ProgramBench } from "../agents/eval/programs.ts";
 import type { EvalAnswer } from "../agents/eval/schema.ts";
+import type { StressProposal } from "../agents/eval/stress-schema.ts";
 import type { CheckedVerification, LocalVerifier, VerifyRequest } from "../agents/eval/verify.ts";
-import type { AgentCall, AgentRunner } from "../agents/runner.ts";
-import { fixedClock } from "../core/clock.ts";
+import type { AgentCall, AgentResult, AgentRunner } from "../agents/runner.ts";
+import { fixedClock, type Clock } from "../core/clock.ts";
+import { seededRng } from "../core/rng.ts";
 import { storeCode } from "../store/code-store.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { buildProgram, type ProgramDeps } from "./program.ts";
@@ -697,5 +700,256 @@ describe("lubu eval --hint", () => {
     expect(viaFlags.calls.map((c) => [c.agent, c.model, c.effort])).toEqual([
       ["agy", "gemini-4-neon-low", "low"],
     ]);
+  });
+});
+
+/** A WA on a problem whose statement is among the fixtures, with one sample. */
+async function setupStress() {
+  const home = tempDir("lubu-stress-cli-home-");
+  const comp = tempDir("lubu-stress-cli-comp-");
+  const db = openDatabase(join(home, "lubu.db"));
+  await migrateToLatest(db);
+  const stored = storeCode(home, Buffer.from("int main(){} // solution\n"), "cpp");
+  await seedAttempt(db, {
+    problem: "cf:2171A",
+    verdict: "WA",
+    sha: stored.sha256,
+    sourceRef: "contest/cf/2171/a.cpp",
+  });
+  await db.destroy();
+  const folder = join(comp, "contest/cf/2171/samples/a");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "1.in"), "1\n");
+  writeFileSync(join(folder, "1.out"), "1\n");
+  return { home, comp };
+}
+
+const SOURCES: StressProposal = {
+  unique_output: true,
+  proposal: { generator_cpp: "// generator", brute_cpp: "// brute", max_tests: 20 },
+};
+
+interface StressPlay {
+  proposal?: StressProposal;
+  /** The solution is wrong from this input on. */
+  wrongFrom?: number;
+  /** The message of the agent when it fails at the questions. */
+  failQuestions?: string;
+  clock?: Clock;
+  wired?: boolean;
+}
+
+async function runStressEval(home: string, comp: string, args: string[], play: StressPlay = {}) {
+  const io = { out: "", err: "" };
+  const prompts: string[] = [];
+  const runner: AgentRunner = {
+    agent: "agy",
+    run<T>(call: AgentCall<T>): Promise<AgentResult<T>> {
+      prompts.push(call.prompt);
+      if (prompts.length === 2 && play.failQuestions !== undefined) {
+        return Promise.resolve({ status: "failed", raw: "", error: play.failQuestions });
+      }
+      const answer =
+        prompts.length === 1
+          ? (play.proposal ?? SOURCES)
+          : { socratic_questions: ["What changes at 3?"] };
+      const raw = JSON.stringify(answer);
+      return Promise.resolve({
+        status: "ok",
+        output: call.schema.parse(answer),
+        raw,
+        usage: null,
+      });
+    },
+  };
+  const answer = (source: string, programArgs: readonly string[], stdin: string) => {
+    if (source.includes("generator")) return `${programArgs[1]}\n`;
+    const wrong = source.includes("solution") && Number(stdin) >= (play.wrongFrom ?? Infinity);
+    return wrong ? "oops\n" : stdin;
+  };
+  const bench: ProgramBench = {
+    probe: () => Promise.resolve({ ok: true, compiler: "g++ 1" }),
+    session: (work) =>
+      work((source) =>
+        Promise.resolve({
+          ok: true,
+          program: {
+            run: (programArgs, stdin) =>
+              Promise.resolve({
+                code: 0,
+                stdout: answer(source, programArgs, stdin),
+                stderr: "",
+                truncated: false,
+                timedOut: false,
+                timeMs: 1,
+              }),
+          },
+        }),
+      ),
+  };
+  const deps: ProgramDeps = {
+    clock: play.clock ?? fixedClock(Date.UTC(2026, 11, 15, 22)),
+    env: { ...hermeticGitEnv(), LUBU_HOME: home },
+    cwd: comp,
+    judgeGet: fixtureGet(),
+    sleep: () => Promise.resolve(),
+    runner,
+    ...(play.wired === false ? {} : { stress: { bench, rng: seededRng(3) } }),
+  };
+  const program = buildProgram({ out: (t) => (io.out += t), err: (t) => (io.err += t) }, deps);
+  program.exitOverride();
+  let code = 0;
+  try {
+    await program.parseAsync(["node", "lubu", "eval", ...args, "--path", comp]);
+  } catch (error) {
+    if (error instanceof CommanderError) code = error.exitCode;
+    else throw error;
+  }
+  return { code, prompts, ...io };
+}
+
+describe("lubu eval --stress", () => {
+  it("eval --stress prints the counterexample, where it comes from and the questions", async () => {
+    // Arrange
+    const direct: StressProposal = {
+      unique_output: true,
+      proposal: { input: "5\n", expected_output: "5\n" },
+    };
+    const loop = await setupStress();
+    const agent = await setupStress();
+
+    // Act
+    const args = ["cf:2171A", "--stress"];
+    const viaLoop = await runStressEval(loop.home, loop.comp, args, { wrongFrom: 3 });
+    const cached = await runStressEval(loop.home, loop.comp, args, { wrongFrom: 3 });
+    const viaAgent = await runStressEval(agent.home, agent.comp, args, {
+      wrongFrom: 3,
+      proposal: direct,
+    });
+
+    // Assert
+    expect(viaLoop.err).toBe("");
+    expect(viaLoop.code).toBe(0);
+    expect(viaLoop.prompts[0]).toContain("Synthetic sentence 1 for the fixture.");
+    expect(viaLoop.out).toContain("cf:2171A (attempt #1, stress test, evaluated)");
+    expect(viaLoop.out).toMatch(/Counterexample: WA on case 3 \(size 3, seed \d+\)/);
+    expect(viaLoop.out).toContain("Input:\n    3\n");
+    expect(viaLoop.out).toContain("Expected output:\n    3\n");
+    expect(viaLoop.out).toContain("Your output:\n    oops\n");
+    expect(viaLoop.out).toMatch(/brute force.*agreed with 1 sample/);
+    expect(viaLoop.out).toContain("  - What changes at 3?");
+    expect(cached.prompts).toEqual([]);
+    expect(cached.out).toBe(viaLoop.out.replace("evaluated", "cached"));
+    expect(viaAgent.out).toContain("Counterexample: WA on the input given by the agent");
+    expect(viaAgent.out).toMatch(/expected output is what the agent says/);
+  });
+
+  it("eval --stress without a counterexample says so and succeeds", async () => {
+    // Arrange: the second clock spends the whole time limit at once.
+    let now = 0;
+    const slow: Clock = { now: () => (now += 200_000) };
+    const several = { ...SOURCES, unique_output: false };
+    const direct: StressProposal = {
+      unique_output: true,
+      proposal: { input: "5\n", expected_output: "5\n" },
+    };
+    const plays: [StressPlay, RegExp[]][] = [
+      [{}, [/No counterexample in 20 case\(s\)/]],
+      [{ clock: slow }, [/No counterexample in 0 case\(s\)/, /total time limit/]],
+      [{ proposal: several, wrongFrom: 1 }, [/No counterexample/, /only RE and TLE/]],
+      [{ proposal: direct }, [/did not fail on the input given by the agent/]],
+    ];
+
+    for (const [play, expected] of plays) {
+      const { home, comp } = await setupStress();
+
+      // Act
+      const res = await runStressEval(home, comp, ["cf:2171A", "--stress"], play);
+
+      // Assert
+      expect(res.err).toBe("");
+      expect(res.code).toBe(0);
+      expect(res.prompts).toHaveLength(1);
+      for (const text of expected) expect(res.out).toMatch(text);
+      expect(res.out).not.toContain("Socratic questions");
+    }
+  });
+
+  it("eval --stress prints the counterexample even when the questions fail", async () => {
+    // Arrange
+    const { home, comp } = await setupStress();
+    rmSync(join(comp, "contest/cf/2171/samples"), { recursive: true });
+
+    // Act
+    const res = await runStressEval(home, comp, ["cf:2171A", "--stress"], {
+      wrongFrom: 3,
+      failQuestions: "agent exploded",
+    });
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.out).toContain("cf:2171A (attempt #1, stress test, unfinished)");
+    expect(res.out).toContain("Counterexample: WA on case 3");
+    expect(res.out).toMatch(/brute force.*not checked against any sample/);
+    expect(res.out).not.toContain("Socratic questions");
+    expect(res.err).toContain("agent exploded");
+  });
+
+  it("eval --stress rejects --hint and --no-verify", async () => {
+    // Arrange
+    const { home, comp } = await setupStress();
+
+    for (const other of [["--hint", "1"], ["--no-verify"]]) {
+      // Act
+      const res = await runStressEval(home, comp, ["cf:2171A", "--stress", ...other]);
+
+      // Assert
+      expect(res.code).not.toBe(0);
+      expect(res.err).toContain(`--stress cannot be used with ${other[0]}`);
+      expect(res.prompts).toEqual([]);
+    }
+  });
+
+  it("eval --stress without a compiler, a statement or a failed attempt stops before the agent", async () => {
+    // Arrange: cf:2293B is an AC, and its statement is not among the fixtures.
+    const { home, comp } = await setupStress();
+    const ac = await setupEnv();
+    const db = openDatabase(join(ac.home, "lubu.db"));
+
+    // Act
+    const unwired = await runStressEval(home, comp, ["cf:2171A", "--stress"], { wired: false });
+    const accepted = await runStressEval(ac.home, ac.comp, ["cf:2293B", "--stress"]);
+    await db.updateTable("attempt").set({ verdict: "WA" }).execute();
+    await db.destroy();
+    const unread = await runStressEval(ac.home, ac.comp, ["cf:2293B", "--stress"]);
+
+    // Assert
+    expect(unwired.err).toContain("--stress is not available here");
+    expect(accepted.err).toContain("WA, RE or TLE");
+    expect(unread.err).toContain("statement");
+    for (const res of [unwired, accepted, unread]) {
+      expect(res.code).not.toBe(0);
+      expect(res.out).toBe("");
+      expect(res.prompts).toEqual([]);
+    }
+  });
+
+  it("eval --stress --dry-run asks no agent and writes nothing", async () => {
+    // Arrange
+    const { home, comp } = await setupStress();
+
+    // Act
+    const res = await runStressEval(home, comp, ["cf:2171A", "--stress", "--dry-run"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toBe(
+      "dry run: cf:2171A (attempt #1, agy/gemini-4-neon-high/high, stress test)\n",
+    );
+    expect(res.prompts).toEqual([]);
+    const db = openDatabase(join(home, "lubu.db"));
+    const runs = await db.selectFrom("agent_run").selectAll().execute();
+    await db.destroy();
+    expect(runs).toEqual([]);
   });
 });
