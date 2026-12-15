@@ -1,7 +1,7 @@
 ---
 id: T07d
 title: Modo socrático interativo e dicas progressivas
-status: in-progress
+status: review
 wave: 1
 branch: task/T07d-socratic-hints
 depends_on: [T07a]
@@ -66,11 +66,11 @@ Decisões em [[ADR-T07d-1 Progressive Socratic hints in lubu eval]]: interface
 ## Subtasks
 
 - [x] Fechar spec e ADR
-- [ ] Escrever testes falhando
-- [ ] Implementar hints progressivos / modo socrático em `src/agents/eval/` e CLI
-- [ ] Atualizar `src/cli/help.ts`
-- [ ] Passar `pnpm check` e `pnpm coverage`
-- [ ] Atualizar docs, Log e marcar `review`
+- [x] Escrever testes falhando
+- [x] Implementar hints progressivos / modo socrático em `src/agents/eval/` e CLI
+- [x] Atualizar `src/cli/help.ts`
+- [x] Passar `pnpm check` e `pnpm coverage`
+- [x] Atualizar docs, Log e marcar `review`
 
 ## Files owned
 
@@ -80,9 +80,27 @@ Decisões em [[ADR-T07d-1 Progressive Socratic hints in lubu eval]]: interface
 - `src/cli/help.ts`
 - `src/cli/help.test.ts` (teste do help, política do plano)
 - `src/cli/program.ts` (só a opção `--hint` do `eval`, política do plano)
+- `AGENTS.md` (só o parágrafo do `lubu eval`, política do plano)
 - `docs/decisions/ADR-T07d-1 Progressive Socratic hints in lubu eval.md`
 - `docs/tasks/T07d Modo socrático interativo e dicas progressivas.md`
 
 ## Log
 
 - 2026-12-14: nota criada como `ready` após integração de `T07a`.
+- 2026-12-15: spec fechada e ADR-T07d-1 aceito (`--hint <1|2|3>` em `lubu eval`,
+  schema `attempt-hint` v1, sem migração e sem dependência nova).
+- 2026-12-15: testes vermelhos commitados antes do código. Um deles esperava
+  uma pergunta de resposta depois do nível 3, que seria descartada; corrigi a
+  expectativa em commit próprio (`test(T07d): do not ask for an answer after
+  level 3`), sem remover casos. Depois do nível 3 não há mais pergunta.
+- 2026-12-15: `loadAttemptSource` saiu de `evaluateAttempt` e é compartilhada
+  com `hintAttempt` (refatoração sem mudar comportamento; os testes de T07a
+  seguem verdes). `--force` vale para todos os níveis da sessão.
+- 2026-12-15: widened *Files owned* (política do plano): `src/cli/help.test.ts`,
+  `src/cli/program.ts` (só a opção) e `AGENTS.md` (só o parágrafo do `eval`).
+- 2026-12-15: gates: `pnpm check` verde (828 testes) e `pnpm coverage` sem
+  `ERROR:`; nenhum limiar alterado. `pnpm test:fuzz` não é permitido na sessão
+  sem teclado, então a propriedade `hint.prop.test.ts` só rodou com a seed fixa.
+- Para o dono conferir à mão: uma sessão interativa real com cada agente
+  (`agy` e `claude`) e se o nível 1 evita spoilers. Só um bloco de código
+  cercado é barrado por código; o resto depende do prompt.
