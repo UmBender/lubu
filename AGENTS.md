@@ -164,14 +164,21 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   gempro, ou um nome livre) e `lubu contest stop` a fecha e resume; os
   `submit` do intervalo entram nela. Só há um contest aberto por vez.
 - `lubu eval <alvo> [--writeup <arquivo>] [--agent agy|claude] [--model <id>]
-  [--effort low|medium|high] [-p <dir>] [--dry-run] [--force]` avalia
-  estaticamente uma tentativa salva (`attempt_id`, `<site>:<code>` ou caminho
+  [--effort low|medium|high] [-p <dir>] [--dry-run] [--force] [--no-verify]`
+  avalia uma tentativa salva (`attempt_id`, `<site>:<code>` ou caminho
   do arquivo) e o `writeup.md` da unidade (ADR-T07a-1): aponta complexidade,
   gargalos, armadilhas (`pitfall` da taxonomia), brechas lógicas no writeup e
   perguntas socráticas (sem entregar código pronto), gravando em `evaluation`
   + `agent_run` com cache. Suporta `agy` (`gemini-4-neon-high`) e `claude`
   (`opus`, esforço `high`, executável em `LUBU_CLAUDE_BIN`, padrão `claude`),
   configuráveis em `config.yaml` (`agents: {eval: {agent, model, effort}}`).
+  Antes de chamar o agente, compila o C++ guardado com warnings e sanitizers
+  e roda nos `samples/<problema>/` da unidade (ADR-T07b-1), e o resultado
+  (`PASS`/`WA`/`RE`/`TLE`, diff curto, diagnóstico) entra no prompt. Tudo roda
+  dentro do `bwrap` (sem rede, sem a pasta pessoal); sem ele, a verificação é
+  pulada com um aviso, nunca feita fora do sandbox. `--no-verify` pula;
+  `LUBU_CXX_BIN` (padrão `g++`, em `/usr`) e `LUBU_BWRAP_BIN` (padrão `bwrap`)
+  trocam os executáveis.
   Com `--hint <1|2|3>` pede só uma dica por nível (1 direção, 2 região ou
   armadilha, 3 esboço conceitual; nunca código, ADR-T07d-1), gravada como
   `attempt-hint`: com terminal lê a minha resposta à pergunta de volta e
