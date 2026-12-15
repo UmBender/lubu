@@ -164,8 +164,8 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   gempro, ou um nome livre) e `lubu contest stop` a fecha e resume; os
   `submit` do intervalo entram nela. Só há um contest aberto por vez.
 - `lubu eval <alvo> [--writeup <arquivo>] [--agent agy|claude] [--model <id>]
-  [--effort low|medium|high] [-p <dir>] [--dry-run] [--force] [--no-verify]`
-  avalia uma tentativa salva (`attempt_id`, `<site>:<code>` ou caminho
+  [--effort low|medium|high] [-p <dir>] [--dry-run] [--force] [--no-verify]
+  [--hint 1|2|3] [--stress]` avalia uma tentativa salva (`attempt_id`, `<site>:<code>` ou caminho
   do arquivo) e o `writeup.md` da unidade (ADR-T07a-1): aponta complexidade,
   gargalos, armadilhas (`pitfall` da taxonomia), brechas lógicas no writeup e
   perguntas socráticas (sem entregar código pronto), gravando em `evaluation`
@@ -183,6 +183,14 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   armadilha, 3 esboço conceitual; nunca código, ADR-T07d-1), gravada como
   `attempt-hint`: com terminal lê a minha resposta à pergunta de volta e
   oferece o próximo nível; sem terminal imprime só o nível pedido.
+  Com `--stress` (só C++ com `WA`, `RE` ou `TLE`, ADR-T07c-1) o agente lê o
+  enunciado na hora (nunca guardado) e propõe gerador + brute force ou uma
+  entrada direta, que rodam no `bwrap` contra o código guardado, com tamanho
+  crescente, até ele falhar (no máximo 500 casos e 2 min). O contraexemplo
+  provado sai com seed, tamanho e perguntas socráticas, gravado como
+  `attempt-stress`; não achar nada é um resultado normal, e `--force` tenta
+  outras seeds. Sem `bwrap` falha antes de chamar o agente, e não combina com
+  `--hint` nem `--no-verify`.
 - `lubu listen [--port <n>] [--path <dir>] [--once]` escuta o
   **Competitive Companion** em `127.0.0.1` (porta padrão `10043`), cria a
   pasta no layout `L8` (`contest/<site>/<contest>/`) ou `questions/<slug>/`,
