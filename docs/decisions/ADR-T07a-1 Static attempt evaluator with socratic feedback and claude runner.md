@@ -1,7 +1,7 @@
 ---
 id: ADR-T07a-1
 title: Static attempt evaluator with socratic feedback and claude runner
-status: proposed
+status: accepted
 kind: decision
 date: 2026-12-14
 task: T07a

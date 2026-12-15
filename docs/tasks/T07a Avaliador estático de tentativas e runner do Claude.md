@@ -1,7 +1,7 @@
 ---
 id: T07a
 title: Avaliador estático de tentativas e runner do Claude
-status: in-progress
+status: review
 wave: 0
 branch: task/T07a-static-evaluator
 depends_on: [T03, T08, T17]
@@ -75,12 +75,12 @@ Decisão: [[ADR-T07a-1 Static attempt evaluator with socratic feedback and claud
 
 ## Subtasks
 
-- [ ] Escrever spec e ADR-T07a-1
-- [ ] Escrever testes falhando para AC-1..AC-4
-- [ ] Adicionar schemas, assinaturas e tipos (`claudeRunner`, `src/agents/eval/`, `src/cli/eval.ts`, `config.ts`)
-- [ ] Implementar `claudeRunner`, `src/agents/eval/`, `src/cli/eval.ts`, `program.ts` e `main.ts`
-- [ ] Passar `pnpm check` e `pnpm coverage`
-- [ ] Atualizar docs, Log e marcar `review`
+- [x] Escrever spec e ADR-T07a-1
+- [x] Escrever testes falhando para AC-1..AC-4
+- [x] Adicionar schemas, assinaturas e tipos (`claudeRunner`, `src/agents/eval/`, `src/cli/eval.ts`, `config.ts`)
+- [x] Implementar `claudeRunner`, `src/agents/eval/`, `src/cli/eval.ts`, `program.ts` e `main.ts`
+- [x] Passar `pnpm check` e `pnpm coverage`
+- [x] Atualizar docs, Log e marcar `review`
 
 ## Files owned
 
@@ -98,4 +98,9 @@ Decisão: [[ADR-T07a-1 Static attempt evaluator with socratic feedback and claud
 
 ## Log
 
-- 2026-12-14: branch `task/T07a-static-evaluator` criada e spec/ADR escritos.
+- 2026-12-14: branch `task/T07a-static-evaluator` criada e spec/ADR escritos (`45bc499`).
+- 2026-12-14: testes vermelhos commitados para AC-1..AC-4 (`1784b52`; ajuste de iteração do mapa `TAXONOMY.nodes` em `15eb181`).
+- 2026-12-14: schemas zod (`EvalAnswerSchema`), `claudeRunner` stub e `agents.eval` no config adicionados (`b4b378c`).
+- 2026-12-14: implementação de `claudeRunner`, `src/agents/eval/`, `src/cli/eval.ts`, `program.ts` e `main.ts` (`5b79e32`).
+- 2026-12-14: `refactor(T07a)` (`cd2bdb0`) — narrowing limpo (`"error" in outcome`) e cobertura de 100% em `src/cli/**`.
+- 2026-12-14: `pnpm check` (120 arquivos, 807 testes, `tsc`, `eslint --max-warnings 0`, `prettier`, `build`) e `pnpm coverage` verdes. Status alterado para `review` e `ADR-T07a-1` para `accepted`.
