@@ -1,3 +1,4 @@
+import type { PitfallStat } from "../skills/pitfalls.ts";
 import type { PlanGeneration } from "./plan.ts";
 import type { CandidateCounts, CompletedPlanItem, PlanItemView } from "./types.ts";
 
@@ -7,6 +8,8 @@ export interface RenderPendingInput {
   completed: readonly CompletedPlanItem[];
   pending: readonly PlanItemView[];
   counts?: CandidateCounts;
+  /** Recurring pitfalls for the footer (ADR-T07e-1). */
+  pitfalls?: readonly PitfallStat[];
 }
 
 export interface RenderGeneratedInput {
@@ -16,6 +19,8 @@ export interface RenderGeneratedInput {
   expired?: number;
   dryRun: boolean;
   report: boolean;
+  /** Recurring pitfalls for the footer (ADR-T07e-1). */
+  pitfalls?: readonly PitfallStat[];
 }
 
 const r = (x: number) => String(Math.round(x));
