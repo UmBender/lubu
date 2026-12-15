@@ -61,6 +61,8 @@ describe("lubu help", () => {
       ["contest", "stop"],
       ["submit"],
       ["commit"],
+      ["eval"],
+      ["listen"],
       ["sync"],
       ["sync", "judges"],
       ["sync", "gempro"],
@@ -142,5 +144,27 @@ describe("lubu help", () => {
 
     expect(badSub.code).not.toBe(0);
     expect(badSub.err).toContain('unknown help topic "contest nope"');
+  });
+
+  it("every registered CLI command has examples in lubu help", () => {
+    const program = buildProgram({ out: () => {}, err: () => {} }, DEPS);
+    const paths: string[][] = [];
+    const walk = (cmd: typeof program, prefix: string[]) => {
+      for (const sub of cmd.commands) {
+        const next = [...prefix, sub.name()];
+        if (next[0] === "help") continue;
+        paths.push(next);
+        walk(sub, next);
+      }
+    };
+    walk(program, []);
+
+    for (const path of paths) {
+      const res = run(["help", ...path]);
+      expect(res.code, path.join(" ")).toBe(0);
+      expect(res.out, `${path.join(" ")} must document Examples: in src/cli/help.ts`).toContain(
+        "Examples:",
+      );
+    }
   });
 });

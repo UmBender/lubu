@@ -378,6 +378,7 @@ Fora do `check`:
 ### Definition of Done
 
 - [ ] Todo `AC-n` tem pelo menos um teste passando.
+- [ ] Todo comando ou feature nova do CLI tem ajuda com exemplos em `src/cli/help.ts` (verificada por `src/cli/help.test.ts`).
 - [ ] Todo bug corrigido tem um teste em `tests/regressions/`, commitado
       vermelho antes da correção.
 - [ ] Todo parser ou cálculo novo com invariante tem seu teste de
