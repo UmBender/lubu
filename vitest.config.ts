@@ -19,7 +19,7 @@ export default defineConfig({
       thresholds: {
         "src/core/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
         // Below 100: the agent envelope's odd cases and `?? null` fallbacks; see the T08 and T13 Logs.
-        "src/agents/**": { lines: 97, statements: 96, functions: 100, branches: 85 },
+        "src/agents/**": { lines: 98, statements: 97, functions: 100, branches: 87 },
         "src/cli/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
         // Below 100: `?? ""` fallbacks forced by noUncheckedIndexedAccess and
         // defensive guards (alias loops, truncated git output); see the T02 Log.
