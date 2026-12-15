@@ -33,6 +33,20 @@ function run(args: string[]): { out: string; err: string; code: number } {
   }
 }
 
+describe("lubu help eval", () => {
+  it("help eval lists an example for each hint level", () => {
+    // Act
+    const res = run(["help", "eval"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("lubu eval cf:2293B --hint 1");
+    expect(res.out).toContain("lubu eval cf:2293B --hint 2");
+    expect(res.out).toContain("lubu eval cf:2293B --hint 3");
+    expect(res.out).toMatch(/never.*code/i);
+  });
+});
+
 describe("lubu help", () => {
   it("help without arguments prints commands and guides", () => {
     // Act
