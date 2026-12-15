@@ -5,7 +5,7 @@ import { validateEval } from "./validate.ts";
 
 const TAXONOMY = loadTaxonomy();
 const PITFALL_IDS = new Set(
-  TAXONOMY.nodes.filter((n) => n.dimension === "pitfall").map((n) => n.id),
+  [...TAXONOMY.nodes.values()].filter((n) => n.dimension === "pitfall").map((n) => n.id),
 );
 
 describe("eval validator properties", () => {
