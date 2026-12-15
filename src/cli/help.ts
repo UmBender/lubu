@@ -312,8 +312,19 @@ Notes:
   lubu eval cf:2293B --hint 1    (direction: which invariant to look at)
   lubu eval cf:2293B --hint 2     (region, edge case or pitfall)
   lubu eval cf:2293B --hint 3     (conceptual sketch of the fix)
+  lubu eval cf:2293B --stress     (look for a small input that breaks the code)
+  lubu eval cf:2293B --stress --force  (try again with other seeds)
 
 Notes:
+  - --stress looks for a counterexample of a C++ attempt with WA, RE or TLE. The
+    agent reads the statement (never stored) and writes a generator and a brute
+    force, or one direct input; they run here against your stored code, with
+    growing sizes, until it fails: at most 500 cases, 2 s per run and 2 min in
+    all. It prints the input, the size, the seed and Socratic questions, never the
+    fix. The expected output is as good as the agent's brute force, which is
+    checked on samples/<problem>/ when there are any. Finding nothing is a normal
+    result. It needs bwrap, and does not go with --hint or --no-verify. The
+    writeup.md is not used.
   - --hint <1|2|3> asks for a progressive hint instead of the full evaluation. A
     hint never has code. With a terminal it asks for your answer to the question
     it gives back and offers the next level (level 3 only if you say yes);

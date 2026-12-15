@@ -125,8 +125,9 @@ function diagnostic(exit: SandboxExit): string {
   return clip(text.trim(), MAX_DETAIL_CHARS);
 }
 
-function judge(
-  sample: Sample,
+/** What one run of a program on a sample means. */
+export function judge(
+  sample: Pick<Sample, "expected">,
   exit: SandboxExit,
   limits: VerifierLimits,
 ): Pick<SampleResult, "status" | "detail"> {
@@ -144,7 +145,32 @@ function judge(
   return { status: detail === null ? "PASS" : "WA", detail };
 }
 
-async function inTempFolder<T>(work: (dir: string) => Promise<T>): Promise<T> {
+export type CompileResult = { ok: true; messages: string } | { ok: false; detail: string };
+
+/** Compiles a source into `main` in the folder, in the sandbox. */
+export async function compileCpp(
+  options: VerifierOptions,
+  limits: VerifierLimits,
+  dir: string,
+  source: string,
+): Promise<CompileResult> {
+  writeFileSync(join(dir, "main.cpp"), source);
+  const built = await runSandboxed(options, {
+    command: [options.cxx, ...CXX_FLAGS, "-o", "main", "main.cpp"],
+    workDir: dir,
+    stdin: "",
+    timeoutMs: limits.compileMs,
+    outputBytes: limits.outputBytes,
+  });
+  if (built.timedOut) {
+    const detail = `the compiler reached the time limit of ${limits.compileMs} ms`;
+    return { ok: false, detail };
+  }
+  const messages = clip(built.stderr.trim(), MAX_COMPILER_CHARS);
+  return built.code === 0 ? { ok: true, messages } : { ok: false, detail: messages };
+}
+
+export async function inTempFolder<T>(work: (dir: string) => Promise<T>): Promise<T> {
   const dir = mkdtempSync(join(tmpdir(), "lubu-verify-"));
   try {
     return await work(dir);
@@ -183,15 +209,8 @@ export function localVerifier(options: VerifierOptions): LocalVerifier {
 
     verify: ({ code, samples, compiler }) =>
       inTempFolder(async (dir) => {
-        writeFileSync(join(dir, "main.cpp"), code);
-        const command = [options.cxx, ...CXX_FLAGS, "-o", "main", "main.cpp"];
-        const built = await run(dir, command, limits.compileMs);
-        const messages = clip(built.stderr.trim(), MAX_COMPILER_CHARS);
-        if (built.timedOut) {
-          const detail = `the compiler reached the time limit of ${limits.compileMs} ms`;
-          return { status: "compile-error", compiler, detail };
-        }
-        if (built.code !== 0) return { status: "compile-error", compiler, detail: messages };
+        const built = await compileCpp(options, limits, dir, code);
+        if (!built.ok) return { status: "compile-error", compiler, detail: built.detail };
         const results: SampleResult[] = [];
         for (const sample of samples) {
           const exit = await run(dir, ["./main"], limits.runMs, sample.input);
@@ -205,7 +224,7 @@ export function localVerifier(options: VerifierOptions): LocalVerifier {
         return {
           status: "ran",
           compiler,
-          warnings: messages === "" ? null : messages,
+          warnings: built.messages === "" ? null : built.messages,
           samples: results,
         };
       }),

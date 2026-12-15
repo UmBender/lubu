@@ -11,9 +11,13 @@ import { hintAttempt, type HintPrevious } from "../agents/eval/hint.ts";
 import type { HintLevel, HintResult } from "../agents/eval/hint-schema.ts";
 import { readSamples } from "../agents/eval/samples.ts";
 import type { EvalAnswer } from "../agents/eval/schema.ts";
+import { stressAttempt, type StressOptions } from "../agents/eval/stress.ts";
+import type { StressResult } from "../agents/eval/stress-schema.ts";
 import type { CheckedVerification, Verification } from "../agents/eval/verify.ts";
 import type { AgentRunner, Effort } from "../agents/runner.ts";
 import { classifyPath } from "../ingest/layout.ts";
+import { politeClient } from "../judges/http.ts";
+import { fetchStatement } from "../judges/statements.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -171,6 +175,89 @@ function renderHint(problemId: string, attemptId: number, status: string, r: Hin
   ].join("\n");
 }
 
+/** What the expected output of a counterexample rests on. */
+function expectedSource(result: StressResult): string {
+  if ("input" in result.proposal) {
+    return "The expected output is what the agent says, not checked by any program.";
+  }
+  const checked =
+    result.samples_checked === 0
+      ? "which was not checked against any sample"
+      : `which agreed with ${result.samples_checked} sample(s)`;
+  return `The input and the expected output come from the agent's generator and brute force, ${checked}.`;
+}
+
+function renderStress(
+  problemId: string,
+  attemptId: number,
+  status: "evaluated" | "cached" | "unfinished",
+  result: StressResult,
+): string {
+  const lines = [`${problemId} (attempt #${attemptId}, stress test, ${status})`];
+  const direct = "input" in result.proposal;
+  const found = result.counterexample;
+  if (found === null) {
+    lines.push(
+      direct
+        ? "No counterexample: your solution did not fail on the input given by the agent."
+        : `No counterexample in ${result.tests} case(s).`,
+    );
+    if (result.stopped === "time") lines.push("It stopped at the total time limit.");
+  } else {
+    lines.push(
+      direct
+        ? `Counterexample: ${found.failure} on the input given by the agent`
+        : `Counterexample: ${found.failure} on case ${result.tests} (size ${found.size}, seed ${found.seed})`,
+      "Input:",
+      ...indented(found.input.trimEnd()),
+      result.unique_output ? "Expected output:" : "One valid output:",
+      ...indented(found.expected.trimEnd()),
+      "Your output:",
+      ...indented(found.actual.trimEnd()),
+      "Detail:",
+      ...indented(found.detail),
+      expectedSource(result),
+    );
+  }
+  if (!result.unique_output) {
+    lines.push("The problem accepts several answers: only RE and TLE count as failures here.");
+  }
+  if (result.socratic_questions.length > 0) lines.push("Socratic questions:");
+  for (const q of result.socratic_questions) lines.push(`  - ${q}`);
+  return `${lines.join("\n")}\n`;
+}
+
+/** `--stress`: looks for a counterexample instead of evaluating (ADR-T07c-1). */
+async function stressCommand(
+  io: Output,
+  deps: ProgramDeps,
+  label: string,
+  options: Omit<StressOptions, "bench" | "rng" | "clock" | "statement">,
+): Promise<void> {
+  if (deps.stress === undefined) throw new Error("--stress is not available here");
+  // Without the disk cache: statements are never stored (ADR-0003).
+  const http = politeClient({ get: deps.judgeGet, clock: deps.clock, sleep: deps.sleep });
+  const outcome = await stressAttempt({
+    ...options,
+    ...deps.stress,
+    clock: deps.clock,
+    statement: (problem) => fetchStatement(http, problem).catch(() => null),
+  });
+  const { problemId, attemptId } = outcome;
+  if (outcome.status === "dry-run") {
+    io.out(`dry run: ${problemId} (attempt #${attemptId}, ${label}, stress test)\n`);
+    return;
+  }
+  if ("error" in outcome) {
+    if (outcome.unfinished !== null) {
+      io.out(renderStress(problemId, attemptId, "unfinished", outcome.unfinished));
+    }
+    throw new Error(outcome.error);
+  }
+  const status = outcome.status === "cached" ? "cached" : "evaluated";
+  io.out(renderStress(problemId, attemptId, status, outcome.result));
+}
+
 interface HintSession {
   db: Kysely<Database>;
   dataDir: string;
@@ -232,6 +319,12 @@ export async function evalCommand(
   target: string,
   options: EvalCliOptions,
 ): Promise<void> {
+  if (options.stress === true && options.hint !== undefined) {
+    throw new Error("--stress cannot be used with --hint");
+  }
+  if (options.stress === true && options.verify === false) {
+    throw new Error("--stress cannot be used with --no-verify");
+  }
   const hintLevel = options.hint === undefined ? null : parseHintLevel(options.hint);
   const dataDir = resolveDataDir(deps.env, deps.cwd);
   const config = loadUserConfig(dataDir);
@@ -261,6 +354,20 @@ export async function evalCommand(
   try {
     await migrateToLatest(db);
     const resolved = await resolveAttemptTarget(db, target, repo, deps.cwd);
+    if (options.stress === true) {
+      await stressCommand(io, deps, `${agentName}/${model}/${effort}`, {
+        db,
+        dataDir,
+        runner,
+        attemptId: resolved.id,
+        model,
+        effort,
+        samples: readSamples(repo, resolved.sourceRef),
+        force: options.force === true,
+        dryRun: options.dryRun === true,
+      });
+      return;
+    }
     const writeup = loadWriteup(options.writeup, resolved.sourceRef, repo, deps.cwd);
     if (hintLevel !== null) {
       await hintSession(io, deps, {

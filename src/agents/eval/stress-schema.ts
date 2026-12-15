@@ -57,7 +57,16 @@ export const StressResultSchema = StressProposalSchema.extend({
 
 export type StressResult = z.infer<typeof StressResultSchema>;
 
+const MAX_QUOTE_CHARS = 60;
+
+const squash = (text: string) => text.replace(/\s+/g, " ").trim();
+
 /** True when the text repeats a long piece of the statement (ADR-0003). */
-export function quotesStatement(_text: string, _statement: string): boolean {
-  throw new Error("todo");
+export function quotesStatement(text: string, statement: string): boolean {
+  const from = squash(statement);
+  const where = squash(text);
+  for (let i = 0; i + MAX_QUOTE_CHARS <= from.length; i++) {
+    if (where.includes(from.slice(i, i + MAX_QUOTE_CHARS))) return true;
+  }
+  return false;
 }

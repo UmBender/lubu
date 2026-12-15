@@ -2,7 +2,9 @@ import { createServer } from "node:http";
 import { createInterface } from "node:readline/promises";
 import { CommanderError } from "commander";
 import { systemClock } from "../core/clock.ts";
-import { localVerifier } from "../agents/eval/verify.ts";
+import { seededRng, systemSeed } from "../core/rng.ts";
+import { programBench } from "../agents/eval/programs.ts";
+import { localVerifier, type VerifierOptions } from "../agents/eval/verify.ts";
 import { agyRunner, claudeRunner } from "../agents/runner.ts";
 import { fetchGet, realSleep } from "../judges/fetch.ts";
 import type { CompanionListener } from "./listen.ts";
@@ -57,6 +59,14 @@ process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   if (error.code !== "EPIPE") throw error;
 });
 
+/** The compiler and the sandbox of `lubu eval` (ADR-T07b-1). */
+const toolchain: VerifierOptions = {
+  cxx: process.env["LUBU_CXX_BIN"] ?? "g++",
+  bwrap: process.env["LUBU_BWRAP_BIN"] ?? "bwrap",
+  path: process.env["PATH"] ?? "",
+  clock: systemClock,
+};
+
 // Entry point of the `lubu` command (bin/lubu.js). Real time, randomness and
 // I/O are wired here and handed down; the rest of src/ never reaches for them.
 const program = buildProgram(
@@ -75,12 +85,8 @@ const program = buildProgram(
       command: process.env["LUBU_CLAUDE_BIN"] ?? "claude",
       env: process.env,
     }),
-    verifier: localVerifier({
-      cxx: process.env["LUBU_CXX_BIN"] ?? "g++",
-      bwrap: process.env["LUBU_BWRAP_BIN"] ?? "bwrap",
-      path: process.env["PATH"] ?? "",
-      clock: systemClock,
-    }),
+    verifier: localVerifier(toolchain),
+    stress: { bench: programBench(toolchain), rng: seededRng(systemSeed()) },
     listenCompanion: httpListenCompanion,
     ...(process.stdin.isTTY ? { ask: askTerminal } : {}),
   },
