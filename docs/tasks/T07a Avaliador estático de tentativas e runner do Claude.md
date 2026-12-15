@@ -1,7 +1,7 @@
 ---
 id: T07a
 title: Avaliador estático de tentativas e runner do Claude
-status: review
+status: done
 wave: 0
 branch: task/T07a-static-evaluator
 depends_on: [T03, T08, T17]
@@ -104,3 +104,5 @@ Decisão: [[ADR-T07a-1 Static attempt evaluator with socratic feedback and claud
 - 2026-12-14: implementação de `claudeRunner`, `src/agents/eval/`, `src/cli/eval.ts`, `program.ts` e `main.ts` (`5b79e32`).
 - 2026-12-14: `refactor(T07a)` (`cd2bdb0`) — narrowing limpo (`"error" in outcome`) e cobertura de 100% em `src/cli/**`.
 - 2026-12-14: `pnpm check` (120 arquivos, 807 testes, `tsc`, `eslint --max-warnings 0`, `prettier`, `build`) e `pnpm coverage` verdes. Status alterado para `review` e `ADR-T07a-1` para `accepted`.
+- 2026-12-14: help de `eval` e `listen` adicionado em `src/cli/help.ts`, teste automático de cobertura de help para todos os comandos do CLI adicionado em `src/cli/help.test.ts` e regra adicionada na Definition of Done do `AGENTS.md` (`c8be41e`).
+- 2026-12-14: integrada na `main` com `git merge --no-ff` e marcada como `done`.
