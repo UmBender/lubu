@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { Command, InvalidArgumentError, Option } from "commander";
 import { z } from "zod";
 import type { Clock } from "../core/clock.ts";
+import type { Rng } from "../core/rng.ts";
 import { importComp } from "../ingest/comp-import.ts";
 import {
   IMPORT_RULES_PATH,
@@ -30,6 +31,7 @@ import {
   renderPilotReport,
 } from "../agents/difficulty/report.ts";
 import { fetchStatement } from "../judges/statements.ts";
+import type { ProgramBench } from "../agents/eval/programs.ts";
 import type { LocalVerifier } from "../agents/eval/verify.ts";
 import type { AgentRunner } from "../agents/runner.ts";
 import { gemproCredentials } from "../judges/gempro.ts";
@@ -99,6 +101,8 @@ export interface ProgramDeps {
   claudeRunner?: AgentRunner;
   /** Compiles and runs attempts in the sandbox (g++ and bwrap in main.ts). */
   verifier?: LocalVerifier;
+  /** Runs the programs of `lubu eval --stress` and picks their seeds. */
+  stress?: { bench: ProgramBench; rng: Rng };
   /** Asks the person at the terminal; absent when there is no terminal. */
   ask?: (question: string) => Promise<string>;
   /** Local HTTP listener for Competitive Companion (main.ts wires node:http). */
@@ -525,6 +529,7 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .option("--force", "ignore cached evaluation")
     .option("--hint <1|2|3>", "ask for a Socratic hint of this level instead of the evaluation")
     .option("--no-verify", "do not compile and run the code locally before calling the agent")
+    .option("--stress", "look for a small counterexample of a WA, RE or TLE attempt")
     .action(async (target: string, options: EvalCliOptions, command: Command) => {
       try {
         await evalCommand(io, deps, target, options);

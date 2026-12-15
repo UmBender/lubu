@@ -35,6 +35,7 @@ export interface EvalCliOptions {
   hint?: string;
   /** False with `--no-verify`. */
   verify?: boolean;
+  stress?: boolean;
 }
 
 const VALID_AGENTS = new Set(["agy", "claude"]);
