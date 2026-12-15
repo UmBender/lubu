@@ -9,7 +9,9 @@ import { migrateToLatest, openDatabase } from "../../store/db.ts";
 import { loadTaxonomy } from "../../taxonomy/load.ts";
 import type { AgentCall, AgentRunner } from "../runner.ts";
 import { evaluateAttempt } from "./evaluate.ts";
+import type { Sample } from "./samples.ts";
 import type { EvalAnswer } from "./schema.ts";
+import type { LocalVerifier, VerifyRequest } from "./verify.ts";
 
 const TAXONOMY = loadTaxonomy();
 const CLOCK = fixedClock(Date.UTC(2026, 11, 14, 22));
@@ -172,6 +174,206 @@ describe("evaluateAttempt", () => {
     }
     const evalRows = await db.selectFrom("evaluation").selectAll().execute();
     expect(evalRows).toHaveLength(2);
+    await db.destroy();
+  });
+});
+
+/** A verifier that never runs anything; every report has another time. */
+function fakeVerifier(compiler = "g++ 1") {
+  const seen = { probes: 0, verified: [] as VerifyRequest[] };
+  const verifier: LocalVerifier = {
+    probe() {
+      seen.probes += 1;
+      return Promise.resolve({ ok: true, compiler });
+    },
+    verify(request) {
+      seen.verified.push(request);
+      return Promise.resolve({
+        status: "ran",
+        compiler: request.compiler,
+        warnings: "main.cpp:3: warning: comparison of integers",
+        samples: [
+          { name: "1", status: "PASS", timeMs: seen.verified.length, input: "1", detail: null },
+          {
+            name: "2",
+            status: "WA",
+            timeMs: 40 + seen.verified.length,
+            input: "2 2",
+            detail: 'line 1: expected "4", got "5"',
+          },
+        ],
+      });
+    },
+  };
+  return { verifier, seen };
+}
+
+const SAMPLES: Sample[] = [
+  { name: "1", input: "1", expected: "1" },
+  { name: "2", input: "2 2", expected: "4" },
+];
+
+describe("evaluateAttempt with local verification", () => {
+  it("evaluate puts the local report and its caveats in the prompt", async () => {
+    // Arrange
+    const { db, dataDir, attemptId } = await setup();
+    const prompts: string[] = [];
+    const { verifier, seen } = fakeVerifier("g++ 9.9");
+
+    // Act
+    const outcome = await evaluateAttempt({
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: fakeRunner(SAMPLE_ANSWER, prompts),
+      clock: CLOCK,
+      attemptId,
+      model: "opus",
+      effort: "high",
+      writeup: null,
+      verifier,
+      samples: SAMPLES,
+    });
+
+    // Assert
+    expect(seen.verified).toEqual([
+      {
+        code: "#include <iostream>\nint main(){int s=0;}\n",
+        samples: SAMPLES,
+        compiler: "g++ 9.9",
+      },
+    ]);
+    expect(outcome.status).toBe("evaluated");
+    expect(outcome.verification).toMatchObject({ status: "ran", compiler: "g++ 9.9" });
+    const prompt = prompts[0] ?? "";
+    expect(prompt).toContain("g++ 9.9");
+    expect(prompt).toContain("main.cpp:3: warning: comparison of integers");
+    expect(prompt).toContain("sample 1: PASS");
+    expect(prompt).toContain("sample 2: WA");
+    expect(prompt).toContain('line 1: expected "4", got "5"');
+    expect(prompt).toContain("2 2");
+    expect(prompt).toMatch(/several (?:valid|correct) answers/i);
+    expect(prompt).toMatch(/times and TLE are indicative/i);
+    const run = await db.selectFrom("agent_run").selectAll().executeTakeFirstOrThrow();
+    expect(run).toMatchObject({ prompt_id: "attempt-eval", prompt_version: 2 });
+    const row = await db.selectFrom("evaluation").selectAll().executeTakeFirstOrThrow();
+    expect(row).toMatchObject({ schema_id: "attempt-eval", schema_version: 1 });
+    await db.destroy();
+  });
+
+  it("evaluate reuses the cache without compiling even when times would differ", async () => {
+    // Arrange
+    const { db, dataDir, attemptId } = await setup();
+    const prompts: string[] = [];
+    const { verifier, seen } = fakeVerifier();
+    const options = {
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: fakeRunner(SAMPLE_ANSWER, prompts),
+      clock: CLOCK,
+      attemptId,
+      model: "opus",
+      effort: "high" as const,
+      writeup: null,
+      verifier,
+      samples: SAMPLES,
+    };
+
+    // Act
+    const first = await evaluateAttempt(options);
+    const second = await evaluateAttempt(options);
+    const forced = await evaluateAttempt({ ...options, force: true });
+
+    // Assert
+    expect([first.status, second.status, forced.status]).toEqual([
+      "evaluated",
+      "cached",
+      "evaluated",
+    ]);
+    expect(second.verification).toBeNull();
+    expect(seen.verified).toHaveLength(2);
+    expect(prompts).toHaveLength(2);
+    await db.destroy();
+  });
+
+  it("evaluate given new samples or another compiler misses the cache", async () => {
+    // Arrange
+    const { db, dataDir, attemptId } = await setup();
+    const prompts: string[] = [];
+    const options = {
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: fakeRunner(SAMPLE_ANSWER, prompts),
+      clock: CLOCK,
+      attemptId,
+      model: "opus",
+      effort: "high" as const,
+      writeup: null,
+      verifier: fakeVerifier("g++ 1").verifier,
+      samples: SAMPLES,
+    };
+
+    // Act
+    await evaluateAttempt(options);
+    const newSample = await evaluateAttempt({
+      ...options,
+      samples: [...SAMPLES, { name: "3", input: "3", expected: "3" }],
+    });
+    const newCompiler = await evaluateAttempt({
+      ...options,
+      verifier: fakeVerifier("g++ 2").verifier,
+    });
+    const unverified = await evaluateAttempt({ ...options, verifier: null });
+
+    // Assert
+    expect([newSample.status, newCompiler.status, unverified.status]).toEqual([
+      "evaluated",
+      "evaluated",
+      "evaluated",
+    ]);
+    expect(prompts).toHaveLength(4);
+    await db.destroy();
+  });
+
+  it("evaluate without a verifier, on a dry run or for another language does not compile", async () => {
+    // Arrange
+    const { db, dataDir, attemptId } = await setup();
+    const python = storeCode(dataDir, Buffer.from("print(1)\n"), "py");
+    await db
+      .updateTable("attempt")
+      .set({ code_sha256: python.sha256, code_path: python.path })
+      .where("id", "=", attemptId)
+      .execute();
+    const prompts: string[] = [];
+    const { verifier, seen } = fakeVerifier();
+    const options = {
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: fakeRunner(SAMPLE_ANSWER, prompts),
+      clock: CLOCK,
+      attemptId,
+      model: "opus",
+      effort: "high" as const,
+      writeup: null,
+      samples: SAMPLES,
+    };
+
+    // Act
+    const disabled = await evaluateAttempt({ ...options, verifier: null });
+    const dry = await evaluateAttempt({ ...options, verifier, dryRun: true });
+    const otherLanguage = await evaluateAttempt({ ...options, verifier });
+    const again = await evaluateAttempt({ ...options, verifier });
+
+    // Assert
+    expect(disabled.verification).toMatchObject({ status: "skipped", reason: "disabled" });
+    expect(dry.verification).toMatchObject({ status: "skipped", reason: "dry-run" });
+    expect(otherLanguage.verification).toMatchObject({ status: "skipped", reason: "not-cpp" });
+    expect(again).toMatchObject({ status: "cached", verification: { reason: "not-cpp" } });
+    expect(prompts[1]).toMatch(/local verification: not run/i);
+    expect(seen).toEqual({ probes: 0, verified: [] });
     await db.destroy();
   });
 });
