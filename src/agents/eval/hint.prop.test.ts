@@ -18,10 +18,7 @@ describe("hint answer properties", () => {
         fc.oneof(prose, withFence),
         (asked, got, hint, question) => {
           // Act
-          const result = checkHintAnswer(
-            { level: got, hint, follow_up_question: question },
-            asked,
-          );
+          const result = checkHintAnswer({ level: got, hint, follow_up_question: question }, asked);
 
           // Assert
           const expected = asked === got && !hint.includes("```") && !question.includes("```");

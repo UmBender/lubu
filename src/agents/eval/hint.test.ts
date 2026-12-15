@@ -184,7 +184,10 @@ describe("hintAttempt", () => {
       socratic_questions: ["What bounds s?"],
     };
     const prompts: string[] = [];
-    const runner = okRunner((prompt) => (prompt.includes("Level ") ? answerFor(1) : evalAnswer), prompts);
+    const runner = okRunner(
+      (prompt) => (prompt.includes("Level ") ? answerFor(1) : evalAnswer),
+      prompts,
+    );
     const options = await base(runner);
     const evalOptions = {
       db: options.db,
