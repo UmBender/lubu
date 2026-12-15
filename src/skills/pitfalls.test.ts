@@ -259,7 +259,7 @@ describe("computePitfalls", () => {
     const second = await addAttempt(db, ago(3));
     await addEvaluation(db, first, result("pit-overflow"));
     await addEvaluation(db, second, result("pit-precision"), { createdAt: ago(4) });
-    await addEvaluation(db, second, "{broken", { createdAt: ago(1) });
+    await addEvaluation(db, second, '{"summary":"no pitfalls field"}', { createdAt: ago(1) });
 
     // Act
     const report = await computePitfalls({ db, taxonomy: TAXONOMY, clock: fixedClock(NOW) });
