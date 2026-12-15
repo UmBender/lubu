@@ -6,6 +6,7 @@ import { isoNow, type Clock } from "../../core/clock.ts";
 import type { Database } from "../../store/schema.ts";
 import type { Taxonomy } from "../../taxonomy/types.ts";
 import type { AgentRunner, Effort } from "../runner.ts";
+import type { Sample } from "./samples.ts";
 import {
   EVAL_SCHEMA_ID,
   EVAL_SCHEMA_VERSION,
@@ -13,6 +14,7 @@ import {
   type EvalAnswer,
 } from "./schema.ts";
 import { validateEval } from "./validate.ts";
+import type { LocalVerifier, Verification } from "./verify.ts";
 
 // Static attempt evaluator (`lubu eval`, T07a, ADR-T07a-1).
 
@@ -34,14 +36,24 @@ export interface EvaluateOptions {
   model: string;
   effort: Effort;
   writeup: string | null;
+  /** Compiles and runs the code first; null or absent skips it (`--no-verify`). */
+  verifier?: LocalVerifier | null;
+  /** The samples the verifier runs. */
+  samples?: readonly Sample[];
   force?: boolean;
   dryRun?: boolean;
 }
 
-export type EvaluateOutcome =
-  | { status: "evaluated" | "cached"; attemptId: number; problemId: string; result: EvalAnswer }
-  | { status: "dry-run"; attemptId: number; problemId: string; prompt: string }
-  | { status: "failed" | "quota"; attemptId: number; problemId: string; error: string };
+export type EvaluateOutcome = {
+  attemptId: number;
+  problemId: string;
+  /** The local check of this call; null when there was none to make (cached). */
+  verification?: Verification | null;
+} & (
+  | { status: "evaluated" | "cached"; result: EvalAnswer }
+  | { status: "dry-run"; prompt: string }
+  | { status: "failed" | "quota"; error: string }
+);
 
 function inputHash(parts: {
   attemptId: number;

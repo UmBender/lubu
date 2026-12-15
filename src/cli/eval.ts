@@ -31,6 +31,8 @@ export interface EvalCliOptions {
   dryRun?: boolean;
   force?: boolean;
   hint?: string;
+  /** False with `--no-verify`. */
+  verify?: boolean;
 }
 
 const VALID_AGENTS = new Set(["agy", "claude"]);
