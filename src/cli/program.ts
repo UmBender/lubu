@@ -57,6 +57,7 @@ import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import { DIMENSIONS, renderTree, type Dimension } from "../taxonomy/taxonomy.ts";
 import { computeSkills } from "../skills/model.ts";
+import { computePitfalls, recurringPitfalls, renderPitfalls } from "../skills/pitfalls.ts";
 import { renderSkills } from "../skills/render.ts";
 import { generatePlan } from "../plan/plan.ts";
 import { renderGeneratedPlan, renderPendingPlan, renderSkippedItem } from "../plan/render.ts";
@@ -268,7 +269,7 @@ export async function classifyCommand(
 }
 
 export interface SkillsCommandOptions {
-  dimension: "subject" | "idea";
+  dimension: "subject" | "idea" | "pitfall";
   minEvidence: number;
   dryRun?: boolean;
   report?: boolean;
@@ -286,6 +287,12 @@ export async function skillsCommand(
   const db = openDatabase(dataPaths(dataDir).db);
   try {
     await migrateToLatest(db);
+    if (options.dimension === "pitfall") {
+      // Recurring pitfalls are a frequency, not a rating: no estimate, no snapshot (ADR-T07e-1).
+      const pitfalls = await computePitfalls({ db, taxonomy, clock: deps.clock });
+      io.out(renderPitfalls(pitfalls, { minEvidence: options.minEvidence }));
+      return;
+    }
     const dryRun = options.dryRun === true;
     const report = await computeSkills({ db, taxonomy, clock: deps.clock, dryRun });
     io.out(
@@ -327,9 +334,19 @@ export async function planCommand(
   const db = openDatabase(dataPaths(dataDir).db);
   try {
     await migrateToLatest(db);
+    // A warning footer only: it never changes which items are picked (ADR-T07e-1).
+    const recurring = async () =>
+      recurringPitfalls((await computePitfalls({ db, taxonomy, clock: deps.clock })).stats);
     if (options.dryRun === true) {
       const generation = await generatePlan({ db, taxonomy, clock: deps.clock, settings });
-      io.out(renderGeneratedPlan({ generation, dryRun: true, report: options.report === true }));
+      io.out(
+        renderGeneratedPlan({
+          generation,
+          dryRun: true,
+          report: options.report === true,
+          pitfalls: await recurring(),
+        }),
+      );
       return;
     }
     if (options.skip !== undefined) {
@@ -350,6 +367,7 @@ export async function planCommand(
           expired: saved.expired,
           dryRun: false,
           report: options.report === true,
+          pitfalls: await recurring(),
         }),
       );
       return;
@@ -364,6 +382,7 @@ export async function planCommand(
       renderPendingPlan({
         completed,
         pending,
+        pitfalls: await recurring(),
         ...(counts === undefined ? {} : { counts }),
       }),
     );
@@ -655,10 +674,15 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .description("estimate my skill in every taxonomy node, on the Codeforces rating scale")
     .addOption(
       new Option("-d, --dimension <dimension>", "which dimension to print")
-        .choices(["subject", "idea"])
+        .choices(["subject", "idea", "pitfall"])
         .default("subject"),
     )
-    .option("--min-evidence <n>", "hide nodes with fewer problems", parseLimit, 1)
+    .option(
+      "--min-evidence <n>",
+      "hide nodes with fewer problems (pitfalls: fewer evaluated attempts)",
+      parseLimit,
+      1,
+    )
     .option("--dry-run", "compute and print but save no snapshot")
     .option("-r, --report", "add the CSES difficulty fit and its sections")
     .action(async (options: SkillsCommandOptions, command: Command) => {

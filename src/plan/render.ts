@@ -29,6 +29,15 @@ function countsLine(counts: CandidateCounts): string {
   return `candidates: upsolve ${counts.upsolve} · weak-topic ${counts["weak-topic"]} · review ${counts.review} · new-problem ${counts["new-problem"]}`;
 }
 
+/** The footer line of recurring pitfalls, or no lines at all (ADR-T07e-1). */
+function pitfallLines(pitfalls: readonly PitfallStat[] | undefined): string[] {
+  if (pitfalls === undefined || pitfalls.length === 0) return [];
+  const parts = pitfalls.map(
+    (p) => `${p.nodeId} ×${p.count}${p.lastAt === null ? "" : ` (last ${p.lastAt.slice(0, 10)})`}`,
+  );
+  return [`recurring pitfalls: ${parts.join(" · ")}`];
+}
+
 function formatCompletedLines(completed: readonly CompletedPlanItem[]): string[] {
   return completed.map(
     (c) =>
@@ -71,6 +80,7 @@ export function renderPendingPlan(input: RenderPendingInput): string {
       );
     }
   }
+  lines.push(...pitfallLines(input.pitfalls));
   if (input.counts !== undefined) lines.push(countsLine(input.counts));
   return `${lines.join("\n")}\n`;
 }
@@ -123,6 +133,7 @@ export function renderGeneratedPlan(input: RenderGeneratedInput): string {
       );
     });
   }
+  lines.push(...pitfallLines(input.pitfalls));
   if (input.report) lines.push(countsLine(generation.counts));
   if (input.dryRun) lines.push("dry run: nothing was written");
   return `${lines.join("\n")}\n`;
