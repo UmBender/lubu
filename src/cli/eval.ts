@@ -9,7 +9,9 @@ import {
 } from "../agents/eval/evaluate.ts";
 import { hintAttempt, type HintPrevious } from "../agents/eval/hint.ts";
 import type { HintLevel, HintResult } from "../agents/eval/hint-schema.ts";
+import { readSamples } from "../agents/eval/samples.ts";
 import type { EvalAnswer } from "../agents/eval/schema.ts";
+import type { CheckedVerification, Verification } from "../agents/eval/verify.ts";
 import type { AgentRunner, Effort } from "../agents/runner.ts";
 import { classifyPath } from "../ingest/layout.ts";
 import { loadUserConfig } from "../store/config.ts";
@@ -65,6 +67,36 @@ function renderEvaluation(
   lines.push("Socratic questions:");
   for (const q of result.socratic_questions) lines.push(`  - ${q}`);
   return `${lines.join("\n")}\n`;
+}
+
+const indented = (text: string) => text.split("\n").map((line) => `    ${line}`);
+
+function renderVerification(report: CheckedVerification): string {
+  const lines = [`Local check (${report.compiler}, address and undefined sanitizers):`];
+  if (report.status === "compile-error") {
+    lines.push("  does not compile:", ...indented(report.detail));
+  } else {
+    if (report.warnings !== null) {
+      lines.push("  compiled with warnings:", ...indented(report.warnings));
+    }
+    if (report.samples.length === 0) {
+      lines.push("  compiled; no samples in the unit folder, nothing was run");
+    }
+    for (const sample of report.samples) {
+      lines.push(`  sample ${sample.name}: ${sample.status} (${sample.timeMs} ms)`);
+      if (sample.detail !== null) lines.push(...indented(sample.detail));
+    }
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+/** Prints the local check, or warns why there was none (`--no-verify` is silent). */
+function reportVerification(io: Output, report: Verification | null): void {
+  if (report === null) return;
+  if (report.status !== "skipped") io.out(renderVerification(report));
+  else if (report.reason !== "disabled") {
+    io.err(`warning: local check skipped: ${report.detail}\n`);
+  }
 }
 
 async function resolveAttemptTarget(
@@ -255,6 +287,8 @@ export async function evalCommand(
       model,
       effort,
       writeup,
+      verifier: options.verify === false ? null : (deps.verifier ?? null),
+      samples: readSamples(repo, resolved.sourceRef),
       ...(options.force === true ? { force: true } : {}),
       ...(options.dryRun === true ? { dryRun: true } : {}),
     });
@@ -264,6 +298,7 @@ export async function evalCommand(
       );
       return;
     }
+    reportVerification(io, outcome.verification);
     if ("error" in outcome) {
       throw new Error(outcome.error);
     }
