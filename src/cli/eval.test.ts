@@ -349,6 +349,24 @@ describe("lubu eval local check", () => {
     expect(res.out).toContain("pit-overflow");
   });
 
+  it("eval given a cached answer does not check again nor prints a local report", async () => {
+    // Arrange
+    const { home, comp } = await setupEnv();
+    const { verifier, requests } = fakeVerifier(CLEAN);
+    const args = ["cf:2293B", "--path", comp];
+
+    // Act
+    await runEval(home, comp, args, [], true, verifier);
+    const again = await runEval(home, comp, args, [], true, verifier);
+
+    // Assert
+    expect(again.code).toBe(0);
+    expect(again.err).toBe("");
+    expect(requests).toHaveLength(1);
+    expect(again.out).toContain("cached");
+    expect(again.out).not.toContain("Local check");
+  });
+
   it("eval --no-verify skips the local check", async () => {
     // Arrange
     const { home, comp } = await setupEnv();

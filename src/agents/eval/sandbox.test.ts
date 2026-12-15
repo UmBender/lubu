@@ -57,4 +57,27 @@ describe("sandbox", () => {
     expect(exit).toMatchObject({ code: 0, timedOut: false, truncated: false });
     expect(JSON.parse(exit.stdout)).toEqual(["PATH"]);
   });
+
+  it("sandbox given a program that ends without reading a large input still ends normally", async () => {
+    // Arrange: more input than a pipe holds, so the write itself fails.
+    const dir = mkdtempSync(join(tmpdir(), "lubu-sandbox-"));
+    dirs.push(dir);
+    const script = join(dir, "deaf.mjs");
+    writeFileSync(script, 'process.stdout.write("done");\n');
+
+    // Act
+    const exit = await runSandboxed(
+      { bwrap: process.execPath, prefixArgs: [script], clock: fixedClock(0) },
+      {
+        command: ["true"],
+        workDir: dir,
+        stdin: "x".repeat(8 * 1024 * 1024),
+        timeoutMs: 20_000,
+        outputBytes: 1024,
+      },
+    );
+
+    // Assert
+    expect(exit).toMatchObject({ code: 0, stdout: "done", timedOut: false });
+  });
 });
