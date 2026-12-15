@@ -31,12 +31,15 @@ const ANSWER: EvalAnswer = {
   pitfalls: [{ node_id: "pit-overflow", evidence: "int sum overflows" }],
   writeup_review: {
     logical_gaps: ["Missing proof of monotonicity."],
-    unclear_points: [],
+    unclear_points: ["Base case is omitted."],
   },
   socratic_questions: ["Can the sum exceed 2^31 - 1?"],
 };
 
-function makeRunner(agent: "agy" | "claude", calls: { agent: string; model: string; effort: string }[]): AgentRunner {
+function makeRunner(
+  agent: "agy" | "claude",
+  calls: { agent: string; model: string; effort: string }[],
+): AgentRunner {
   return {
     agent,
     run<T>(call: AgentCall<T>) {
@@ -116,7 +119,17 @@ describe("lubu eval", () => {
     const byAttemptCached = await runEval(
       home,
       comp,
-      [String(attemptId), "--agent", "claude", "--model", "opus", "--effort", "high", "--path", comp],
+      [
+        String(attemptId),
+        "--agent",
+        "claude",
+        "--model",
+        "opus",
+        "--effort",
+        "high",
+        "--path",
+        comp,
+      ],
       calls,
     );
     const byPathAgy = await runEval(
@@ -160,5 +173,113 @@ describe("lubu eval", () => {
     expect(badEffort.err).toContain("--effort");
     expect(noClaude.code).not.toBe(0);
     expect(noClaude.err).toContain("claude");
+  });
+
+  it("eval command covers dry-run, force, explicit writeup, config defaults and error paths", async () => {
+    // Arrange
+    const { home, comp, attemptId } = await setupEnv();
+    const calls: { agent: string; model: string; effort: string }[] = [];
+    const customWriteup = join(comp, "custom.md");
+    writeFileSync(customWriteup, "# Custom\n");
+    writeFileSync(
+      join(home, "config.yaml"),
+      "agents:\n  eval:\n    agent: claude\n    model: opus\n    effort: medium\n",
+    );
+
+    // Act
+    const dry = await runEval(
+      home,
+      comp,
+      [String(attemptId), "--dry-run", "--writeup", customWriteup],
+      calls,
+    );
+    const forced = await runEval(home, comp, [String(attemptId), "--force", "--path", comp], calls);
+    const missingId = await runEval(home, comp, ["99999"], calls);
+    const missingPath = await runEval(home, comp, ["contest/cf/2293/z.cpp", "--path", comp], calls);
+
+    // Assert
+    expect(dry.code).toBe(0);
+    expect(dry.out).toContain("dry run:");
+    expect(forced.code).toBe(0);
+    expect(calls).toEqual([{ agent: "claude", model: "opus", effort: "medium" }]);
+    expect(missingId.code).not.toBe(0);
+    expect(missingPath.code).not.toBe(0);
+
+    // Also cover minimal answer (empty bottlenecks/pitfalls, null writeup_review) and failed outcome
+    const home2 = tempDir("lubu-eval-cli-min-");
+    const db2 = openDatabase(join(home2, "lubu.db"));
+    await migrateToLatest(db2);
+    const stored2 = storeCode(home2, Buffer.from("int main(){}\n"), "cpp");
+    const id2 = await seedAttempt(db2, {
+      problem: "cf:1A",
+      origin: "submit",
+      verdict: "AC",
+      sha: stored2.sha256,
+    });
+    const id3 = await seedAttempt(db2, {
+      problem: "cf:1B",
+      origin: "submit",
+      verdict: "AC",
+      sha: stored2.sha256,
+      sourceRef: "stray/file.cpp",
+    });
+    await db2.destroy();
+    const io2 = { out: "", err: "" };
+    const minimal: EvalAnswer = {
+      summary: "Clean.",
+      time_complexity: "O(1)",
+      space_complexity: "O(1)",
+      bottlenecks: [],
+      pitfalls: [],
+      writeup_review: null,
+      socratic_questions: ["Does it handle n=1?"],
+    };
+    const deps2: ProgramDeps = {
+      clock: fixedClock(Date.UTC(2026, 11, 14, 22)),
+      env: { ...hermeticGitEnv(), LUBU_HOME: home2 },
+      cwd: comp,
+      judgeGet: fixtureGet(),
+      sleep: () => Promise.resolve(),
+      runner: {
+        agent: "agy",
+        run<T>(call: AgentCall<T>) {
+          const parsed = call.schema.parse(minimal);
+          return Promise.resolve({
+            status: "ok",
+            output: parsed,
+            raw: JSON.stringify(parsed),
+            usage: null,
+          });
+        },
+      },
+      claudeRunner: {
+        agent: "claude",
+        run() {
+          return Promise.resolve({ status: "quota", raw: "", error: "quota exceeded" });
+        },
+      },
+    };
+    const prog2 = buildProgram({ out: (t) => (io2.out += t), err: (t) => (io2.err += t) }, deps2);
+    prog2.exitOverride();
+    await prog2.parseAsync(["node", "lubu", "eval", String(id2), "--path", comp]);
+    await prog2.parseAsync(["node", "lubu", "eval", String(id3), "--path", comp]);
+    expect(io2.out).toContain("Clean.");
+    let failCode = 0;
+    try {
+      await prog2.parseAsync([
+        "node",
+        "lubu",
+        "eval",
+        String(id2),
+        "--agent",
+        "claude",
+        "--path",
+        comp,
+      ]);
+    } catch (e) {
+      if (e instanceof CommanderError) failCode = e.exitCode;
+    }
+    expect(failCode).not.toBe(0);
+    expect(io2.err).toContain("quota exceeded");
   });
 });

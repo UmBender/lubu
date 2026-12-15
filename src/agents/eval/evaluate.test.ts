@@ -24,7 +24,11 @@ async function setup() {
   dirs.push(dataDir);
   const db = openDatabase(":memory:");
   await migrateToLatest(db);
-  const stored = storeCode(dataDir, Buffer.from("#include <iostream>\nint main(){int s=0;}\n"), "cpp");
+  const stored = storeCode(
+    dataDir,
+    Buffer.from("#include <iostream>\nint main(){int s=0;}\n"),
+    "cpp",
+  );
   const attemptId = await seedAttempt(db, {
     problem: "cf:2293B",
     origin: "submit",

@@ -1,13 +1,28 @@
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Kysely } from "kysely";
-import type { Clock } from "../../core/clock.ts";
+import { isoNow, type Clock } from "../../core/clock.ts";
 import type { Database } from "../../store/schema.ts";
 import type { Taxonomy } from "../../taxonomy/types.ts";
 import type { AgentRunner, Effort } from "../runner.ts";
-import type { EvalAnswer } from "./schema.ts";
+import {
+  EVAL_SCHEMA_ID,
+  EVAL_SCHEMA_VERSION,
+  EvalAnswerSchema,
+  type EvalAnswer,
+} from "./schema.ts";
+import { validateEval } from "./validate.ts";
+
+// Static attempt evaluator (`lubu eval`, T07a, ADR-T07a-1).
 
 export const DEFAULT_EVAL_AGY_MODEL = "gemini-4-neon-high";
 export const DEFAULT_EVAL_CLAUDE_MODEL = "opus";
 export const DEFAULT_EVAL_EFFORT: Effort = "high";
+
+const PROMPT_ID = EVAL_SCHEMA_ID;
+const PROMPT_VERSION = EVAL_SCHEMA_VERSION;
+const CALL_TIMEOUT_MS = 10 * 60 * 1000;
 
 export interface EvaluateOptions {
   db: Kysely<Database>;
@@ -28,6 +43,222 @@ export type EvaluateOutcome =
   | { status: "dry-run"; attemptId: number; problemId: string; prompt: string }
   | { status: "failed" | "quota"; attemptId: number; problemId: string; error: string };
 
-export function evaluateAttempt(_options: EvaluateOptions): Promise<EvaluateOutcome> {
-  return Promise.reject(new Error("todo"));
+function inputHash(parts: {
+  attemptId: number;
+  codeSha: string;
+  verdict: string;
+  writeup: string | null;
+  effort: Effort;
+}): string {
+  return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+}
+
+function renderPrompt(input: {
+  problemId: string;
+  problemName: string | null;
+  verdict: string;
+  language: string | null;
+  code: string;
+  writeup: string | null;
+  taxonomy: Taxonomy;
+}): string {
+  const pitfalls = [...input.taxonomy.nodes.values()]
+    .filter((n) => n.dimension === "pitfall")
+    .map((n) => `- ${n.id}: ${n.name} — ${n.description}`)
+    .join("\n");
+  const writeupBlock =
+    input.writeup === null
+      ? "No writeup.md provided; set writeup_review to null."
+      : `Writeup to review for logical gaps and unclear points (populate writeup_review):\n---\n${input.writeup}\n---`;
+  return [
+    "You are a competitive programming coach evaluating a student's attempt.",
+    "Use a Socratic approach: NEVER provide corrected code, fixed code snippets, or a full rewrite.",
+    "Point out complexity, pitfalls (using ONLY node_ids from the pitfall list below), logical gaps in any writeup, and ask targeted Socratic questions so the student can discover and build the fix themselves.",
+    "",
+    `Problem: ${input.problemId}${input.problemName ? ` (${input.problemName})` : ""}`,
+    `Verdict: ${input.verdict}`,
+    `Language: ${input.language ?? "unknown"}`,
+    "",
+    "Code:",
+    "```",
+    input.code,
+    "```",
+    "",
+    writeupBlock,
+    "",
+    "Allowed pitfall node_ids:",
+    pitfalls,
+  ].join("\n");
+}
+
+/** Evaluates one stored attempt, caching in `agent_run` + `evaluation`. */
+export async function evaluateAttempt(options: EvaluateOptions): Promise<EvaluateOutcome> {
+  const { db, dataDir, taxonomy, runner, clock, attemptId, model, effort, writeup } = options;
+  const attempt = await db
+    .selectFrom("attempt as a")
+    .innerJoin("problem as p", "p.id", "a.problem_id")
+    .select([
+      "a.id",
+      "a.problem_id",
+      "a.verdict",
+      "a.language",
+      "a.code_sha256",
+      "a.code_path",
+      "p.name as problem_name",
+    ])
+    .where("a.id", "=", attemptId)
+    .executeTakeFirst();
+  if (attempt === undefined) {
+    return { status: "failed", attemptId, problemId: "", error: `attempt ${attemptId} not found` };
+  }
+  if (attempt.code_path === null || attempt.code_sha256 === null) {
+    return {
+      status: "failed",
+      attemptId,
+      problemId: attempt.problem_id,
+      error: `attempt ${attemptId} has no stored source code`,
+    };
+  }
+  const codeFile = join(dataDir, attempt.code_path);
+  if (!existsSync(codeFile)) {
+    return {
+      status: "failed",
+      attemptId,
+      problemId: attempt.problem_id,
+      error: `stored code file missing: ${attempt.code_path}`,
+    };
+  }
+  const code = readFileSync(codeFile, "utf8");
+  const hash = inputHash({
+    attemptId,
+    codeSha: attempt.code_sha256,
+    verdict: attempt.verdict,
+    writeup,
+    effort,
+  });
+
+  if (options.force !== true && options.dryRun !== true) {
+    const cached = await db
+      .selectFrom("evaluation as e")
+      .innerJoin("agent_run as r", "r.id", "e.agent_run_id")
+      .select(["e.result_json"])
+      .where("e.attempt_id", "=", attemptId)
+      .where("e.schema_id", "=", EVAL_SCHEMA_ID)
+      .where("e.schema_version", "=", EVAL_SCHEMA_VERSION)
+      .where("r.agent", "=", runner.agent)
+      .where("r.model", "=", model)
+      .where("r.prompt_id", "=", PROMPT_ID)
+      .where("r.prompt_version", "=", PROMPT_VERSION)
+      .where("r.input_sha256", "=", hash)
+      .where("r.status", "=", "ok")
+      .orderBy("e.id", "desc")
+      .executeTakeFirst();
+    if (cached !== undefined) {
+      const parsed = EvalAnswerSchema.parse(JSON.parse(cached.result_json));
+      return { status: "cached", attemptId, problemId: attempt.problem_id, result: parsed };
+    }
+  }
+
+  const prompt = renderPrompt({
+    problemId: attempt.problem_id,
+    problemName: attempt.problem_name,
+    verdict: attempt.verdict,
+    language: attempt.language,
+    code,
+    writeup,
+    taxonomy,
+  });
+  if (options.dryRun === true) {
+    return { status: "dry-run", attemptId, problemId: attempt.problem_id, prompt };
+  }
+
+  const startedAt = isoNow(clock);
+  const res = await runner.run({
+    model,
+    effort,
+    prompt,
+    schema: EvalAnswerSchema,
+    timeoutMs: CALL_TIMEOUT_MS,
+  });
+  const finishedAt = isoNow(clock);
+
+  if (res.status !== "ok") {
+    const dbStatus = res.status === "invalid-output" ? "invalid-output" : "failed";
+    await db
+      .insertInto("agent_run")
+      .values({
+        agent: runner.agent,
+        model,
+        prompt_id: PROMPT_ID,
+        prompt_version: PROMPT_VERSION,
+        input_sha256: hash,
+        status: dbStatus,
+        output_json: null,
+        raw_output: res.raw,
+        error: res.error,
+        started_at: startedAt,
+        finished_at: finishedAt,
+      })
+      .execute();
+    return {
+      status: res.status === "quota" ? "quota" : "failed",
+      attemptId,
+      problemId: attempt.problem_id,
+      error: res.error,
+    };
+  }
+
+  const checked = validateEval(res.output, taxonomy);
+  if (!checked.ok) {
+    await db
+      .insertInto("agent_run")
+      .values({
+        agent: runner.agent,
+        model,
+        prompt_id: PROMPT_ID,
+        prompt_version: PROMPT_VERSION,
+        input_sha256: hash,
+        status: "invalid-output",
+        output_json: null,
+        raw_output: res.raw,
+        error: checked.error,
+        started_at: startedAt,
+        finished_at: finishedAt,
+      })
+      .execute();
+    return { status: "failed", attemptId, problemId: attempt.problem_id, error: checked.error };
+  }
+
+  const resultJson = JSON.stringify(checked.value);
+  const runRow = await db
+    .insertInto("agent_run")
+    .values({
+      agent: runner.agent,
+      model,
+      prompt_id: PROMPT_ID,
+      prompt_version: PROMPT_VERSION,
+      input_sha256: hash,
+      status: "ok",
+      output_json: resultJson,
+      raw_output: res.raw,
+      error: null,
+      started_at: startedAt,
+      finished_at: finishedAt,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+
+  await db
+    .insertInto("evaluation")
+    .values({
+      attempt_id: attemptId,
+      agent_run_id: runRow.id,
+      schema_id: EVAL_SCHEMA_ID,
+      schema_version: EVAL_SCHEMA_VERSION,
+      result_json: resultJson,
+      created_at: finishedAt,
+    })
+    .execute();
+
+  return { status: "evaluated", attemptId, problemId: attempt.problem_id, result: checked.value };
 }

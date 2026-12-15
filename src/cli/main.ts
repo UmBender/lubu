@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { createInterface } from "node:readline/promises";
 import { CommanderError } from "commander";
 import { systemClock } from "../core/clock.ts";
-import { agyRunner } from "../agents/runner.ts";
+import { agyRunner, claudeRunner } from "../agents/runner.ts";
 import { fetchGet, realSleep } from "../judges/fetch.ts";
 import type { CompanionListener } from "./listen.ts";
 import { buildProgram } from "./program.ts";
@@ -70,6 +70,10 @@ const program = buildProgram(
     judgeGet: fetchGet,
     sleep: realSleep,
     runner: agyRunner({ command: process.env["LUBU_AGY_BIN"] ?? "agy", env: process.env }),
+    claudeRunner: claudeRunner({
+      command: process.env["LUBU_CLAUDE_BIN"] ?? "claude",
+      env: process.env,
+    }),
     listenCompanion: httpListenCompanion,
     ...(process.stdin.isTTY ? { ask: askTerminal } : {}),
   },

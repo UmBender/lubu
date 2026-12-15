@@ -137,8 +137,104 @@ export function agyRunner(options: AgyOptions): AgentRunner {
   };
 }
 
-export function claudeRunner(_options: AgyOptions): AgentRunner {
-  throw new Error("todo");
+const ClaudeEnvelope = z.object({
+  type: z.string().optional(),
+  subtype: z.string().optional(),
+  is_error: z.boolean().optional(),
+  result: z.string().optional(),
+  structured_output: z.unknown().optional(),
+  usage: z.object({ input_tokens: z.number(), output_tokens: z.number() }).loose().optional(),
+});
+
+export function claudeRunner(options: AgyOptions): AgentRunner {
+  return {
+    agent: "claude",
+    async run<T>(call: AgentCall<T>): Promise<AgentResult<T>> {
+      const dir = mkdtempSync(join(tmpdir(), "lubu-claude-"));
+      try {
+        const args = [
+          ...(options.prefixArgs ?? []),
+          "-p",
+          call.prompt,
+          "--model",
+          call.model,
+          "--effort",
+          call.effort,
+          "--output-format",
+          "json",
+          "--json-schema",
+          JSON.stringify(z.toJSONSchema(call.schema)),
+          "--tools",
+          "",
+          "--no-session-persistence",
+        ];
+        const exit = await runProcess(options.command, args, {
+          cwd: dir,
+          env: options.env ?? {},
+          timeoutMs: call.timeoutMs,
+        });
+        return interpretClaude(exit, call);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  };
+}
+
+function interpretClaude<T>(exit: Exit, call: AgentCall<T>): AgentResult<T> {
+  const raw = exit.stdout;
+  if (exit.spawnError !== null) return { status: "failed", raw, error: exit.spawnError.message };
+  if (exit.timedOut) {
+    return { status: "failed", raw, error: `time limit of ${call.timeoutMs} ms reached` };
+  }
+  if (exit.code !== 0) {
+    const text = `${exit.stderr}\n${exit.stdout}`;
+    if (QUOTA.test(text)) return { status: "quota", raw, error: tail(text) };
+    return { status: "failed", raw, error: `exit code ${exit.code}: ${tail(exit.stderr)}` };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { status: "invalid-output", raw, error: "the agent did not answer JSON" };
+  }
+  const envelope = ClaudeEnvelope.safeParse(parsed);
+  if (!envelope.success) {
+    return { status: "invalid-output", raw, error: "unexpected claude envelope" };
+  }
+  const {
+    is_error: isError,
+    result: textResult,
+    structured_output: structured,
+    usage,
+  } = envelope.data;
+  if (isError === true) {
+    const text = `${textResult ?? ""}\n${exit.stderr}`;
+    if (QUOTA.test(text)) return { status: "quota", raw, error: tail(text) };
+    return { status: "failed", raw, error: `claude error: ${tail(textResult ?? "")}` };
+  }
+  let answer: unknown = structured;
+  if (answer === undefined) {
+    try {
+      answer = JSON.parse(textResult ?? "");
+    } catch {
+      return { status: "invalid-output", raw, error: "the answer is not JSON" };
+    }
+  }
+  const answerText = JSON.stringify(answer);
+  const result = call.schema.safeParse(answer);
+  if (!result.success) {
+    return { status: "invalid-output", raw: answerText, error: result.error.message };
+  }
+  return {
+    status: "ok",
+    output: result.data,
+    raw: answerText,
+    usage:
+      usage === undefined
+        ? null
+        : { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens },
+  };
 }
 
 function interpret<T>(exit: Exit, call: AgentCall<T>): AgentResult<T> {
