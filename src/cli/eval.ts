@@ -91,7 +91,7 @@ async function resolveAttemptTarget(
   }
   const normalized = posix.normalize(target);
   const rel = relative(repo, resolve(cwd, target)).split("\\").join("/");
-  const candidates = rel === normalized ? [normalized] : [normalized, rel];
+  const candidates = [...new Set([normalized, rel])];
   const row = await db
     .selectFrom("attempt")
     .select(["id", "source_ref"])
@@ -171,7 +171,7 @@ export async function evalCommand(
       );
       return;
     }
-    if (outcome.status === "failed" || outcome.status === "quota") {
+    if ("error" in outcome) {
       throw new Error(outcome.error);
     }
     io.out(renderEvaluation(outcome.problemId, outcome.attemptId, outcome.status, outcome.result));

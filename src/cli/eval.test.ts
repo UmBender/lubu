@@ -223,6 +223,13 @@ describe("lubu eval", () => {
       sha: stored2.sha256,
       sourceRef: "stray/file.cpp",
     });
+    const id4 = await seedAttempt(db2, {
+      problem: "cf:1C",
+      origin: "submit",
+      verdict: "AC",
+      sha: stored2.sha256,
+      sourceRef: "contest/cf/2294/a.cpp",
+    });
     await db2.destroy();
     const io2 = { out: "", err: "" };
     const minimal: EvalAnswer = {
@@ -263,6 +270,7 @@ describe("lubu eval", () => {
     prog2.exitOverride();
     await prog2.parseAsync(["node", "lubu", "eval", String(id2), "--path", comp]);
     await prog2.parseAsync(["node", "lubu", "eval", String(id3), "--path", comp]);
+    await prog2.parseAsync(["node", "lubu", "eval", String(id4), "--path", comp]);
     expect(io2.out).toContain("Clean.");
     let failCode = 0;
     try {
