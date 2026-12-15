@@ -137,6 +137,10 @@ export function agyRunner(options: AgyOptions): AgentRunner {
   };
 }
 
+export function claudeRunner(_options: AgyOptions): AgentRunner {
+  throw new Error("todo");
+}
+
 function interpret<T>(exit: Exit, call: AgentCall<T>): AgentResult<T> {
   const raw = exit.stdout;
   if (exit.spawnError !== null) return { status: "failed", raw, error: exit.spawnError.message };

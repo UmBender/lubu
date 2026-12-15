@@ -93,6 +93,8 @@ export interface ProgramDeps {
   sleep: Sleep;
   /** The agent runner (agy in main.ts, a fake in tests). */
   runner: AgentRunner;
+  /** Optional Claude Code runner (`claude -p`), wired in main.ts. */
+  claudeRunner?: AgentRunner;
   /** Asks the person at the terminal; absent when there is no terminal. */
   ask?: (question: string) => Promise<string>;
   /** Local HTTP listener for Competitive Companion (main.ts wires node:http). */
