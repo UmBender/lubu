@@ -214,7 +214,8 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   sem a linha é local de verdade e não aparece. O banco não guarda por que o
   `sync` não resolveu, então nenhum motivo é mostrado. É o grupo onde entram
   os próximos reparos (T19e).
-- `lubu fix resolve <local-id> <alvo> [--dry-run]` liga um provisório
+- `lubu fix resolve <local-id> <alvo> [--dry-run] [--write-override
+  [--reason <texto>] [--overrides <arquivo>]]` liga um provisório
   pendente ao problema real (ADR-T19c-1), só no banco, pelo mesmo caminho do
   `sync judges`: move tentativas, rótulos e itens do plano, grava o alias com
   fonte `lubu-fix`, sobe a confiança para `exact` e apaga o provisório e a
@@ -223,8 +224,17 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   mínimo do id (nenhum contest é inventado). Recusa, sem alterar nada, um id
   que não é `local:`, inexistente, já resolvido (diz em qual problema), sem
   pendência ou um alvo `local:`. `--dry-run` mostra o que seria movido e não
-  grava. Não pede confirmação e não há como desfazer; não escreve em
-  `data/comp-overrides.yaml`.
+  grava. Não pede confirmação e não há como desfazer. Com `--write-override`
+  (ADR-T19e-1) acrescenta também a `data/comp-overrides.yaml` (ou ao
+  `--overrides`) uma entrada `path`/`problem`/`reason` por arquivo do comp
+  ligado ao provisório (`source_ref` relativo das tentativas `comp`, `commit`
+  e `submit`), para a identidade sobreviver a um banco recriado: edita o YAML
+  sem perder comentários, ordem nem entradas, não repete uma entrada igual,
+  recusa antes de mudar qualquer coisa um arquivo com outra identidade para o
+  mesmo caminho (ou sem nenhum arquivo do comp), e escreve o arquivo por
+  arquivo temporário e `rename` como último passo da transação, então uma
+  falha na escrita desfaz o banco. `--dry-run` lista as entradas; o arquivo
+  não é commitado.
 - `lubu fix label <problema> [<nó>…] [--secondary <nó>…] [--clear]` grava os
   rótulos manuais de um problema (ADR-T19d-1), que vencem os de agente e de
   judge (ADR-T03-3). Os nós posicionais são `primary` e os de `--secondary`

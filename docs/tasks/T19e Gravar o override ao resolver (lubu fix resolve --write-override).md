@@ -1,7 +1,7 @@
 ---
 id: T19e
 title: Gravar o override ao resolver (lubu fix resolve --write-override)
-status: in-progress
+status: review
 wave: 5
 branch: task/T19e-fix-write-override
 depends_on: [T19d]
@@ -65,11 +65,11 @@ Módulo novo `src/ingest/overrides-edit.ts` (testes ao lado). Os testes de
 ## Subtasks (one commit each)
 
 - [x] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -81,3 +81,9 @@ Módulo novo `src/ingest/overrides-edit.ts` (testes ao lado). Os testes de
 
 - 2026-12-16: nota criada ao dividir a T19 em tasks menores.
 - 2026-12-16: spec detalhada, ADR-T19e-1 aceito. Ramificada de `task/T19d-fix-label` (batch).
+- 2026-12-16: implementada. `src/ingest/overrides-edit.ts` (`compPathsOf`, `planOverrideEntries`, `appendOverrides` com `parseDocument` e `lineWidth: 0`, `writeOverridesFile`); `manualResolve` ganhou `options.overrides` e `report.overrides`; `fix resolve` ganhou `--write-override`, `--reason` e `--overrides`. A `yaml` instalada (2.9.1) preserva comentários, então não houve bloqueio. O texto do arquivo real do repositório continua como prefixo depois do acréscimo (teste "keeps its text as the start").
+- 2026-12-16: teste corrigido em commit próprio (`test(T19e): keep the report shape without overrides`): o teste novo esperava `overrides: null` no relatório sem a opção, mas o teste antigo compara o relatório inteiro com `toEqual`; o campo agora é opcional e ausente. Só a expectativa nova, ainda vermelha, mudou.
+- 2026-12-16: `UNATTENDED CHOICE:` `--reason` e `--overrides` sem `--write-override` são recusados em vez de ignorados (ADR-T19e-1). O comando do dry run sem `--overrides` lê o arquivo real do repositório (só leitura) e é coberto por um teste que confere que ele não muda.
+- 2026-12-16: janela residual (ADR-T19e-1): o `rename` acontece antes do `commit` do banco; se o commit falhar depois, o arquivo já tem uma entrada correta e inofensiva.
+- 2026-12-16: gates: `pnpm check` verde (147 arquivos, 1081 testes) e `pnpm coverage` verde; os limiares de `src/ingest` e `src/cli` ficaram como estavam (já abaixo do medido, `src/cli` em 100%). `pnpm test:fuzz` não roda na sessão do batch: o dono deve rodá-lo (inclui `overrides-edit.prop.test.ts`).
+- Para o dono conferir à mão: `lubu fix resolve <local> <alvo> --write-override --dry-run` num problema real e, depois de gravar, o diff de `data/comp-overrides.yaml`.
