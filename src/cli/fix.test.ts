@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CommanderError } from "commander";
 import type { Kysely } from "kysely";
@@ -244,6 +244,21 @@ describe("lubu fix list", () => {
     // Assert
     expect(res.code).toBe(0);
     expect(res.out).toBe("no provisional problems waiting for an identity\n");
+  });
+
+  it("fix list given a data folder that is a file fails with a message and exits non-zero", async () => {
+    // Arrange
+    const dir = tempDir("lubu-fix-cli-");
+    const file = join(dir, "not-a-folder");
+    writeFileSync(file, "x");
+
+    // Act
+    const res = await lubu(file, ["fix", "list"]);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.out).toBe("");
+    expect(res.err).toContain("not-a-folder");
   });
 
   it("fix list writes nothing to the database", async () => {
