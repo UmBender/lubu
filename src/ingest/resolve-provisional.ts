@@ -66,11 +66,90 @@ export async function replaceAttempt(
  * records the alias and deletes the provisional problem and its lookup. The
  * target must exist and be another problem.
  */
-export function resolveProvisional(
-  _trx: Transaction<Database>,
-  _localId: string,
-  _target: string,
-  _options: ResolveOptions,
+export async function resolveProvisional(
+  trx: Transaction<Database>,
+  localId: string,
+  target: string,
+  options: ResolveOptions,
 ): Promise<void> {
-  throw new Error("todo");
+  const attempts = await trx
+    .selectFrom("attempt")
+    .select(["id", "origin", "code_sha256"])
+    .where("problem_id", "=", localId)
+    .execute();
+  for (const attempt of attempts) {
+    // Only what was derived from the comp is a copy; what I submitted stays.
+    const derived = attempt.origin === "comp" || attempt.origin === "commit";
+    const original =
+      attempt.code_sha256 === null || !derived
+        ? undefined
+        : await trx
+            .selectFrom("attempt")
+            .select("id")
+            .where("problem_id", "=", target)
+            .where("code_sha256", "=", attempt.code_sha256)
+            .where((eb) =>
+              eb.or([
+                eb("origin", "in", ["comp", "commit"]),
+                eb.and([eb("origin", "=", "submit"), eb("verdict", "=", "AC")]),
+              ]),
+            )
+            .orderBy("id")
+            .executeTakeFirst();
+    if (original !== undefined) {
+      await replaceAttempt(trx, attempt.id, original.id);
+    } else {
+      await trx
+        .updateTable("attempt")
+        .set(
+          options.raiseToExact
+            ? { problem_id: target, identity_confidence: "exact" }
+            : { problem_id: target },
+        )
+        .where("id", "=", attempt.id)
+        .execute();
+    }
+  }
+  // A label the target already has (same node and source) is dropped.
+  await trx
+    .deleteFrom("problem_label as l")
+    .where("l.problem_id", "=", localId)
+    .where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom("problem_label as t")
+          .select("t.id")
+          .where("t.problem_id", "=", target)
+          .whereRef("t.node_id", "=", "l.node_id")
+          .whereRef("t.source", "=", "l.source"),
+      ),
+    )
+    .execute();
+  await trx
+    .updateTable("problem_label")
+    .set({ problem_id: target })
+    .where("problem_id", "=", localId)
+    .execute();
+  await trx
+    .updateTable("plan_item")
+    .set({ problem_id: target })
+    .where("problem_id", "=", localId)
+    .execute();
+  await trx
+    .updateTable("problem_alias")
+    .set({ problem_id: target })
+    .where("problem_id", "=", localId)
+    .execute();
+  await trx
+    .insertInto("problem_alias")
+    .values({
+      alias: localId,
+      problem_id: target,
+      source: options.aliasSource,
+      created_at: options.now,
+    })
+    .onConflict((oc) => oc.column("alias").doUpdateSet({ problem_id: target }))
+    .execute();
+  await trx.deleteFrom("problem_lookup").where("problem_id", "=", localId).execute();
+  await trx.deleteFrom("problem").where("id", "=", localId).execute();
 }
