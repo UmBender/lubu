@@ -5,6 +5,7 @@ import type { Kysely } from "kysely";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   attemptRows,
+  CF_PROBLEM_URL,
   cleanup,
   memoryDb,
   SEED_STAMP,
@@ -290,7 +291,7 @@ describe("manualResolve creates a target missing from the database", () => {
     const db = await provisionalDb(false);
 
     // Act
-    const report = await resolve(db, "https://codeforces.com/contest/2154/problem/B");
+    const report = await resolve(db, CF_PROBLEM_URL);
 
     // Assert
     expect(report.target).toBe("cf:2154B");

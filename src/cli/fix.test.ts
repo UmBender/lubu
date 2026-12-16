@@ -366,6 +366,31 @@ describe("lubu fix resolve", () => {
     expect(state.problems.map((p) => p.id)).toEqual(["cf:1A"]);
   });
 
+  it("fix resolve given a target in the catalog says it created it from the catalog", async () => {
+    // Arrange
+    const dir = await resolveHome(false);
+    const db = openDatabase(join(dir, "lubu.db"));
+    await db
+      .insertInto("catalog_problem")
+      .values({
+        site: "cf",
+        code: "1A",
+        contest_id: null,
+        idx: "A",
+        name: "Water",
+        updated_at: SEED_STAMP,
+      })
+      .execute();
+    await db.destroy();
+
+    // Act
+    const res = await lubu(dir, ["fix", "resolve", "local:round-1-a", "cf:1A"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out.split("\n")[1]).toBe("  created cf:1A from the catalog");
+  });
+
   it("fix resolve --dry-run says what would happen and writes nothing", async () => {
     // Arrange
     const dir = await resolveHome(false);
