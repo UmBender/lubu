@@ -1,7 +1,7 @@
 ---
 id: T07c
 title: Stress test e contraexemplo mínimo no avaliador
-status: review
+status: done
 wave: 2
 branch: task/T07c-eval-stress-test
 depends_on: [T07b]
@@ -140,3 +140,4 @@ Decisões em [[ADR-T07c-1 Stress test and counterexample in lubu eval]].
 - Para o dono conferir à mão: `lubu eval --stress` em um `WA` real com cada
   agente; ver se o contraexemplo está certo (a entrada respeita o enunciado e a
   resposta esperada é a correta) e se as perguntas não entregam o conserto.
+- 2026-12-16: integrada na `main` com `git merge --no-ff` e marcada como `done`.
