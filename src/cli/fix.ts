@@ -75,6 +75,11 @@ export async function fixListCommand(
 
 export interface FixResolveOptions {
   dryRun?: boolean;
+  writeOverride?: boolean;
+  /** The reason of the override entries (needs `writeOverride`). */
+  reason?: string;
+  /** The overrides file (needs `writeOverride`). */
+  overrides?: string;
 }
 
 /** The text of a resolution: in the conditional for a dry run, else in the past. */
@@ -219,6 +224,12 @@ export function registerFixCommands(program: Command, io: Output, deps: ProgramD
     .argument("<local-id>", "the provisional problem (local:<...>)")
     .argument("<target>", "the real problem: <site>:<code>, a number like 2154B, or its URL")
     .option("--dry-run", "show what would move and write nothing")
+    .option("--write-override", "also record the identity of its comp files in the overrides file")
+    .option("--reason <text>", "the reason of the override entries (needs --write-override)")
+    .option(
+      "--overrides <file>",
+      "overrides file for --write-override (default: data/comp-overrides.yaml)",
+    )
     .action(async (local: string, target: string, options: FixResolveOptions, command: Command) => {
       try {
         await fixResolveCommand(io, deps, local, target, options);

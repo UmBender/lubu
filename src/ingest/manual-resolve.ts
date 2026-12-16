@@ -3,6 +3,7 @@ import type { Database } from "../store/schema.ts";
 import { problemFromText, type ProblemContext } from "./capture-problem.ts";
 import type { Identity } from "./identity.ts";
 import { ensureProblemRows, followAlias } from "./problem-rows.ts";
+import type { NewOverride } from "./overrides-edit.ts";
 import { resolveProvisional } from "./resolve-provisional.ts";
 
 // Resolving a provisional problem by hand, with the resolution of the sync
@@ -11,11 +12,32 @@ import { resolveProvisional } from "./resolve-provisional.ts";
 /** A refusal: the message says why, and nothing was changed. */
 export class ManualResolveError extends Error {}
 
+/** Where and how to record the identity in an overrides file (ADR-T19e-1). */
+export interface OverridesTarget {
+  /** The overrides file to append to. */
+  path: string;
+  /** Why; the default cites the provisional id. */
+  reason?: string;
+  /** How the file is written; tests swap it. Default `writeOverridesFile`. */
+  write?: (path: string, text: string) => void;
+}
+
 export interface ManualResolveOptions {
   /** ISO 8601. */
   now: string;
   /** Measure the result, then undo it. */
   dryRun: boolean;
+  /** Also record the identity of the comp files in this overrides file. */
+  overrides?: OverridesTarget;
+}
+
+/** The overrides entries of a resolution that asked for them. */
+export interface OverridesReport {
+  path: string;
+  /** Entries written (or, in a dry run, that would be). */
+  added: NewOverride[];
+  /** Equal entries the file already had. */
+  present: NewOverride[];
 }
 
 /** What a resolution did (or, in a dry run, would do). */
@@ -33,6 +55,8 @@ export interface ManualResolveReport {
   planItems: number;
   /** Older aliases that now point to the target. */
   aliases: number;
+  /** Present only when an overrides file was asked for. */
+  overrides?: OverridesReport;
 }
 
 /** Ends the transaction of a dry run, carrying what it measured. */
