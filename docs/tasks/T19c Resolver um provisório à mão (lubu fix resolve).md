@@ -1,7 +1,7 @@
 ---
 id: T19c
 title: Resolver um provisório à mão (lubu fix resolve)
-status: in-progress
+status: review
 wave: 3
 branch: task/T19c-fix-resolve
 depends_on: [T19b]
@@ -77,11 +77,11 @@ Critérios e os testes que os provam:
 ## Subtasks (one commit each)
 
 - [x] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -93,3 +93,7 @@ Critérios e os testes que os provam:
 
 - 2026-12-16: nota criada ao dividir a T19 em tasks menores.
 - 2026-12-16: spec escrita; branch criada a partir de `task/T19b-fix-list` (T19b em `review`, não em `main`). ADR-T19c-1 registra: pendente = linha em `problem_lookup`, alvo criado do catálogo ou do mínimo do id, `--dry-run` por transação desfeita. `AGENTS.md` ganha só o parágrafo do comando. `UNATTENDED CHOICE:` um `local:` sem `problem_lookup` é recusado (não é pendente para o `fix list`).
+- 2026-12-16: implementado em `src/ingest/manual-resolve.ts` (`manualResolve`, `ManualResolveError`) e `src/cli/fix.ts` (`renderResolve`, `fixResolveCommand`). `resolveProvisional` da T19a não mudou. O `--dry-run` roda a transação e a desfaz, então as contagens são as da execução real. Alvo que é alias é seguido por `followAlias`; um alias que aponta para um problema inexistente é recusado.
+- 2026-12-16: dois ajustes de teste, sem afrouxar nenhuma asserção: (1) o alias do teste de alvo passou de `cf:1A-old` para `cf:1A-2`, porque o parser de ids de `cf:` põe a última letra em maiúscula e o teste buscava um id que não semeou (commit `test` próprio, antes do código); (2) o teste de URL usa `CF_PROBLEM_URL` de `tests/fixtures/capture.ts`, porque `tests/network.test.ts` proíbe URL real em arquivo de teste. Um teste de CLI a mais cobre o alvo criado do catálogo (`src/cli` fica em 100%).
+- 2026-12-16: gates: `pnpm check` verde (997 testes) e `pnpm coverage` sem `ERROR`; limiares não mudaram (`ingest`: branches 90,47 contra 90). `pnpm test:fuzz` não foi rodado (comando não liberado na sessão sem ninguém): o teste de propriedade novo fixa 30 casos, como os outros que criam um banco por caso; rodar `pnpm test:fuzz` à mão.
+- 2026-12-16: nenhum arquivo fora de *Files owned*. Falta o dono conferir à mão: `lubu fix resolve <local> <alvo> --dry-run` e depois sem a flag, num problema provisório real.
