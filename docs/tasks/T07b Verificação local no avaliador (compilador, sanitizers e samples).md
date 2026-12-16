@@ -1,7 +1,7 @@
 ---
 id: T07b
 title: Verificação local no avaliador (compilador, sanitizers e samples)
-status: review
+status: done
 wave: 1
 branch: task/T07b-eval-local-verify
 depends_on: [T07a, T18]
@@ -140,3 +140,4 @@ obrigatório, limites, flags, chave de cache e interface.
 - Para o dono conferir à mão: `lubu eval` em uma tentativa real que tenha samples
   do `lubu listen`. As avaliações antigas em cache são refeitas na próxima vez
   (versão 2 do prompt).
+- 2026-12-16: integrada na `main` com `git merge --no-ff` e marcada como `done`.
