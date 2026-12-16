@@ -7,10 +7,13 @@ import {
   SEED_STAMP,
   seedAgentRun,
   seedAttempt,
+  seedCause,
   seedCompletedItem,
   seedEvaluation,
   seedProblem,
+  seedRecall,
 } from "../../tests/fixtures/capture.ts";
+import { currentCauses } from "../review/causes.ts";
 import { TABLE_COLUMNS, type Database } from "../store/schema.ts";
 import {
   ATTEMPT_REFERENCES,
@@ -74,6 +77,8 @@ const evaluations = (db: Kysely<Database>) =>
   db.selectFrom("evaluation").select(["id", "attempt_id", "agent_run_id"]).orderBy("id").execute();
 const completions = (db: Kysely<Database>) =>
   db.selectFrom("plan_item").select(["id", "completed_by_attempt_id"]).orderBy("id").execute();
+const brokenReferences = async (db: Kysely<Database>) =>
+  (await sql`select * from pragma_foreign_key_check`.execute(db)).rows;
 
 describe("resolveProvisional", () => {
   it.each(["sync-judges", "lubu-fix"] as const)(
@@ -177,6 +182,31 @@ describe("resolveProvisional", () => {
     ]);
     expect(await completions(db)).toEqual([{ id: item, completed_by_attempt_id: first }]);
   });
+
+  it("resolveProvisional moves the recalls", async () => {
+    // Arrange
+    const db = await provisionalDb();
+    const attempt = await seedAttempt(db, { problem: LOCAL, origin: "comp", sha: SHA_A });
+    const item = await seedCompletedItem(db, LOCAL, attempt);
+    const own = await seedRecall(db, TARGET, { result: "forgot" });
+    const moved = await seedRecall(db, LOCAL, { item });
+
+    // Act
+    await resolve(db);
+
+    // Assert
+    expect(
+      await db
+        .selectFrom("problem_recall")
+        .select(["id", "problem_id", "plan_item_id", "result"])
+        .orderBy("id")
+        .execute(),
+    ).toEqual([
+      { id: own, problem_id: TARGET, plan_item_id: null, result: "forgot" },
+      { id: moved, problem_id: TARGET, plan_item_id: item, result: "remembered" },
+    ]);
+    expect(await brokenReferences(db)).toEqual([]);
+  });
 });
 
 describe("replaceAttempt", () => {
@@ -218,6 +248,31 @@ describe("replaceAttempt", () => {
       { id: movedItem, completed_by_attempt_id: into },
       { id: otherItem, completed_by_attempt_id: other },
     ]);
+  });
+
+  it("replaceAttempt moves the causes and the newest still counts", async () => {
+    // Arrange
+    const db = await memoryDb();
+    const from = await seedAttempt(db, { problem: TARGET, verdict: "WA" });
+    const into = await seedAttempt(db, { problem: TARGET, verdict: "WA" });
+    const older = await seedCause(db, into, { code: "unknown", at: "2026-12-01T00:00:00.000Z" });
+    const newer = await seedCause(db, from, { code: "misread", at: "2026-12-02T00:00:00.000Z" });
+    const fix = await seedCause(db, from, { role: "fix", node: "pit-overflow" });
+
+    // Act
+    await replaceAttempt(db, from, into);
+
+    // Assert
+    expect(
+      await db.selectFrom("attempt_cause").select(["id", "attempt_id"]).orderBy("id").execute(),
+    ).toEqual([
+      { id: older, attempt_id: into },
+      { id: newer, attempt_id: into },
+      { id: fix, attempt_id: into },
+    ]);
+    expect((await currentCauses(db, "failure")).get(into)?.id).toBe(newer);
+    expect((await currentCauses(db, "fix")).get(into)?.id).toBe(fix);
+    expect(await brokenReferences(db)).toEqual([]);
   });
 
   it("replaceAttempt given evaluations of the same agent run keeps the one that stays", async () => {

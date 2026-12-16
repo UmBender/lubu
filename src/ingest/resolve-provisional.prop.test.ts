@@ -7,9 +7,11 @@ import {
   memoryDb,
   seedAgentRun,
   seedAttempt,
+  seedCause,
   seedCompletedItem,
   seedEvaluation,
   seedProblem,
+  seedRecall,
 } from "../../tests/fixtures/capture.ts";
 import { resolveProvisional } from "./resolve-provisional.ts";
 
@@ -88,6 +90,56 @@ describe("resolveProvisional properties", () => {
         expect(kept).toHaveLength(evaluated.size);
         await cleanup();
       }),
+      { numRuns: 50 },
+    );
+  });
+
+  it("resolveProvisional given causes and recalls loses none and leaves no broken reference", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        seeds,
+        fc.array(fc.nat({ max: 9 }), { maxLength: 8 }),
+        fc.array(fc.constantFrom(LOCAL, TARGET), { maxLength: 5 }),
+        async (attempts, causes, recalls) => {
+          // Arrange
+          const db = await memoryDb();
+          await seedProblem(db, LOCAL);
+          await seedProblem(db, TARGET);
+          const ids: number[] = [];
+          for (const { problem, origin, verdict, sha } of attempts) {
+            ids.push(await seedAttempt(db, { problem, origin, verdict, sha }));
+          }
+          const causeIds: number[] = [];
+          for (const index of causes) {
+            const attempt = ids[index];
+            if (attempt !== undefined) causeIds.push(await seedCause(db, attempt));
+          }
+          const recallIds: number[] = [];
+          for (const problem of recalls) recallIds.push(await seedRecall(db, problem));
+
+          // Act
+          await db.transaction().execute((trx) =>
+            resolveProvisional(trx, LOCAL, TARGET, {
+              aliasSource: "lubu-fix",
+              raiseToExact: true,
+              now: "2026-12-16T12:00:00.000Z",
+            }),
+          );
+
+          // Assert
+          const broken = await sql`select * from pragma_foreign_key_check`.execute(db);
+          expect(broken.rows).toEqual([]);
+          const left = await db.selectFrom("attempt_cause").select("id").orderBy("id").execute();
+          expect(left.map((c) => c.id)).toEqual(causeIds);
+          const moved = await db
+            .selectFrom("problem_recall")
+            .select(["id", "problem_id"])
+            .orderBy("id")
+            .execute();
+          expect(moved).toEqual(recallIds.map((id) => ({ id, problem_id: TARGET })));
+          await cleanup();
+        },
+      ),
       { numRuns: 50 },
     );
   });

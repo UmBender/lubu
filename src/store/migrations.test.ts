@@ -501,4 +501,118 @@ describe("database migrations", () => {
     await db.deleteFrom("problem").where("id", "=", "cf:2154B").execute();
     expect(await db.selectFrom("difficulty_estimate").selectAll().execute()).toEqual([]);
   });
+
+  it("attempt cause needs an attempt, a known role and exactly one of node and code", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProblem(db);
+    const { id } = await db
+      .insertInto("attempt")
+      .values(attempt({ origin: "submit", verdict: "WA" }))
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    const insert = (fields: Record<string, unknown>) =>
+      db
+        .insertInto("attempt_cause")
+        .values({
+          attempt_id: id,
+          role: "failure",
+          node_id: null,
+          code: null,
+          note: null,
+          created_at: NOW,
+          ...fields,
+        })
+        .execute();
+
+    // Act: the same answer twice is two rows
+    for (const code of ["misread", "wrong-idea", "implementation", "unknown", "unknown"]) {
+      await insert({ code });
+    }
+    await insert({ role: "fix", node_id: "pit-overflow", note: "long long" });
+
+    // Assert
+    await expect(insert({})).rejects.toThrow(/CHECK/);
+    await expect(insert({ node_id: "pit-overflow", code: "misread" })).rejects.toThrow(/CHECK/);
+    await expect(insert({ code: "tired" })).rejects.toThrow(/CHECK/);
+    await expect(insert({ node_id: "dijkstra" })).rejects.toThrow(/CHECK/);
+    await expect(insert({ role: "guess", code: "misread" })).rejects.toThrow(/CHECK/);
+    await expect(insert({ attempt_id: 999, code: "misread" })).rejects.toThrow(/FOREIGN KEY/);
+    expect(await db.selectFrom("attempt_cause").select("id").execute()).toHaveLength(6);
+  });
+
+  it("problem recall needs a problem, a known result and an existing plan item", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProblem(db);
+    const item = await db
+      .insertInto("plan_item")
+      .values({
+        kind: "review",
+        problem_id: "cf:2154B",
+        reason: "r",
+        generator_version: 1,
+        created_at: NOW,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    const insert = (fields: Record<string, unknown>) =>
+      db
+        .insertInto("problem_recall")
+        .values({
+          problem_id: "cf:2154B",
+          plan_item_id: null,
+          result: "remembered",
+          note: null,
+          created_at: NOW,
+          ...fields,
+        })
+        .execute();
+
+    // Act
+    await insert({});
+    await insert({ result: "forgot", plan_item_id: item.id, note: "the invariant" });
+
+    // Assert
+    await expect(insert({ result: "maybe" })).rejects.toThrow(/CHECK/);
+    await expect(insert({ problem_id: "cf:9999Z" })).rejects.toThrow(/FOREIGN KEY/);
+    await expect(insert({ plan_item_id: 999 })).rejects.toThrow(/FOREIGN KEY/);
+    expect(await db.selectFrom("problem_recall").select("id").execute()).toHaveLength(2);
+  });
+
+  it("review migration given a database with data goes down and up again keeping the old tables", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProblem(db);
+    const { id } = await db
+      .insertInto("attempt")
+      .values(attempt())
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await db
+      .insertInto("attempt_cause")
+      .values({ attempt_id: id, role: "failure", code: "misread", created_at: NOW })
+      .execute();
+    await db
+      .insertInto("problem_recall")
+      .values({ problem_id: "cf:2154B", result: "forgot", created_at: NOW })
+      .execute();
+    const before = await db.selectFrom("attempt").selectAll().execute();
+
+    // Act
+    const down = await createMigrator(db).migrateTo("0006-capture");
+    const without = await tables(db);
+    const up = await migrateToLatest(db);
+
+    // Assert
+    expect(down.error).toBeUndefined();
+    expect(without).not.toContain("attempt_cause");
+    expect(without).not.toContain("problem_recall");
+    expect(up).toEqual(["0007-review"]);
+    expect(await db.selectFrom("attempt").selectAll().execute()).toEqual(before);
+    expect(await db.selectFrom("attempt_cause").selectAll().execute()).toEqual([]);
+    expect(await db.selectFrom("problem_recall").selectAll().execute()).toEqual([]);
+    const broken = await sql`select * from pragma_foreign_key_check`.execute(db);
+    expect(broken.rows).toEqual([]);
+  });
 });
