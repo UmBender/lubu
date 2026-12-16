@@ -109,6 +109,22 @@ export async function fixResolveCommand(
   }
 }
 
+export interface FixLabelOptions {
+  secondary?: string[];
+  clear?: boolean;
+}
+
+/** `lubu fix label <problem-id> [nodes...]`: the manual labels of a problem. */
+export function fixLabelCommand(
+  _io: Output,
+  _deps: ProgramDeps,
+  _problem: string,
+  _nodes: string[],
+  _options: FixLabelOptions,
+): Promise<void> {
+  return Promise.reject(new Error("todo"));
+}
+
 /** The `fix` group; the next subcommands of the repair tools register here. */
 export function registerFixCommands(program: Command, io: Output, deps: ProgramDeps): void {
   const fix = program
@@ -143,4 +159,20 @@ export function registerFixCommands(program: Command, io: Output, deps: ProgramD
         command.error((error as Error).message);
       }
     });
+  fix
+    .command("label")
+    .description("set the manual labels of a problem (they win over agent and judge tags)")
+    .argument("<problem-id>", "the problem: <site>:<code>, or an older id that has an alias")
+    .argument("[nodes...]", "taxonomy nodes to label as primary")
+    .option("--secondary <nodes...>", "taxonomy nodes to label as secondary")
+    .option("--clear", "delete the manual labels of the problem")
+    .action(
+      async (problem: string, nodes: string[], options: FixLabelOptions, command: Command) => {
+        try {
+          await fixLabelCommand(io, deps, problem, nodes, options);
+        } catch (error) {
+          command.error((error as Error).message);
+        }
+      },
+    );
 }
