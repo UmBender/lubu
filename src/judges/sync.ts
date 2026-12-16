@@ -1,5 +1,6 @@
 import type { Insertable, Kysely, Transaction } from "kysely";
 import { isoNow, type Clock } from "../core/clock.ts";
+import { replaceAttempt } from "../ingest/resolve-provisional.ts";
 import type { CatalogProblemTable, Database, LookupMethod } from "../store/schema.ts";
 import { normalizeTag } from "../taxonomy/tags.ts";
 import type { MappingSource, Taxonomy } from "../taxonomy/types.ts";
@@ -280,23 +281,25 @@ async function resolveProvisional(
     .execute();
   for (const attempt of attempts) {
     // Only what was derived from the comp is a copy; what I submitted stays.
-    const duplicate =
-      attempt.code_sha256 !== null &&
-      (attempt.origin === "comp" || attempt.origin === "commit") &&
-      (await trx
-        .selectFrom("attempt")
-        .select("id")
-        .where("problem_id", "=", target)
-        .where("code_sha256", "=", attempt.code_sha256)
-        .where((eb) =>
-          eb.or([
-            eb("origin", "in", ["comp", "commit"]),
-            eb.and([eb("origin", "=", "submit"), eb("verdict", "=", "AC")]),
-          ]),
-        )
-        .executeTakeFirst()) !== undefined;
-    if (duplicate) {
-      await trx.deleteFrom("attempt").where("id", "=", attempt.id).execute();
+    const derived = attempt.origin === "comp" || attempt.origin === "commit";
+    const original =
+      attempt.code_sha256 === null || !derived
+        ? undefined
+        : await trx
+            .selectFrom("attempt")
+            .select("id")
+            .where("problem_id", "=", target)
+            .where("code_sha256", "=", attempt.code_sha256)
+            .where((eb) =>
+              eb.or([
+                eb("origin", "in", ["comp", "commit"]),
+                eb.and([eb("origin", "=", "submit"), eb("verdict", "=", "AC")]),
+              ]),
+            )
+            .orderBy("id")
+            .executeTakeFirst();
+    if (original !== undefined) {
+      await replaceAttempt(trx, attempt.id, original.id);
     } else {
       await trx
         .updateTable("attempt")

@@ -23,17 +23,41 @@ type MoveReferences = (db: Kysely<Database>, from: number, into: number) => Prom
  * test compares the keys with the real schema.
  */
 export const ATTEMPT_REFERENCES = {
-  "evaluation.attempt_id": () => {
-    throw new Error("todo");
+  "evaluation.attempt_id": async (db, from, into) => {
+    // An attempt has one evaluation per agent run: the same answer is dropped.
+    await db
+      .deleteFrom("evaluation")
+      .where("attempt_id", "=", from)
+      .where("agent_run_id", "in", (eb) =>
+        eb
+          .selectFrom("evaluation as kept")
+          .select("kept.agent_run_id")
+          .where("kept.attempt_id", "=", into),
+      )
+      .execute();
+    await db
+      .updateTable("evaluation")
+      .set({ attempt_id: into })
+      .where("attempt_id", "=", from)
+      .execute();
   },
-  "plan_item.completed_by_attempt_id": () => {
-    throw new Error("todo");
+  "plan_item.completed_by_attempt_id": async (db, from, into) => {
+    await db
+      .updateTable("plan_item")
+      .set({ completed_by_attempt_id: into })
+      .where("completed_by_attempt_id", "=", from)
+      .execute();
   },
 } satisfies Record<string, MoveReferences>;
 
 /** Deletes attempt `from` after giving `into` everything that points at it. */
-export function replaceAttempt(_db: Kysely<Database>, _from: number, _into: number): Promise<void> {
-  throw new Error("todo");
+export async function replaceAttempt(
+  db: Kysely<Database>,
+  from: number,
+  into: number,
+): Promise<void> {
+  for (const move of Object.values(ATTEMPT_REFERENCES)) await move(db, from, into);
+  await db.deleteFrom("attempt").where("id", "=", from).execute();
 }
 
 /**

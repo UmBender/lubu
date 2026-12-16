@@ -1,5 +1,6 @@
 import type { Kysely, Selectable } from "kysely";
 import { localDate } from "../core/clock.ts";
+import { replaceAttempt } from "../ingest/resolve-provisional.ts";
 import type { AttemptTable, Database } from "../store/schema.ts";
 import type { MappedVerdict } from "./verdicts.ts";
 
@@ -220,21 +221,6 @@ async function complete(
   }
 }
 
-/** Deletes the judge's copy of a submission my attempt now holds. */
-async function merge(db: Kysely<Database>, copy: Attempt, into: number): Promise<void> {
-  await db
-    .updateTable("plan_item")
-    .set({ completed_by_attempt_id: into })
-    .where("completed_by_attempt_id", "=", copy.id)
-    .execute();
-  await db
-    .updateTable("evaluation")
-    .set({ attempt_id: into })
-    .where("attempt_id", "=", copy.id)
-    .execute();
-  await db.deleteFrom("attempt").where("id", "=", copy.id).execute();
-}
-
 async function insert(
   db: Kysely<Database>,
   submission: JudgeSubmission,
@@ -324,7 +310,7 @@ export async function reconcileSubmissions(
   /** My attempt takes the submission, and the judge's copy of it goes away. */
   async function link(local: Attempt, submission: JudgeSubmission): Promise<void> {
     const copy = copies.get(submission.externalId);
-    if (copy !== undefined) await merge(db, copy, local.id);
+    if (copy !== undefined) await replaceAttempt(db, copy.id, local.id);
     await complete(db, local, submission, options.now, result);
   }
 
