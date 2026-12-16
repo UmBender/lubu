@@ -1,7 +1,7 @@
 ---
 id: T19d
 title: Rótulos manuais (lubu fix label)
-status: in-progress
+status: review
 wave: 4
 branch: task/T19d-fix-label
 depends_on: [T19c]
@@ -40,7 +40,7 @@ Testes de armazém em `src/store/manual-labels.test.ts` (S) e
 - **AC-4** — Um id antigo segue o `problem_alias`; problema inexistente falha.
   - C: `fix label follows an alias to the real problem`, `fix label given an unknown problem fails and writes nothing`
 - **AC-5** — Propriedades: aplicar duas vezes é igual a aplicar uma; rótulos de outras fontes nunca mudam.
-  - P: `replaceManualLabels applied twice equals applied once`, `replaceManualLabels never changes the labels of other sources`, `validateManualLabels accepts what it would write and every valid set round-trips through labelsBySource`
+  - P: `replaceManualLabels applied twice equals applied once`, `replaceManualLabels never changes the labels of other sources`, `replaceManualLabels leaves exactly the declared set, as read back by labelsBySource`, `validateManualLabels refuses every set with a dimension over three primaries`
 - **AC-6** — Ajuda com exemplos em `src/cli/help.ts`.
   - H: `help for each command includes usage and examples matching --help` (com `fix label`), `help fix label shows its arguments, --secondary, --clear and the limits`
 
@@ -60,11 +60,11 @@ Testes de armazém em `src/store/manual-labels.test.ts` (S) e
 ## Subtasks (one commit each)
 
 - [x] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -75,3 +75,11 @@ Testes de armazém em `src/store/manual-labels.test.ts` (S) e
 ## Log
 
 - 2026-12-16: nota criada ao dividir a T19 em tasks menores.
+- 2026-12-16 (batch): implementada na branch `task/T19d-fix-label`, a partir de `task/T19c-fix-resolve`. Um commit por passo (spec, tests, models, behaviour, quality, docs). ADR-T19d-1.
+  - `pnpm check` verde (1036 testes) e `pnpm coverage` verde, com `src/store/**` e `src/cli/**` em 100%; nenhum limiar mudou. `pnpm test:fuzz` não roda na sessão: o dono roda.
+  - UNATTENDED CHOICE: nó obsoleto é recusado, com o `replaced_by` na mensagem (o escopo não dizia; é o que `validateLabelling` do classificador já faz). Está no ADR-T19d-1.
+  - UNATTENDED CHOICE: o comando só grava a diferença (apaga o que saiu ou mudou de papel, insere o que falta) em vez de apagar tudo e reinserir; assim aplicar duas vezes não muda nenhuma linha, nem `created_at` e id. Também no ADR.
+  - Desvio: `isAncestor` e o limite de 3 primárias foram repetidos em `src/store/manual-labels.ts` (6 linhas e uma constante), porque os originais estão em `src/agents/classify/validate.ts` (fora de *Files owned*) e `src/store/` não importa de `agents/`. Se quiser uma só definição, mover para `src/taxonomy/` numa task própria.
+  - Desvio: os testes de propriedade têm nomes um pouco diferentes dos do rascunho do AC-5 (o AC-5 acima já usa os nomes finais). Um teste a mais cobre o obsoleto sem substituto (cobertura de ramo), que não ocorre numa taxonomia válida.
+  - AGENTS.md: parágrafo do `lubu fix label` e o "próximos reparos" do `fix list` agora aponta só T19e.
+  - Para o dono conferir à mão: `lubu fix label <id> --secondary …` em um problema real (primeiro sem nós, que só lista) e se o `lubu skills` passa a usar os rótulos manuais como esperado.
