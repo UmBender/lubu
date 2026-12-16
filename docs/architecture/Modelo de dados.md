@@ -1,7 +1,7 @@
 ---
 title: Modelo de dados
 task: "[[T03 Taxonomia e modelo de dados]]"
-adrs: [ADR-T03-2]
+adrs: [ADR-T03-2, ADR-T12a-1]
 tags: [architecture, store]
 ---
 
@@ -27,6 +27,10 @@ erDiagram
     agent_run ||--o{ evaluation : "gerou"
     problem |o--o{ plan_item : "sugerido em"
     attempt |o--o{ plan_item : "concluiu"
+    attempt ||--o{ attempt_cause : "explicada por"
+    problem ||--o{ problem_recall : "relembrado em"
+    plan_item |o--o{ problem_recall : "perguntou"
+    taxonomy_node |o--o{ attempt_cause : "id (pit-*)"
     taxonomy_node ||--o{ problem_label : "id em data/taxonomy.yaml"
     taxonomy_node ||--o{ skill_estimate : "id"
     taxonomy_node |o--o{ plan_item : "id"
@@ -134,6 +138,23 @@ erDiagram
         text status
         integer completed_by_attempt_id FK
     }
+    attempt_cause {
+        integer id PK
+        integer attempt_id FK
+        text role "failure | fix"
+        text node_id "pit-*, ou nulo"
+        text code "misread | wrong-idea | implementation | unknown, ou nulo"
+        text note
+        text created_at
+    }
+    problem_recall {
+        integer id PK
+        text problem_id FK
+        integer plan_item_id FK "opcional"
+        text result "remembered | forgot"
+        text note
+        text created_at
+    }
 ```
 
 `taxonomy_node` não é uma tabela: representa os ids de
@@ -158,6 +179,8 @@ pelo código.
 | `catalog_problem` | os metadados públicos de um problema do problem set do CF ou da lista do CSES, tentado ou não (rating, resolvedores, seção, tags); migração `0004`, gravada pelo `lubu sync judges`, sem chave estrangeira para `problem` ([[ADR-T09-1 Skill model on the Codeforces rating scale]]) | `(site, code)` |
 | `difficulty_estimate` | estimativa de dificuldade na escala do CF feita por agente, append-only; migração `0005` ([[ADR-T13-1 Agent difficulty estimation]]) | `id` (histórico por problema) |
 | `problem_alias` | um id antigo (em geral `local:`) e o problema real em que ele virou; a importação segue o alias | `alias` |
+| `attempt_cause` | uma causa que eu dei para uma tentativa (por que falhou ou o que consertou), append-only; migração `0007` ([[ADR-T12a-1 Append-only causes and recalls]]) | `id` (vale a mais nova por tentativa e papel) |
+| `problem_recall` | uma releitura: se eu ainda lembrava o problema, append-only; migração `0007` ([[ADR-T12a-1 Append-only causes and recalls]]) | `id` (valem todas, em ordem de data) |
 
 ## Regras que o banco garante
 
@@ -182,6 +205,11 @@ pelo código.
 - `problem_lookup`: só aceita um problema provisório (`local:`).
 - `problem_alias`: aponta para um problema existente e nunca para si
   mesmo.
+- `attempt_cause` (migração `0007`): exatamente um entre `node_id` e
+  `code`; `node_id` começa com `pit-` (o código confere se ele existe na
+  taxonomia) e `code` está na lista fixa; papel `failure` ou `fix`.
+- `problem_recall` (migração `0007`): `result` é `remembered` ou `forgot`;
+  o item do plano, se houver, existe.
 
 ## Código das tentativas
 
@@ -232,6 +260,18 @@ migração `0006`.
   `verified_at`, o veredicto do judge em `verdict` (o meu em
   `claimed_verdict`) e os campos vazios. `uncaptured = 1` marca a
   submissão de depois do `capture_since` sem registro local.
+
+## Debrief (T12)
+
+Decisão em [[ADR-T12a-1 Append-only causes and recalls]]; tabelas da
+migração `0007`, lidas e gravadas por `src/review/`.
+
+- `attempt_cause`: corrigir é gravar outra linha; vale a de maior
+  `created_at`, depois maior `id`, por tentativa e papel. Quando uma
+  tentativa é trocada por outra, as causas vão para a que fica.
+- `problem_recall`: todas as linhas contam. Resolver um provisório leva as
+  releituras para o problema real, e o `import comp` não apaga um
+  provisório que tem uma.
 
 ## Modelo de habilidade (T09)
 

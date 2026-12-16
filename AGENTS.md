@@ -32,6 +32,8 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
 - `src/agents/`: runner do `claude -p`/`agy -p`, schemas zod e cache.
 - `src/skills/`: modelo de habilidade por nó da taxonomia.
 - `src/plan/`: plano de estudos e recomendações.
+- `src/review/`: debrief: causas das tentativas e releituras, append-only
+  (ADR-T12a-1).
 - `src/cli/`: o comando `lubu` (`program.ts` monta a árvore de comandos;
   `main.ts` só liga `process.argv`, o relógio e o RNG reais).
 - `data/`: dados versionados que o código lê. Por enquanto:
