@@ -49,6 +49,7 @@ Base: [[Captura local das tentativas]] (C4 e C5), [[ADR-T03-2 SQLite data model]
 - `src/ingest/resolve-provisional.ts` (mover as tabelas novas) e testes
 - `src/ingest/comp-import.ts` (só a limpeza de órfãos) e testes
 - `vitest.config.ts` (limiar de `src/review/**`)
+- `tests/fixtures/capture.ts` (helpers `seedCause` e `seedRecall`, usados por quatro arquivos de teste)
 - `docs/architecture/Modelo de dados.md`
 - `AGENTS.md` (só a linha de `src/review/`)
 - `docs/tasks/T12a Tabelas de causa e de releitura.md` e os ADRs `ADR-T12a-*`
@@ -56,11 +57,11 @@ Base: [[Captura local das tentativas]] (C4 e C5), [[ADR-T03-2 SQLite data model]
 ## Subtasks (one commit each)
 
 - [x] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] tests
+- [x] models
+- [x] behaviour
+- [ ] quality (falta só o `src/store/db.test.ts`, ver *Log*)
+- [ ] docs (falta o log final e o status `review`)
 
 ## Notas para o batch
 
@@ -74,3 +75,20 @@ Base: [[Captura local das tentativas]] (C4 e C5), [[ADR-T03-2 SQLite data model]
 - 2026-12-16: spec. `UNATTENDED CHOICE:` um nó `pit-*` obsoleto é recusado com
   o nome do substituto, como no classificador (ADR-T12a-1). Hoje nenhum está
   obsoleto.
+- 2026-12-16: para as próximas T12: gravar com `recordCause` e `recordRecall`,
+  ler com `currentCauses(db, role)` e `listRecalls(db)`; `parseCause` lança um
+  erro com a lista do que é aceito.
+- 2026-12-16: gates: tipos, lint, formato, build e `pnpm test:fuzz` verdes;
+  `vitest run` com 960 de 961 testes verdes. A cobertura, medida com
+  `--coverage.reportOnFailure` por causa do teste vermelho, não acusou nenhum
+  limiar, com o novo de `src/review/**` em 100%.
+- 2026-12-16 — BLOCKED (batch): o teste `migrate to latest returns applied
+  names and nothing on a second run`, em `src/store/db.test.ts`, compara a
+  lista exata de migrações, e qualquer `0007` registrada o deixa vermelho. O
+  arquivo não está em *Files owned* e as *Policies* do plano mandam bloquear
+  fora da lista de arquivos permitidos, então ele não foi tocado. Não há outro
+  caminho: deixar a `0007` fora de `MIGRATIONS` a tiraria também do banco
+  real. Correção recomendada: pôr `src/store/db.test.ts` em *Files owned* e
+  acrescentar `"0007-review",` depois de `"0006-capture",` (como a T06, a T09
+  e a T13 fizeram), em commit `test(T12a)`; depois `pnpm check`,
+  `pnpm coverage` e o status `review`.
