@@ -1,7 +1,7 @@
 ---
 id: T07e
 title: Integrar armadilhas das avaliações em skills e plan
-status: review
+status: done
 wave: 2
 branch: task/T07e-pitfalls-in-skills-plan
 depends_on: [T07a, T09, T10]
@@ -120,3 +120,4 @@ ponderada pela recência, calculada na hora, sem `skill_estimate` e sem migraç�
     conta como `skipped` e a tentativa não cai para uma avaliação mais velha.
   - Para o dono conferir à mão: `lubu skills --dimension pitfall` e
     `lubu plan` no banco real depois de alguns `lubu eval`.
+- 2026-12-16: integrada na `main` com `git merge --no-ff` e marcada como `done`.
