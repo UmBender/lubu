@@ -112,6 +112,8 @@ describe("lubu help", () => {
       ["skills"],
       ["plan"],
       ["estimate"],
+      ["fix"],
+      ["fix", "list"],
     ];
 
     // Act and Assert
@@ -122,6 +124,20 @@ describe("lubu help", () => {
       expect(viaHelp.err, path.join(" ")).toBe("");
       expect(viaHelp.out, path.join(" ")).toBe(viaFlag.out);
       expect(viaHelp.out, path.join(" ")).toContain("Examples:");
+    }
+  });
+
+  it("help fix list shows its flags, the valid methods and that it only reads", () => {
+    // Act
+    const res = run(["help", "fix", "list"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("lubu fix list");
+    expect(res.out).toContain("lubu fix list --site cf");
+    expect(res.out).toContain("lubu fix list --method cses-name");
+    for (const word of ["--site", "--method", "cf-round", "problem_lookup", "only reads"]) {
+      expect(res.out).toContain(word);
     }
   });
 
