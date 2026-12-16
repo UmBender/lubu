@@ -40,7 +40,8 @@ export const CAUSE_CODES = ["misread", "wrong-idea", "implementation", "unknown"
 export const CauseCode = z.enum(CAUSE_CODES);
 export type CauseCode = z.infer<typeof CauseCode>;
 export const RECALL_RESULTS = ["remembered", "forgot"] as const;
-export type RecallResult = (typeof RECALL_RESULTS)[number];
+export const RecallResult = z.enum(RECALL_RESULTS);
+export type RecallResult = z.infer<typeof RecallResult>;
 
 /** How a provisional problem is to be resolved (ADR-T02-2); grows with the resolvers. */
 export const LOOKUP_METHODS = [

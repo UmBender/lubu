@@ -1,6 +1,6 @@
 import type { Kysely } from "kysely";
-import type { Clock } from "../core/clock.ts";
-import type { Database, RecallResult } from "../store/schema.ts";
+import { isoNow, type Clock } from "../core/clock.ts";
+import { RecallResult, type Database } from "../store/schema.ts";
 
 // Whether I still remembered how to solve a problem (ADR-T12a-1).
 
@@ -23,11 +23,35 @@ export interface RecallDeps {
 }
 
 /** Appends a recall and returns its id. */
-export function recordRecall(_deps: RecallDeps, _entry: NewRecall): Promise<number> {
-  throw new Error("todo");
+export async function recordRecall(deps: RecallDeps, entry: NewRecall): Promise<number> {
+  const row = await deps.db
+    .insertInto("problem_recall")
+    .values({
+      problem_id: entry.problemId,
+      plan_item_id: entry.planItemId,
+      result: entry.result,
+      note: entry.note,
+      created_at: isoNow(deps.clock),
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  return row.id;
 }
 
 /** Every recall, oldest first, ties by id. */
-export function listRecalls(_db: Kysely<Database>): Promise<Recall[]> {
-  throw new Error("todo");
+export async function listRecalls(db: Kysely<Database>): Promise<Recall[]> {
+  const rows = await db
+    .selectFrom("problem_recall")
+    .selectAll()
+    .orderBy("created_at")
+    .orderBy("id")
+    .execute();
+  return rows.map((row) => ({
+    id: row.id,
+    problemId: row.problem_id,
+    planItemId: row.plan_item_id,
+    result: RecallResult.parse(row.result),
+    note: row.note,
+    createdAt: row.created_at,
+  }));
 }

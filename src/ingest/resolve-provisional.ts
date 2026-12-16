@@ -48,6 +48,14 @@ export const ATTEMPT_REFERENCES = {
       .where("completed_by_attempt_id", "=", from)
       .execute();
   },
+  "attempt_cause.attempt_id": async (db, from, into) => {
+    // Append-only: both histories stay and the newest counts (ADR-T12a-1).
+    await db
+      .updateTable("attempt_cause")
+      .set({ attempt_id: into })
+      .where("attempt_id", "=", from)
+      .execute();
+  },
 } satisfies Record<string, MoveReferences>;
 
 /** Deletes attempt `from` after giving `into` everything that points at it. */
@@ -62,8 +70,8 @@ export async function replaceAttempt(
 
 /**
  * Turns a provisional problem into `target` (ADR-T02-2): moves its attempts
- * (dropping one whose code the target already has), labels and plan items,
- * records the alias and deletes the provisional problem and its lookup. The
+ * (dropping one whose code the target already has), labels, plan items and
+ * recalls, records the alias and deletes the provisional problem and its lookup. The
  * target must exist and be another problem.
  */
 export async function resolveProvisional(
@@ -132,6 +140,11 @@ export async function resolveProvisional(
     .execute();
   await trx
     .updateTable("plan_item")
+    .set({ problem_id: target })
+    .where("problem_id", "=", localId)
+    .execute();
+  await trx
+    .updateTable("problem_recall")
     .set({ problem_id: target })
     .where("problem_id", "=", localId)
     .execute();
