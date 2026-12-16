@@ -156,6 +156,20 @@ describe("lubu help", () => {
     }
   });
 
+  it("help fix resolve shows --write-override, --reason and --overrides", () => {
+    // Act
+    const res = run(["help", "fix", "resolve"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain(
+      "lubu fix resolve local:cf-round-1065-div-3-a cf:2171A --write-override",
+    );
+    for (const word of ["--write-override", "--reason", "--overrides", "comp-overrides.yaml"]) {
+      expect(res.out).toContain(word);
+    }
+  });
+
   it("help fix label shows its arguments, --secondary, --clear and the limits", () => {
     // Act
     const res = run(["help", "fix", "label"]);
