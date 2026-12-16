@@ -53,4 +53,43 @@ describe("lubu eval binary", () => {
     expect(result.stderr).toContain("/nonexistent/lubu-bwrap");
     expect(result.stderr).toContain("/nonexistent/lubu-agent");
   }, 60_000);
+
+  it("lubu eval --stress binary without bwrap fails before the agent", async () => {
+    // Arrange
+    const home = mkdtempSync(join(tmpdir(), "lubu-stress-bin-"));
+    dirs.push(home);
+    const data = join(home, "data");
+    const comp = join(home, "comp");
+    mkdirSync(data);
+    mkdirSync(comp);
+    const db = openDatabase(join(data, "lubu.db"));
+    await migrateToLatest(db);
+    const stored = storeCode(data, Buffer.from("int main(){}\n"), "cpp");
+    // A local problem has no statement to fetch, so nothing can reach a judge.
+    const id = await seedAttempt(db, { problem: "local:x", verdict: "WA", sha: stored.sha256 });
+    await db.destroy();
+
+    // Act
+    const result = spawnSync(
+      process.execPath,
+      [join(ROOT, pkg.bin.lubu), "eval", String(id), "--stress", "--path", comp],
+      {
+        cwd: comp,
+        env: {
+          PATH: process.env["PATH"] ?? "",
+          HOME: home,
+          LUBU_HOME: data,
+          LUBU_BWRAP_BIN: "/nonexistent/lubu-bwrap",
+          LUBU_AGY_BIN: "/nonexistent/lubu-agent",
+        },
+        encoding: "utf8",
+      },
+    );
+
+    // Assert
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("--stress needs the sandbox");
+    expect(result.stderr).toContain("/nonexistent/lubu-bwrap");
+    expect(result.stderr).not.toContain("/nonexistent/lubu-agent");
+  }, 60_000);
 });

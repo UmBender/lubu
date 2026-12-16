@@ -57,6 +57,18 @@ describe("lubu help eval", () => {
       expect(res.out).toContain(word);
     }
   });
+
+  it("help eval explains --stress and its limits", () => {
+    // Act
+    const res = run(["help", "eval"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("lubu eval cf:2293B --stress");
+    for (const word of ["counterexample", "brute force", "WA, RE or TLE", "500 cases", "seed"]) {
+      expect(res.out).toContain(word);
+    }
+  });
 });
 
 describe("lubu help", () => {

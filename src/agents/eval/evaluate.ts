@@ -32,7 +32,7 @@ const PROMPT_ID = EVAL_SCHEMA_ID;
 /** 2: the prompt carries the local verification (ADR-T07b-1). */
 const PROMPT_VERSION = 2;
 const CALL_TIMEOUT_MS = 10 * 60 * 1000;
-const CPP_EXTENSIONS: ReadonlySet<string> = new Set([".cpp", ".cc", ".cxx"]);
+export const CPP_EXTENSIONS: ReadonlySet<string> = new Set([".cpp", ".cc", ".cxx"]);
 
 export interface EvaluateOptions {
   db: Kysely<Database>;
