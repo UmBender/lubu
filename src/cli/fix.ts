@@ -6,6 +6,7 @@ import {
   type PendingFilter,
   type PendingProblem,
 } from "../ingest/pending-problems.ts";
+import type { ManualResolveReport } from "../ingest/manual-resolve.ts";
 import { SITE_IDS } from "../ingest/sites.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -61,6 +62,26 @@ export async function fixListCommand(
   }
 }
 
+export interface FixResolveOptions {
+  dryRun?: boolean;
+}
+
+/** The text of a resolution: in the conditional for a dry run, else in the past. */
+export function renderResolve(_report: ManualResolveReport, _dryRun: boolean): string {
+  throw new Error("todo");
+}
+
+/** `lubu fix resolve <local-id> <target>`: turns a provisional problem into a real one. */
+export function fixResolveCommand(
+  _io: Output,
+  _deps: ProgramDeps,
+  _local: string,
+  _target: string,
+  _options: FixResolveOptions,
+): Promise<void> {
+  return Promise.reject(new Error("todo"));
+}
+
 /** The `fix` group; the next subcommands of the repair tools register here. */
 export function registerFixCommands(program: Command, io: Output, deps: ProgramDeps): void {
   const fix = program
@@ -78,6 +99,19 @@ export function registerFixCommands(program: Command, io: Output, deps: ProgramD
     .action(async (options: FixListOptions, command: Command) => {
       try {
         await fixListCommand(io, deps, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+  fix
+    .command("resolve")
+    .description("turn a provisional problem into a real one, by hand")
+    .argument("<local-id>", "the provisional problem (local:<...>)")
+    .argument("<target>", "the real problem: <site>:<code>, a number like 2154B, or its URL")
+    .option("--dry-run", "show what would move and write nothing")
+    .action(async (local: string, target: string, options: FixResolveOptions, command: Command) => {
+      try {
+        await fixResolveCommand(io, deps, local, target, options);
       } catch (error) {
         command.error((error as Error).message);
       }
