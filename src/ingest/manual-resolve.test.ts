@@ -303,11 +303,11 @@ describe("manualResolve creates a target missing from the database", () => {
     const db = await provisionalDb();
     await db
       .insertInto("problem_alias")
-      .values({ alias: "cf:1A-old", problem_id: TARGET, source: "comp", created_at: SEED_STAMP })
+      .values({ alias: "cf:1A-2", problem_id: TARGET, source: "comp", created_at: SEED_STAMP })
       .execute();
 
     // Act
-    const report = await resolve(db, "cf:1A-old");
+    const report = await resolve(db, "cf:1A-2");
 
     // Assert
     expect(report.target).toBe(TARGET);
