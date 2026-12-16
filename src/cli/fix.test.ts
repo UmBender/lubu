@@ -1,5 +1,6 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { CommanderError } from "commander";
 import type { Kysely } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
@@ -12,7 +13,7 @@ import {
   tempDir,
 } from "../../tests/fixtures/capture.ts";
 import { manualClock } from "../core/clock.ts";
-import { parseOverrides } from "../ingest/config.ts";
+import { OVERRIDES_PATH, parseOverrides } from "../ingest/config.ts";
 import { SITE_IDS } from "../ingest/sites.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { LOOKUP_METHODS, type Database, type LookupMethod } from "../store/schema.ts";
@@ -561,6 +562,29 @@ describe("lubu fix resolve --write-override", () => {
     expect(res.out).toContain("    + 1/a.cpp -> cf:1A");
     expect(res.out).toContain("dry run: nothing was written");
     expect(readFileSync(file, "utf8")).toBe(OVERRIDES_HEAD);
+    expect(await resolveState(dir)).toEqual(before);
+  });
+
+  it("fix resolve --write-override --dry-run without --overrides reads the repository file and writes nothing", async () => {
+    // Arrange: a dry run is the only way a test may touch the default file
+    const dir = await resolveHome();
+    const real = readFileSync(fileURLToPath(OVERRIDES_PATH), "utf8");
+    const before = await resolveState(dir);
+
+    // Act
+    const res = await lubu(dir, [
+      "fix",
+      "resolve",
+      "local:round-1-a",
+      "cf:1A",
+      "--write-override",
+      "--dry-run",
+    ]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain(`overrides (${fileURLToPath(OVERRIDES_PATH)}): would add 2`);
+    expect(readFileSync(fileURLToPath(OVERRIDES_PATH), "utf8")).toBe(real);
     expect(await resolveState(dir)).toEqual(before);
   });
 
