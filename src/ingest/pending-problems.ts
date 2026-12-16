@@ -28,15 +28,65 @@ export interface PendingTotal {
   count: number;
 }
 
+function compare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Site (null last), then method, then id. */
+function byGroupThenId(a: PendingProblem, b: PendingProblem): number {
+  if (a.site !== b.site) {
+    if (a.site === null) return 1;
+    if (b.site === null) return -1;
+    return compare(a.site, b.site);
+  }
+  return compare(a.method, b.method) || compare(a.problemId, b.problemId);
+}
+
 /** The pending problems ordered by site (null last), method and id. */
-export function listPendingProblems(
-  _db: Kysely<Database>,
-  _filter: PendingFilter = {},
+export async function listPendingProblems(
+  db: Kysely<Database>,
+  filter: PendingFilter = {},
 ): Promise<PendingProblem[]> {
-  return Promise.reject(new Error("todo"));
+  let query = db.selectFrom("problem_lookup").selectAll();
+  if (filter.site !== undefined) query = query.where("site", "=", filter.site);
+  if (filter.method !== undefined) query = query.where("method", "=", filter.method);
+  const rows = await query.execute();
+
+  const refs = new Map<string, Set<string>>();
+  const attempts = await db
+    .selectFrom("attempt")
+    .select(["problem_id", "source_ref"])
+    .where("source_ref", "is not", null)
+    .where("problem_id", "in", (eb) => eb.selectFrom("problem_lookup").select("problem_id"))
+    .execute();
+  for (const { problem_id, source_ref } of attempts) {
+    if (source_ref === null) continue;
+    const set = refs.get(problem_id) ?? new Set<string>();
+    set.add(source_ref);
+    refs.set(problem_id, set);
+  }
+
+  return rows
+    .map((row): PendingProblem => ({
+      problemId: row.problem_id,
+      site: row.site,
+      method: row.method as LookupMethod,
+      contestName: row.contest_name,
+      division: row.division,
+      idx: row.idx,
+      name: row.name,
+      sourceRefs: [...(refs.get(row.problem_id) ?? [])].sort(compare),
+    }))
+    .sort(byGroupThenId);
 }
 
 /** How many problems wait for each site and method, in list order. */
-export function pendingTotals(_problems: readonly PendingProblem[]): PendingTotal[] {
-  throw new Error("todo");
+export function pendingTotals(problems: readonly PendingProblem[]): PendingTotal[] {
+  const totals: PendingTotal[] = [];
+  for (const { site, method } of problems) {
+    const last = totals.at(-1);
+    if (last !== undefined && last.site === site && last.method === method) last.count += 1;
+    else totals.push({ site, method, count: 1 });
+  }
+  return totals;
 }

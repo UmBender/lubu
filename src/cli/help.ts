@@ -352,6 +352,31 @@ Notes:
   - Supports agy (default: gemini-4-neon-high) and claude (default: opus, high;
     binary via LUBU_CLAUDE_BIN). Configure defaults in config.yaml under agents.eval.`,
 
+  fix: `Examples:
+  lubu fix list
+  lubu fix list --site cf
+
+Notes:
+  - Repair tools for what the import could not tell. For now: lubu fix list.`,
+
+  "fix list": `Examples:
+  lubu fix list
+  lubu fix list --site cf
+  lubu fix list --method cses-name
+  lubu fix list --site cf --method cf-round
+
+Notes:
+  - Lists the provisional problems (local:<...>) that wait for an identity: the ones with
+    a problem_lookup row. A local: problem without it is really local and is not listed.
+  - Each line has the id, the site aimed at (- when unknown), the lookup method, the
+    contest name and division, the letter and the name; below it, the source_ref of
+    each attempt. The total per site and method comes last.
+  - --site takes cf, atcoder, cses, codechef, gempro, dmoj, spoj, kattis, qoj, uva,
+    usaco, vjudge or teamscode. --method takes cf-round, cses-name, codechef-contest,
+    problem-name, contest-name, gempro or manual. Another value fails with the list.
+  - The database does not keep why lubu sync judges left a problem unresolved, so no
+    reason is shown. The command only reads: it never changes a row.`,
+
   listen: `Examples:
   lubu listen
   lubu listen --once

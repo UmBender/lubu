@@ -1,5 +1,11 @@
 import { mkdirSync } from "node:fs";
 import { Option, type Command } from "commander";
+import {
+  listPendingProblems,
+  pendingTotals,
+  type PendingFilter,
+  type PendingProblem,
+} from "../ingest/pending-problems.ts";
 import { SITE_IDS } from "../ingest/sites.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -11,18 +17,45 @@ export interface FixListOptions {
   method?: LookupMethod;
 }
 
+const NOTHING_PENDING = "no provisional problems waiting for an identity\n";
+
+/** One problem: its line, then its source refs indented. */
+function renderProblem(problem: PendingProblem): string {
+  const contest = [
+    problem.contestName === null ? null : `contest "${problem.contestName}"`,
+    problem.division === null ? null : `div ${problem.division}`,
+  ].filter((part) => part !== null);
+  const parts = [
+    `${problem.problemId}  ${problem.site ?? "-"} ${problem.method}`,
+    contest.length === 0 ? null : contest.join(" "),
+    problem.idx === null ? null : `letter ${problem.idx}`,
+    problem.name === null ? null : `name "${problem.name}"`,
+  ].filter((part) => part !== null);
+  return [parts.join("  "), ...problem.sourceRefs.map((ref) => `    ${ref}`)].join("\n");
+}
+
+/** The list, then the total and one line per site and method. */
+export function renderPending(problems: readonly PendingProblem[]): string {
+  if (problems.length === 0) return NOTHING_PENDING;
+  const totals = pendingTotals(problems).map((t) => `  ${t.site ?? "-"} ${t.method}: ${t.count}`);
+  return [...problems.map(renderProblem), `total: ${problems.length}`, ...totals, ""].join("\n");
+}
+
 /** `lubu fix list`: the provisional problems waiting for an identity. */
 export async function fixListCommand(
-  _io: Output,
+  io: Output,
   deps: ProgramDeps,
-  _options: FixListOptions,
+  options: FixListOptions,
 ): Promise<void> {
   const dataDir = resolveDataDir(deps.env, deps.cwd);
   mkdirSync(dataDir, { recursive: true });
   const db = openDatabase(dataPaths(dataDir).db);
   try {
     await migrateToLatest(db);
-    throw new Error("todo");
+    const filter: PendingFilter = {};
+    if (options.site !== undefined) filter.site = options.site;
+    if (options.method !== undefined) filter.method = options.method;
+    io.out(renderPending(await listPendingProblems(db, filter)));
   } finally {
     await db.destroy();
   }
