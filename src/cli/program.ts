@@ -47,6 +47,7 @@ import {
 } from "./capture.ts";
 import { commitCommand, compPath, type CommitOptions } from "./commit.ts";
 import { evalCommand, type EvalCliOptions } from "./eval.ts";
+import { registerFixCommands } from "./fix.ts";
 import {
   DEFAULT_LISTEN_PORT,
   listenCommand,
@@ -734,6 +735,8 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
         command.error((error as Error).message);
       }
     });
+
+  registerFixCommands(program, io, deps);
 
   registerHelpCommand(program, io);
   attachCommandHelp(program);
