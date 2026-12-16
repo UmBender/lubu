@@ -1,11 +1,11 @@
 ---
 id: T12a
 title: Tabelas de causa e de releitura
-status: todo
+status: in-progress
 wave: 2
 branch: task/T12a-review-schema
 depends_on: [T19a]
-adrs: []
+adrs: [ADR-T12a-1]
 feature:
 tutorial:
 tags: [task]
@@ -18,15 +18,24 @@ tags: [task]
 Criar, numa migração só, as duas tabelas de que o debrief precisa e as funções
 que leem e gravam nelas. Nenhum comando novo: é a base das outras T12.
 
-Base: [[Captura local das tentativas]] (C4 e C5), [[ADR-T03-2 SQLite data model]] e [[ADR-T03-3 Several labels per problem]].
+Base: [[Captura local das tentativas]] (C4 e C5), [[ADR-T03-2 SQLite data model]] e [[ADR-T03-3 Several labels per problem]]. Decisão nova: [[ADR-T12a-1 Append-only causes and recalls]].
 
-## Spec (rascunho: detalhar cada AC-n com nomes de testes antes de codar)
+## Spec
 
-- **AC-1** — Migração `0007` cria `attempt_cause` (tentativa, papel `failure` ou `fix`, nó `pit-*` **ou** código fixo, nota, data) e `problem_recall` (problema, item do plano opcional, `remembered` ou `forgot`, nota, data). Os `CHECK` exigem exatamente um entre nó e código. Sobe e desce limpo.
-- **AC-2** — Códigos fixos: `misread`, `wrong-idea`, `implementation`, `unknown`. Um nó precisa existir na taxonomia e ser da dimensão `pitfall`; outro valor é rejeitado antes do banco.
-- **AC-3** — As tabelas são append-only: corrigir é gravar uma linha nova, e vale a mais nova por tentativa e papel.
+- **AC-1** — Migração `0007` cria `attempt_cause` (tentativa, papel `failure` ou `fix`, nó `pit-*` **ou** código fixo, nota, data) e `problem_recall` (problema, item do plano opcional, `remembered` ou `forgot`, nota, data). Os `CHECK` exigem exatamente um entre nó e código. Sobe e desce limpo, também num banco com dados.
+  - `src/store/migrations.test.ts`: `attempt cause needs an attempt, a known role and exactly one of node and code`, `problem recall needs a problem, a known result and an existing plan item`, `review migration given a database with data goes down and up again keeping the old tables`; `migrating up creates every table with the declared columns` (sem mudança)
+- **AC-2** — Códigos fixos: `misread`, `wrong-idea`, `implementation`, `unknown`. Um nó precisa existir na taxonomia, ser da dimensão `pitfall` e não estar obsoleto; outro valor é rejeitado antes do banco.
+  - `src/review/causes.test.ts`: `parseCause given a fixed code returns the code`, `parseCause given a pitfall returns the node`, `parseCause given anything else throws`, `parseCause given a deprecated pitfall names its replacement`, `recordCause given an unknown cause writes nothing`
+  - `src/review/causes.prop.test.ts`: `parseCause given any text accepts only codes and pitfalls`
+- **AC-3** — As tabelas são append-only: corrigir é gravar uma linha nova, e vale a mais nova por tentativa e papel (`created_at`, depois `id`).
+  - `src/review/causes.test.ts`: `recordCause given a correction keeps both rows and the newest counts`, `currentCauses keeps the roles apart`
+  - `src/review/causes.prop.test.ts`: `currentCauses given any rows returns the newest of each attempt and role`
+  - `src/review/recalls.test.ts`: `recordRecall appends and listRecalls returns every recall by time and id`
 - **AC-4** — Apagar uma tentativa duplicada (T19a) move as causas dela; resolver um provisório move as releituras dele; a limpeza de provisórios órfãos do `import comp` não apaga um problema que tem releitura. `pragma foreign_key_check` fica vazio nos três casos.
-- **AC-5** — `docs/architecture/Modelo de dados.md` descreve as duas tabelas.
+  - `src/ingest/resolve-provisional.test.ts`: `replaceAttempt moves the causes and the newest still counts`, `resolveProvisional moves the recalls`; `replaceAttempt handles every foreign key to attempt of the real schema` (sem mudança)
+  - `src/ingest/resolve-provisional.prop.test.ts`: `resolveProvisional given causes and recalls loses none and leaves no broken reference`
+  - `src/ingest/comp-import.test.ts`: `import keeps an orphan provisional problem that has a recall`
+- **AC-5** — `docs/architecture/Modelo de dados.md` descreve as duas tabelas (conferido na revisão, sem teste).
 
 ## Out of scope
 
@@ -46,7 +55,7 @@ Base: [[Captura local das tentativas]] (C4 e C5), [[ADR-T03-2 SQLite data model]
 
 ## Subtasks (one commit each)
 
-- [ ] spec
+- [x] spec
 - [ ] tests
 - [ ] models
 - [ ] behaviour
@@ -62,3 +71,6 @@ Base: [[Captura local das tentativas]] (C4 e C5), [[ADR-T03-2 SQLite data model]
 ## Log
 
 - 2026-12-16: nota criada ao dividir a T12 em tasks menores.
+- 2026-12-16: spec. `UNATTENDED CHOICE:` um nó `pit-*` obsoleto é recusado com
+  o nome do substituto, como no classificador (ADR-T12a-1). Hoje nenhum está
+  obsoleto.
