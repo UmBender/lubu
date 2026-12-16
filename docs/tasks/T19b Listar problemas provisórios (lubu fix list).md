@@ -1,7 +1,7 @@
 ---
 id: T19b
 title: Listar problemas provisórios (lubu fix list)
-status: in-progress
+status: review
 wave: 2
 branch: task/T19b-fix-list
 depends_on: [T19a]
@@ -79,12 +79,12 @@ Nenhuma decisão nova de arquitetura: sem ADR.
 
 ## Subtasks (one commit each)
 
-- [ ] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] spec
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -96,3 +96,7 @@ Nenhuma decisão nova de arquitetura: sem ADR.
 
 - 2026-12-16: nota criada ao dividir a T19 em tasks menores.
 - 2026-12-16: spec escrita; branch criada a partir de `task/T19a-shared-resolve` (T19a em `review`, não em `main`).
+- 2026-12-16: implementado em `src/ingest/pending-problems.ts` (consulta, só `SELECT`) e `src/cli/fix.ts` (grupo `fix` com só `list`; `registerFixCommands` é chamado por `program.ts`). `--site` e `--method` usam `Option.choices` do commander, então um valor desconhecido falha antes de abrir o banco, com a lista dos válidos. Ordem feita em JS (site com `null` por último, método, id) para o teste de propriedade comparar listas iguais.
+- 2026-12-16: gates: `pnpm check` verde (959 testes antes do último teste, 960 depois) e `pnpm coverage` sem `ERROR` (`src/cli/**` em 100%; o primeiro run falhou na linha do `catch` do `fix.ts`, coberta por um teste de pasta de dados que é um arquivo, commit `chore`). Os limiares de `ingest` não mudaram: a cobertura quase não se mexeu.
+- 2026-12-16: `pnpm test:fuzz` não rodou: o comando não está liberado na sessão sem ninguém. Os testes de propriedade passam com a seed fixa do `check`; rodar `pnpm test:fuzz` à mão.
+- 2026-12-16: sem ADR (nenhuma decisão nova de arquitetura). `AGENTS.md` ganhou só o parágrafo do `lubu fix list`. Nenhum arquivo fora de *Files owned*.
