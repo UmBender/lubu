@@ -1,7 +1,7 @@
 ---
 id: T19a
 title: Resolução compartilhada de provisórios
-status: in-progress
+status: review
 wave: 1
 branch: task/T19a-shared-resolve
 depends_on: [T02, T04, T06]
@@ -53,17 +53,18 @@ Base: [[ADR-T02-2 Provisional problems for comp solutions]], [[ADR-T04-2 Resolvi
 - `src/ingest/resolve-provisional.ts` e testes
 - `src/judges/sync.ts`, `src/judges/reconcile.ts` (só trocar pela função compartilhada)
 - `tests/regressions/`
+- `vitest.config.ts` (limiar de branches de `src/ingest` de 89 para 90)
 - `tests/fixtures/capture.ts` (helpers `seedAgentRun`, `seedEvaluation` e `seedCompletedItem`, usados pelos três arquivos de teste)
 - `docs/tasks/T19a Resolução compartilhada de provisórios.md` e os ADRs `ADR-T19a-*`
 
 ## Subtasks (one commit each)
 
 - [x] spec
-- [ ] tests (regressões; módulo novo)
-- [ ] models
-- [ ] behaviour (correção; troca no `sync.ts`)
-- [ ] quality
-- [ ] docs
+- [x] tests (regressões; módulo novo)
+- [x] models
+- [x] behaviour (correção; troca no `sync.ts`)
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -81,3 +82,28 @@ Base: [[ADR-T02-2 Provisional problems for comp solutions]], [[ADR-T04-2 Resolvi
   de verdade, o choque no `UNIQUE (attempt_id, agent_run_id)`. Hoje cada
   avaliação cria a sua própria execução, então o choque só é possível pelo
   esquema, não por um comando do `lubu`.
+- 2026-12-16: bugs corrigidos, com a regressão commitada vermelha antes:
+  - `FOREIGN KEY constraint failed` ao resolver um provisório. Causa: a
+    tentativa duplicada era apagada sem mover `evaluation` e `plan_item`.
+    Teste: `tests/regressions/T19a-duplicate-attempt-references.test.ts`.
+  - `UNIQUE constraint failed` em `evaluation` ao fundir a cópia do judge.
+    Causa: a referência era movida sem olhar a avaliação que já estava lá.
+    Teste: `tests/regressions/T19a-merge-shared-agent-run.test.ts`.
+- 2026-12-16: comportamento em dois commits, a correção (`replaceAttempt` nos
+  dois lugares) e depois a mudança de `resolveProvisional` para `src/ingest/`.
+  Nenhum teste existente mudou. No `sync.ts` ficou só `resolveFromJudge`, que
+  passa `sync-judges`.
+- 2026-12-16: `UNATTENDED CHOICE:` num choque de avaliações da mesma execução
+  do agente, fica a da tentativa que permanece e a outra é apagada
+  (ADR-T19a-1).
+- 2026-12-16: para a T12a: cada tabela nova com chave para `attempt` precisa de
+  uma entrada em `ATTEMPT_REFERENCES`, senão o teste da AC-4 falha. Para a
+  T19c: quem chama `resolveProvisional` garante que o alvo existe e é outro
+  problema.
+- 2026-12-16: visto e não mudado (fora do escopo): `difficulty_estimate` tem
+  `ON DELETE CASCADE`, então a estimativa de um provisório se perde quando ele é
+  resolvido, como antes.
+- 2026-12-16: `pnpm check` verde (935 testes), `pnpm coverage` verde,
+  `pnpm test:fuzz` verde. A propriedade nova fixa 50 casos, como a do
+  `reconcile`, porque cria um banco por caso; o fuzz só troca a seed dela.
+  Falta o dono conferir `lubu sync judges` no banco real.
