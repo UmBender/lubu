@@ -355,9 +355,32 @@ Notes:
   fix: `Examples:
   lubu fix list
   lubu fix list --site cf
+  lubu fix resolve local:cf-round-1065-div-3-a cf:2171A
 
 Notes:
-  - Repair tools for what the import could not tell. For now: lubu fix list.`,
+  - Repair tools for what the import could not tell: lubu fix list shows the provisional
+    problems, lubu fix resolve ties one to its real problem.`,
+
+  "fix resolve": `Examples:
+  lubu fix resolve local:cf-round-1065-div-3-a cf:2171A --dry-run
+  lubu fix resolve local:cf-round-1065-div-3-a cf:2171A
+  lubu fix resolve local:cses-weird-algorithm cses:1068
+  lubu fix resolve local:round-189-b https://codeforces.com/contest/189/problem/B
+
+Notes:
+  - <local-id> is a provisional problem (see lubu fix list). <target> is the real one:
+    <site>:<code>, a number like 2171A, or the problem URL. Both go in full.
+  - Does what lubu sync judges does for a match it found: moves the attempts, labels and
+    plan items to the target, raises the identity to exact, records the alias with source
+    lubu-fix and deletes the provisional problem. Importing the comp again does not bring
+    it back.
+  - A target the database does not have is created: from catalog_problem when the catalog
+    has it, else with the data of its id (lubu sync judges fills the rest). No contest is
+    made up.
+  - Refuses, changing nothing, an id that is not local:, an unknown or already resolved
+    one, a local: problem without a lookup, and a local: target.
+  - --dry-run prints what would move and writes nothing.
+  - There is no undo. Only the database changes; data/comp-overrides.yaml does not.`,
 
   "fix list": `Examples:
   lubu fix list

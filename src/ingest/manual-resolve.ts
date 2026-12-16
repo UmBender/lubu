@@ -1,5 +1,9 @@
-import type { Kysely } from "kysely";
+import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../store/schema.ts";
+import { problemFromText, type ProblemContext } from "./capture-problem.ts";
+import type { Identity } from "./identity.ts";
+import { ensureProblemRows, followAlias } from "./problem-rows.ts";
+import { resolveProvisional } from "./resolve-provisional.ts";
 
 // Resolving a provisional problem by hand, with the resolution of the sync
 // (ADR-T19c-1).
@@ -31,16 +35,208 @@ export interface ManualResolveReport {
   aliases: number;
 }
 
+/** Ends the transaction of a dry run, carrying what it measured. */
+class DryRun extends Error {
+  constructor(readonly report: ManualResolveReport) {
+    super("dry run");
+  }
+}
+
+/** A target is read from its text alone: no open contest, no file. */
+const NO_CONTEXT: ProblemContext = {
+  compPath: null,
+  file: "",
+  readmeUrl: null,
+  contest: null,
+  known: new Map(),
+  previous: null,
+};
+
+function parseTarget(text: string): Identity {
+  try {
+    return problemFromText(text, NO_CONTEXT);
+  } catch {
+    throw new ManualResolveError(
+      `invalid target "${text}": give <site>:<code>, a number like 2154B or a problem URL`,
+    );
+  }
+}
+
+/** The provisional problem `local` must be, or the reason it is not. */
+async function checkProvisional(trx: Transaction<Database>, local: string): Promise<void> {
+  if (!local.startsWith("local:")) {
+    throw new ManualResolveError(
+      `"${local}" must start with local:, only provisional problems can be resolved`,
+    );
+  }
+  const problem = await trx
+    .selectFrom("problem")
+    .select("id")
+    .where("id", "=", local)
+    .executeTakeFirst();
+  if (problem === undefined) {
+    const became = await followAlias(trx, local);
+    throw new ManualResolveError(
+      became === local
+        ? `no such problem ${local}`
+        : `${local} was already resolved: it became ${became}`,
+    );
+  }
+  const lookup = await trx
+    .selectFrom("problem_lookup")
+    .select("problem_id")
+    .where("problem_id", "=", local)
+    .executeTakeFirst();
+  if (lookup === undefined) {
+    throw new ManualResolveError(
+      `${local} has no pending lookup, so it is not provisional (lubu fix list shows the ones waiting for an identity)`,
+    );
+  }
+}
+
+/** Makes the row of a target the database does not have yet; says how. */
+async function createTarget(
+  trx: Transaction<Database>,
+  identity: Identity,
+  now: string,
+): Promise<"catalog" | "minimal"> {
+  const catalog = await trx
+    .selectFrom("catalog_problem")
+    .select(["contest_id", "idx", "name"])
+    .where("site", "=", identity.site)
+    .where("code", "=", identity.code)
+    .executeTakeFirst();
+  if (catalog === undefined) {
+    await ensureProblemRows(trx, identity, "lubu", now);
+    return "minimal";
+  }
+  // The catalog names a contest the database may not have; none is made up.
+  const contest =
+    catalog.contest_id === null
+      ? undefined
+      : await trx
+          .selectFrom("contest")
+          .select("id")
+          .where("id", "=", catalog.contest_id)
+          .executeTakeFirst();
+  await trx
+    .insertInto("problem")
+    .values({
+      id: identity.problemId,
+      site: identity.site,
+      code: identity.code,
+      contest_id: contest?.id ?? null,
+      idx: catalog.idx,
+      name: catalog.name,
+      url: null,
+      metadata_source: "catalog",
+      created_at: now,
+      updated_at: now,
+    })
+    .execute();
+  return "catalog";
+}
+
+const idsOf = async (
+  trx: Transaction<Database>,
+  table: "attempt" | "problem_label",
+  local: string,
+): Promise<number[]> =>
+  (await trx.selectFrom(table).select("id").where("problem_id", "=", local).execute()).map(
+    (row) => row.id,
+  );
+
+const survivors = async (
+  trx: Transaction<Database>,
+  table: "attempt" | "problem_label",
+  ids: readonly number[],
+): Promise<number> =>
+  ids.length === 0
+    ? 0
+    : (await trx.selectFrom(table).select("id").where("id", "in", ids).execute()).length;
+
+async function countRows(
+  trx: Transaction<Database>,
+  table: "plan_item" | "problem_alias",
+  local: string,
+): Promise<number> {
+  const rows = await trx
+    .selectFrom(table)
+    .select("problem_id")
+    .where("problem_id", "=", local)
+    .execute();
+  return rows.length;
+}
+
+async function resolveInTransaction(
+  trx: Transaction<Database>,
+  local: string,
+  targetText: string,
+  options: ManualResolveOptions,
+): Promise<ManualResolveReport> {
+  const identity = parseTarget(targetText);
+  await checkProvisional(trx, local);
+  const target = await followAlias(trx, identity.problemId);
+  if (target.startsWith("local:")) {
+    throw new ManualResolveError(
+      `target ${target} is a provisional problem: give the real one (lubu fix list shows what waits)`,
+    );
+  }
+  const known = await trx
+    .selectFrom("problem")
+    .select("id")
+    .where("id", "=", target)
+    .executeTakeFirst();
+  if (known === undefined && target !== identity.problemId) {
+    throw new ManualResolveError(`target ${targetText} points to ${target}, which does not exist`);
+  }
+  const created = known === undefined ? await createTarget(trx, identity, options.now) : null;
+
+  const attempts = await idsOf(trx, "attempt", local);
+  const labels = await idsOf(trx, "problem_label", local);
+  const planItems = await countRows(trx, "plan_item", local);
+  const aliases = await countRows(trx, "problem_alias", local);
+  await resolveProvisional(trx, local, target, {
+    aliasSource: "lubu-fix",
+    raiseToExact: true,
+    now: options.now,
+  });
+  const attemptsMoved = await survivors(trx, "attempt", attempts);
+  const labelsMoved = await survivors(trx, "problem_label", labels);
+  const report: ManualResolveReport = {
+    local,
+    target,
+    created,
+    attemptsMoved,
+    attemptsMerged: attempts.length - attemptsMoved,
+    labelsMoved,
+    labelsDropped: labels.length - labelsMoved,
+    planItems,
+    aliases,
+  };
+  if (options.dryRun) throw new DryRun(report);
+  return report;
+}
+
 /**
  * Turns the provisional problem `localText` into the problem `targetText`
  * (an id, a problem number or a link), creating the target when it is missing.
- * Throws a `ManualResolveError` and changes nothing when it cannot.
+ * Throws a `ManualResolveError` and changes nothing when it cannot. A dry run
+ * does the same work and undoes it, so its report is the real one.
  */
-export function manualResolve(
-  _db: Kysely<Database>,
-  _localText: string,
-  _targetText: string,
-  _options: ManualResolveOptions,
+export async function manualResolve(
+  db: Kysely<Database>,
+  localText: string,
+  targetText: string,
+  options: ManualResolveOptions,
 ): Promise<ManualResolveReport> {
-  return Promise.reject(new Error("todo"));
+  const local = localText.trim();
+  try {
+    return await db
+      .transaction()
+      .execute((trx) => resolveInTransaction(trx, local, targetText.trim(), options));
+  } catch (error) {
+    if (error instanceof DryRun) return error.report;
+    throw error;
+  }
 }

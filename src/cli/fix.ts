@@ -6,7 +6,8 @@ import {
   type PendingFilter,
   type PendingProblem,
 } from "../ingest/pending-problems.ts";
-import type { ManualResolveReport } from "../ingest/manual-resolve.ts";
+import { isoNow } from "../core/clock.ts";
+import { manualResolve, type ManualResolveReport } from "../ingest/manual-resolve.ts";
 import { SITE_IDS } from "../ingest/sites.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -67,19 +68,45 @@ export interface FixResolveOptions {
 }
 
 /** The text of a resolution: in the conditional for a dry run, else in the past. */
-export function renderResolve(_report: ManualResolveReport, _dryRun: boolean): string {
-  throw new Error("todo");
+export function renderResolve(report: ManualResolveReport, dryRun: boolean): string {
+  const [resolve, create, move, merge] = dryRun
+    ? ["would resolve", "would create", "would move", "would merge"]
+    : ["resolved", "created", "moved", "merged"];
+  const how =
+    report.created === "catalog"
+      ? "from the catalog"
+      : "with the data of its id (lubu sync judges fills the rest)";
+  return [
+    `${resolve} ${report.local} -> ${report.target}`,
+    ...(report.created === null ? [] : [`  ${create} ${report.target} ${how}`]),
+    `  attempts: ${report.attemptsMoved} ${move}, ${report.attemptsMerged} ${merge} into copies the target already has`,
+    `  labels: ${report.labelsMoved} ${move}, ${report.labelsDropped} already on the target`,
+    `  plan items: ${report.planItems} ${move}`,
+    `  aliases: ${report.aliases} ${move}`,
+    ...(dryRun ? ["dry run: nothing was written"] : []),
+    "",
+  ].join("\n");
 }
 
 /** `lubu fix resolve <local-id> <target>`: turns a provisional problem into a real one. */
-export function fixResolveCommand(
-  _io: Output,
-  _deps: ProgramDeps,
-  _local: string,
-  _target: string,
-  _options: FixResolveOptions,
+export async function fixResolveCommand(
+  io: Output,
+  deps: ProgramDeps,
+  local: string,
+  target: string,
+  options: FixResolveOptions,
 ): Promise<void> {
-  return Promise.reject(new Error("todo"));
+  const dataDir = resolveDataDir(deps.env, deps.cwd);
+  mkdirSync(dataDir, { recursive: true });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    const dryRun = options.dryRun === true;
+    const report = await manualResolve(db, local, target, { now: isoNow(deps.clock), dryRun });
+    io.out(renderResolve(report, dryRun));
+  } finally {
+    await db.destroy();
+  }
 }
 
 /** The `fix` group; the next subcommands of the repair tools register here. */
