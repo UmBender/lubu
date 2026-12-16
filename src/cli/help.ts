@@ -356,10 +356,35 @@ Notes:
   lubu fix list
   lubu fix list --site cf
   lubu fix resolve local:cf-round-1065-div-3-a cf:2171A
+  lubu fix label cf:2154B binary-search --secondary greedy
 
 Notes:
   - Repair tools for what the import could not tell: lubu fix list shows the provisional
-    problems, lubu fix resolve ties one to its real problem.`,
+    problems, lubu fix resolve ties one to its real problem, lubu fix label sets the
+    labels of a problem by hand.`,
+
+  "fix label": `Examples:
+  lubu fix label cf:2154B
+  lubu fix label cf:2154B binary-search idea-monotonicity
+  lubu fix label cf:2154B dp-classic --secondary greedy two-pointers
+  lubu fix label cf:2154B --secondary prefix-sums
+  lubu fix label cf:2154B --clear
+
+Notes:
+  - <problem-id> is <site>:<code>; an older id that has an alias (see lubu fix resolve)
+    works too. The nodes are ids of the taxonomy (lubu taxonomy), of any dimension:
+    subject, idea or pitfall. The ones listed first are primary, the ones after --secondary
+    are secondary. Both have confidence 1.
+  - You state the whole manual set of the problem: it replaces the manual labels it had
+    before, and writes only what changed. Labels from the agent and the judge tags are
+    never touched; the manual ones win over them when the skill model reads the labels.
+  - Refuses, changing nothing and naming the node: an unknown node, a deprecated one (the
+    message gives the replacement), a repeated one, more than 3 primaries in a dimension,
+    and a primary that is an ancestor of another primary. A secondary has no such limit.
+  - Prints the manual labels before and after, and how many rows were added and removed.
+  - Without nodes, prints the labels of the problem by source (manual, agent, judge-tag)
+    and writes nothing. --clear deletes only the manual labels, and takes no nodes.
+  - There is no way yet to deny a label of another source.`,
 
   "fix resolve": `Examples:
   lubu fix resolve local:cf-round-1065-div-3-a cf:2171A --dry-run

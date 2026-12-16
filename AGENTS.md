@@ -213,7 +213,7 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   por site, método e id, com o total por site e método no fim. Um `local:`
   sem a linha é local de verdade e não aparece. O banco não guarda por que o
   `sync` não resolveu, então nenhum motivo é mostrado. É o grupo onde entram
-  os próximos reparos (T19d–T19e).
+  os próximos reparos (T19e).
 - `lubu fix resolve <local-id> <alvo> [--dry-run]` liga um provisório
   pendente ao problema real (ADR-T19c-1), só no banco, pelo mesmo caminho do
   `sync judges`: move tentativas, rótulos e itens do plano, grava o alias com
@@ -225,6 +225,16 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   pendência ou um alvo `local:`. `--dry-run` mostra o que seria movido e não
   grava. Não pede confirmação e não há como desfazer; não escreve em
   `data/comp-overrides.yaml`.
+- `lubu fix label <problema> [<nó>…] [--secondary <nó>…] [--clear]` grava os
+  rótulos manuais de um problema (ADR-T19d-1), que vencem os de agente e de
+  judge (ADR-T03-3). Os nós posicionais são `primary` e os de `--secondary`
+  são `secondary`, com confiança 1; o comando declara o conjunto manual
+  inteiro, então substitui o anterior e só escreve a diferença, sem tocar nas
+  outras fontes. O id pode ser antigo (segue o `problem_alias`). Recusa, sem
+  gravar e nomeando o nó: nó inexistente, obsoleto, repetido, mais de 3
+  primárias numa dimensão, ou primária que é ancestral de outra primária.
+  Imprime os rótulos manuais antes e depois. Sem nós, só imprime os rótulos
+  por fonte; `--clear` apaga só os manuais.
 
 ## Como usar durante um contest
 
