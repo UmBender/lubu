@@ -1,5 +1,9 @@
 import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Option, type Command } from "commander";
+import { OVERRIDES_PATH } from "../ingest/config.ts";
+import type { NewOverride } from "../ingest/overrides-edit.ts";
 import {
   listPendingProblems,
   pendingTotals,
@@ -7,7 +11,13 @@ import {
   type PendingProblem,
 } from "../ingest/pending-problems.ts";
 import { isoNow } from "../core/clock.ts";
-import { manualResolve, type ManualResolveReport } from "../ingest/manual-resolve.ts";
+import {
+  manualResolve,
+  ManualResolveError,
+  type ManualResolveOptions,
+  type ManualResolveReport,
+  type OverridesReport,
+} from "../ingest/manual-resolve.ts";
 import { followAlias } from "../ingest/problem-rows.ts";
 import { SITE_IDS } from "../ingest/sites.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
@@ -82,6 +92,18 @@ export interface FixResolveOptions {
   overrides?: string;
 }
 
+/** The override entries: `+` for the ones written, `=` for the ones the file already had. */
+function renderOverrides(overrides: OverridesReport, dryRun: boolean): string[] {
+  const added = dryRun ? `would add ${overrides.added.length}` : `${overrides.added.length} added`;
+  const line = (mark: string, entry: NewOverride) =>
+    `    ${mark} ${entry.path} -> ${entry.problem}`;
+  return [
+    `  overrides (${overrides.path}): ${added}, ${overrides.present.length} already there`,
+    ...overrides.added.map((entry) => line("+", entry)),
+    ...overrides.present.map((entry) => line("=", entry)),
+  ];
+}
+
 /** The text of a resolution: in the conditional for a dry run, else in the past. */
 export function renderResolve(report: ManualResolveReport, dryRun: boolean): string {
   const [resolve, create, move, merge] = dryRun
@@ -98,6 +120,7 @@ export function renderResolve(report: ManualResolveReport, dryRun: boolean): str
     `  labels: ${report.labelsMoved} ${move}, ${report.labelsDropped} already on the target`,
     `  plan items: ${report.planItems} ${move}`,
     `  aliases: ${report.aliases} ${move}`,
+    ...(report.overrides === undefined ? [] : renderOverrides(report.overrides, dryRun)),
     ...(dryRun ? ["dry run: nothing was written"] : []),
     "",
   ].join("\n");
@@ -111,13 +134,31 @@ export async function fixResolveCommand(
   target: string,
   options: FixResolveOptions,
 ): Promise<void> {
+  if (options.writeOverride !== true) {
+    for (const [flag, value] of [
+      ["--reason", options.reason],
+      ["--overrides", options.overrides],
+    ] as const) {
+      if (value !== undefined) throw new ManualResolveError(`${flag} needs --write-override`);
+    }
+  }
   const dataDir = resolveDataDir(deps.env, deps.cwd);
   mkdirSync(dataDir, { recursive: true });
   const db = openDatabase(dataPaths(dataDir).db);
   try {
     await migrateToLatest(db);
     const dryRun = options.dryRun === true;
-    const report = await manualResolve(db, local, target, { now: isoNow(deps.clock), dryRun });
+    const resolveOptions: ManualResolveOptions = { now: isoNow(deps.clock), dryRun };
+    if (options.writeOverride === true) {
+      resolveOptions.overrides = {
+        path:
+          options.overrides === undefined
+            ? fileURLToPath(OVERRIDES_PATH)
+            : resolve(deps.cwd, options.overrides),
+      };
+      if (options.reason !== undefined) resolveOptions.overrides.reason = options.reason;
+    }
+    const report = await manualResolve(db, local, target, resolveOptions);
     io.out(renderResolve(report, dryRun));
   } finally {
     await db.destroy();

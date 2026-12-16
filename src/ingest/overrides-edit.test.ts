@@ -9,7 +9,7 @@ import {
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, tempDir } from "../../tests/fixtures/capture.ts";
-import { parseOverrides, type Override } from "./config.ts";
+import { OVERRIDES_PATH, parseOverrides, type Override } from "./config.ts";
 import {
   appendOverrides,
   compPathsOf,
@@ -194,6 +194,18 @@ describe("appendOverrides", () => {
         },
       ]);
     }
+  });
+
+  it("appendOverrides given the overrides file of the repository keeps its text as the start", () => {
+    // Arrange
+    const real = readFileSync(OVERRIDES_PATH, "utf8");
+
+    // Act
+    const text = appendOverrides(real, [entry("contest/cf/1/a.cpp")]);
+
+    // Assert
+    expect(text.startsWith(real.trimEnd())).toBe(true);
+    expect(parseOverrides(text)).toHaveLength(parseOverrides(real).length + 1);
   });
 
   it("appendOverrides given no entries returns the text unchanged", () => {

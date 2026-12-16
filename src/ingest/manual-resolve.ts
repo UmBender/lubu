@@ -1,9 +1,17 @@
+import { readFileSync } from "node:fs";
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../store/schema.ts";
 import { problemFromText, type ProblemContext } from "./capture-problem.ts";
+import { parseOverrides } from "./config.ts";
 import type { Identity } from "./identity.ts";
+import {
+  appendOverrides,
+  compPathsOf,
+  planOverrideEntries,
+  writeOverridesFile,
+  type NewOverride,
+} from "./overrides-edit.ts";
 import { ensureProblemRows, followAlias } from "./problem-rows.ts";
-import type { NewOverride } from "./overrides-edit.ts";
 import { resolveProvisional } from "./resolve-provisional.ts";
 
 // Resolving a provisional problem by hand, with the resolution of the sync
@@ -192,6 +200,59 @@ async function countRows(
   return rows.length;
 }
 
+/** The entries of an overrides file to write, and the text that has them. */
+interface OverridesPlan {
+  report: OverridesReport;
+  /** The new text of the file; null when it has nothing to add. */
+  text: string | null;
+}
+
+/** The message of whatever was thrown. */
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+/**
+ * Works out the override entries of the comp files of `local` for `target`,
+ * before anything changes. Refuses when no file is tied to it, when the file
+ * cannot be read or is invalid, or when an entry says something else.
+ */
+async function planOverrides(
+  trx: Transaction<Database>,
+  local: string,
+  target: string,
+  overrides: OverridesTarget,
+): Promise<OverridesPlan> {
+  const attempts = await trx
+    .selectFrom("attempt")
+    .select(["origin", "source_ref"])
+    .where("problem_id", "=", local)
+    .execute();
+  const paths = compPathsOf(attempts);
+  if (paths.length === 0) {
+    throw new ManualResolveError(
+      `no file of the comp is tied to ${local}, so there is no override to write (resolve without --write-override)`,
+    );
+  }
+  let current: string;
+  try {
+    current = readFileSync(overrides.path, "utf8");
+  } catch (error) {
+    throw new ManualResolveError(
+      `cannot read the overrides file ${overrides.path}: ${messageOf(error)}`,
+      { cause: error },
+    );
+  }
+  const reason = overrides.reason ?? `lubu fix resolve ${local}`;
+  const wanted = paths.map((path): NewOverride => ({ path, problem: target, reason }));
+  try {
+    const plan = planOverrideEntries(parseOverrides(current), wanted);
+    const text = plan.add.length === 0 ? null : appendOverrides(current, plan.add);
+    return { report: { path: overrides.path, added: plan.add, present: plan.present }, text };
+  } catch (error) {
+    throw new ManualResolveError(messageOf(error), { cause: error });
+  }
+}
+
 async function resolveInTransaction(
   trx: Transaction<Database>,
   local: string,
@@ -214,6 +275,11 @@ async function resolveInTransaction(
   if (known === undefined && target !== identity.problemId) {
     throw new ManualResolveError(`target ${targetText} points to ${target}, which does not exist`);
   }
+  // Every refusal comes before the first change.
+  const overridesPlan =
+    options.overrides === undefined
+      ? null
+      : await planOverrides(trx, local, target, options.overrides);
   const created = known === undefined ? await createTarget(trx, identity, options.now) : null;
 
   const attempts = await idsOf(trx, "attempt", local);
@@ -238,6 +304,22 @@ async function resolveInTransaction(
     planItems,
     aliases,
   };
+  if (overridesPlan !== null) {
+    report.overrides = overridesPlan.report;
+    // The last step before the commit: if the file cannot be written, the
+    // transaction rolls back and database and file stay as they were.
+    if (!options.dryRun && overridesPlan.text !== null) {
+      const write = options.overrides?.write ?? writeOverridesFile;
+      try {
+        write(overridesPlan.report.path, overridesPlan.text);
+      } catch (error) {
+        throw new ManualResolveError(
+          `cannot write the overrides file ${overridesPlan.report.path}: ${messageOf(error)}`,
+          { cause: error },
+        );
+      }
+    }
+  }
   if (options.dryRun) throw new DryRun(report);
   return report;
 }
