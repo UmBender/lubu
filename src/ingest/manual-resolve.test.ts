@@ -759,7 +759,8 @@ describe("manualResolve writes the override of the files", () => {
     const report = await resolve(db);
 
     // Assert
-    expect(report.overrides).toBeNull();
+    expect(report.overrides).toBeUndefined();
+    expect("overrides" in report).toBe(false);
   });
 });
 
