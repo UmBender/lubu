@@ -5,6 +5,7 @@ import type { Kysely } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   cleanup,
+  seedAgentRun,
   seedAttempt,
   seedProblem,
   SEED_STAMP,
@@ -462,6 +463,335 @@ describe("lubu fix resolve", () => {
 
     // Act
     const res = await lubu(file, ["fix", "resolve", "local:a", "cf:1A"]);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("not-a-folder");
+  });
+});
+
+/** The labels of a problem as the database holds them, without ids. */
+async function labelRows(dir: string, problem = "cf:2154B") {
+  const db = openDatabase(join(dir, "lubu.db"));
+  const rows = await db
+    .selectFrom("problem_label")
+    .select(["problem_id", "node_id", "role", "confidence", "source", "taxonomy_version"])
+    .where("problem_id", "=", problem)
+    .orderBy("source")
+    .orderBy("node_id")
+    .execute();
+  await db.destroy();
+  return rows;
+}
+
+/** A data folder with `cf:2154B`, an agent label and a judge tag on it. */
+async function labelHome(options: { others?: boolean; alias?: boolean } = {}): Promise<string> {
+  const dir = tempDir("lubu-fix-cli-");
+  const db = openDatabase(join(dir, "lubu.db"));
+  await migrateToLatest(db);
+  await seedProblem(db, "cf:2154B");
+  if (options.alias === true) {
+    await db
+      .insertInto("problem_alias")
+      .values({
+        alias: "local:old-2154-b",
+        problem_id: "cf:2154B",
+        source: "lubu-fix",
+        created_at: SEED_STAMP,
+      })
+      .execute();
+  }
+  if (options.others !== false) {
+    const run = await seedAgentRun(db);
+    await db
+      .insertInto("problem_label")
+      .values([
+        {
+          problem_id: "cf:2154B",
+          node_id: "greedy",
+          role: "primary",
+          confidence: 0.8,
+          source: "agent",
+          source_detail: null,
+          agent_run_id: run,
+          taxonomy_version: 1,
+          created_at: SEED_STAMP,
+        },
+        {
+          problem_id: "cf:2154B",
+          node_id: "binary-search",
+          role: "secondary",
+          confidence: 0.5,
+          source: "judge-tag",
+          source_detail: "binary search",
+          agent_run_id: null,
+          taxonomy_version: 1,
+          created_at: SEED_STAMP,
+        },
+      ])
+      .execute();
+  }
+  await db.destroy();
+  return dir;
+}
+
+describe("lubu fix label", () => {
+  it("fix label writes the positional nodes as primary and --secondary as secondary", async () => {
+    // Arrange
+    const dir = await labelHome({ others: false });
+
+    // Act
+    const res = await lubu(dir, [
+      "fix",
+      "label",
+      "cf:2154B",
+      "dp-classic",
+      "idea-parity",
+      "--secondary",
+      "greedy",
+      "two-pointers",
+    ]);
+
+    // Assert
+    expect(res.err).toBe("");
+    expect(res.code).toBe(0);
+    expect(await labelRows(dir)).toEqual(
+      [
+        ["dp-classic", "primary"],
+        ["greedy", "secondary"],
+        ["idea-parity", "primary"],
+        ["two-pointers", "secondary"],
+      ].map(([node, role]) => ({
+        problem_id: "cf:2154B",
+        node_id: node,
+        role,
+        confidence: 1,
+        source: "manual",
+        taxonomy_version: 1,
+      })),
+    );
+  });
+
+  it("fix label replaces the manual labels and prints before and after", async () => {
+    // Arrange
+    const dir = await labelHome({ others: false });
+    await lubu(dir, ["fix", "label", "cf:2154B", "dp-classic", "--secondary", "greedy"]);
+
+    // Act
+    const res = await lubu(dir, ["fix", "label", "cf:2154B", "binary-search"]);
+
+    // Assert
+    expect(res.err).toBe("");
+    expect(res.out).toBe(
+      [
+        "labels of cf:2154B",
+        "manual before:",
+        "  primary dp-classic 1",
+        "  secondary greedy 1",
+        "manual after:",
+        "  primary binary-search 1",
+        "1 added, 2 removed",
+        "",
+      ].join("\n"),
+    );
+    expect((await labelRows(dir)).map((r) => r.node_id)).toEqual(["binary-search"]);
+  });
+
+  it("fix label with only --secondary writes secondary labels", async () => {
+    // Arrange
+    const dir = await labelHome({ others: false });
+
+    // Act
+    const res = await lubu(dir, ["fix", "label", "cf:2154B", "--secondary", "greedy"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toBe(
+      [
+        "labels of cf:2154B",
+        "manual before:",
+        "  (none)",
+        "manual after:",
+        "  secondary greedy 1",
+        "1 added, 0 removed",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("fix label leaves the agent and judge-tag labels alone", async () => {
+    // Arrange
+    const dir = await labelHome();
+    const before = (await labelRows(dir)).filter((r) => r.source !== "manual");
+
+    // Act
+    await lubu(dir, ["fix", "label", "cf:2154B", "dp-classic"]);
+    await lubu(dir, ["fix", "label", "cf:2154B", "two-pointers", "--secondary", "greedy"]);
+
+    // Assert
+    const after = await labelRows(dir);
+    expect(after.filter((r) => r.source !== "manual")).toEqual(before);
+    expect(after.filter((r) => r.source === "manual").map((r) => r.node_id)).toEqual([
+      "greedy",
+      "two-pointers",
+    ]);
+  });
+
+  it("fix label given an unknown node fails naming it and writes nothing", async () => {
+    // Arrange
+    const dir = await labelHome({ others: false });
+    await lubu(dir, ["fix", "label", "cf:2154B", "dp-classic"]);
+
+    // Act
+    const res = await lubu(dir, ["fix", "label", "cf:2154B", "binary-search", "no-such-node"]);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.out).toBe("");
+    expect(res.err).toContain("no-such-node");
+    expect((await labelRows(dir)).map((r) => r.node_id)).toEqual(["dp-classic"]);
+  });
+
+  it("fix label given an ancestor and its descendant fails and keeps the earlier labels", async () => {
+    // Arrange
+    const dir = await labelHome({ others: false });
+    await lubu(dir, ["fix", "label", "cf:2154B", "dp-classic"]);
+
+    // Act
+    const res = await lubu(dir, ["fix", "label", "cf:2154B", "sorting", "coordinate-compression"]);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("sorting");
+    expect(res.err).toContain("coordinate-compression");
+    expect((await labelRows(dir)).map((r) => r.node_id)).toEqual(["dp-classic"]);
+  });
+
+  it("fix label given a fourth primary of a dimension fails", async () => {
+    // Arrange
+    const dir = await labelHome({ others: false });
+
+    // Act
+    const res = await lubu(dir, [
+      "fix",
+      "label",
+      "cf:2154B",
+      "binary-search",
+      "two-pointers",
+      "prefix-sums",
+      "greedy",
+    ]);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("4 primaries");
+    expect(await labelRows(dir)).toEqual([]);
+  });
+
+  it("fix label --clear removes the manual labels and keeps the others", async () => {
+    // Arrange
+    const dir = await labelHome();
+    await lubu(dir, ["fix", "label", "cf:2154B", "dp-classic", "--secondary", "two-pointers"]);
+
+    // Act
+    const res = await lubu(dir, ["fix", "label", "cf:2154B", "--clear"]);
+
+    // Assert
+    expect(res.err).toBe("");
+    expect(res.out).toBe(
+      [
+        "labels of cf:2154B",
+        "manual before:",
+        "  primary dp-classic 1",
+        "  secondary two-pointers 1",
+        "manual after:",
+        "  (none)",
+        "0 added, 2 removed",
+        "",
+      ].join("\n"),
+    );
+    expect((await labelRows(dir)).map((r) => r.source)).toEqual(["agent", "judge-tag"]);
+  });
+
+  it("fix label without nodes prints the labels by source and writes nothing", async () => {
+    // Arrange
+    const dir = await labelHome();
+    await lubu(dir, ["fix", "label", "cf:2154B", "dp-classic"]);
+    const before = await labelRows(dir);
+
+    // Act
+    const res = await lubu(dir, ["fix", "label", "cf:2154B"]);
+
+    // Assert
+    expect(res.err).toBe("");
+    expect(res.code).toBe(0);
+    expect(res.out).toBe(
+      [
+        "labels of cf:2154B",
+        "manual:",
+        "  primary dp-classic 1",
+        "agent:",
+        "  primary greedy 0.8",
+        "judge-tag:",
+        "  secondary binary-search 0.5",
+        "",
+      ].join("\n"),
+    );
+    expect(await labelRows(dir)).toEqual(before);
+  });
+
+  it("fix label --clear with nodes fails and writes nothing", async () => {
+    // Arrange
+    const dir = await labelHome({ others: false });
+    await lubu(dir, ["fix", "label", "cf:2154B", "dp-classic"]);
+
+    // Act
+    const res = await lubu(dir, ["fix", "label", "cf:2154B", "greedy", "--clear"]);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("--clear");
+    expect((await labelRows(dir)).map((r) => r.node_id)).toEqual(["dp-classic"]);
+  });
+
+  it("fix label follows an alias to the real problem", async () => {
+    // Arrange
+    const dir = await labelHome({ others: false, alias: true });
+
+    // Act
+    const res = await lubu(dir, ["fix", "label", "local:old-2154-b", "dp-classic"]);
+
+    // Assert
+    expect(res.err).toBe("");
+    expect(res.out).toContain("labels of cf:2154B\n");
+    expect((await labelRows(dir)).map((r) => r.node_id)).toEqual(["dp-classic"]);
+  });
+
+  it("fix label given an unknown problem fails and writes nothing", async () => {
+    // Arrange
+    const dir = await labelHome({ others: false });
+
+    // Act
+    const res = await lubu(dir, ["fix", "label", "cf:999Z", "dp-classic"]);
+    const show = await lubu(dir, ["fix", "label", "cf:999Z"]);
+
+    // Assert
+    for (const r of [res, show]) {
+      expect(r.code).not.toBe(0);
+      expect(r.out).toBe("");
+      expect(r.err).toContain("cf:999Z");
+    }
+    expect(await labelRows(dir, "cf:999Z")).toEqual([]);
+  });
+
+  it("fix label given a data folder that is a file fails with the reason", async () => {
+    // Arrange
+    const dir = tempDir("lubu-fix-cli-");
+    const file = join(dir, "not-a-folder");
+    writeFileSync(file, "");
+
+    // Act
+    const res = await lubu(file, ["fix", "label", "cf:2154B", "dp-classic"]);
 
     // Assert
     expect(res.code).not.toBe(0);
