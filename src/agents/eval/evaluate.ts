@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import type { Kysely } from "kysely";
 import { isoNow, type Clock } from "../../core/clock.ts";
 import type { Database } from "../../store/schema.ts";
 import type { Taxonomy } from "../../taxonomy/types.ts";
 import type { AgentRunner, Effort } from "../runner.ts";
+import type { Sample } from "./samples.ts";
 import {
   EVAL_SCHEMA_ID,
   EVAL_SCHEMA_VERSION,
@@ -13,6 +14,13 @@ import {
   type EvalAnswer,
 } from "./schema.ts";
 import { validateEval } from "./validate.ts";
+import {
+  CXX_FLAGS,
+  describeVerification,
+  type LocalVerifier,
+  type SkippedVerification,
+  type Verification,
+} from "./verify.ts";
 
 // Static attempt evaluator (`lubu eval`, T07a, ADR-T07a-1).
 
@@ -21,8 +29,10 @@ export const DEFAULT_EVAL_CLAUDE_MODEL = "opus";
 export const DEFAULT_EVAL_EFFORT: Effort = "high";
 
 const PROMPT_ID = EVAL_SCHEMA_ID;
-const PROMPT_VERSION = EVAL_SCHEMA_VERSION;
+/** 2: the prompt carries the local verification (ADR-T07b-1). */
+const PROMPT_VERSION = 2;
 const CALL_TIMEOUT_MS = 10 * 60 * 1000;
+const CPP_EXTENSIONS: ReadonlySet<string> = new Set([".cpp", ".cc", ".cxx"]);
 
 export interface EvaluateOptions {
   db: Kysely<Database>;
@@ -34,14 +44,24 @@ export interface EvaluateOptions {
   model: string;
   effort: Effort;
   writeup: string | null;
+  /** Compiles and runs the code first; null or absent skips it (`--no-verify`). */
+  verifier?: LocalVerifier | null;
+  /** The samples the verifier runs. */
+  samples?: readonly Sample[];
   force?: boolean;
   dryRun?: boolean;
 }
 
-export type EvaluateOutcome =
-  | { status: "evaluated" | "cached"; attemptId: number; problemId: string; result: EvalAnswer }
-  | { status: "dry-run"; attemptId: number; problemId: string; prompt: string }
-  | { status: "failed" | "quota"; attemptId: number; problemId: string; error: string };
+export type EvaluateOutcome = {
+  attemptId: number;
+  problemId: string;
+  /** The local check of this call; null when there was none to make (cached). */
+  verification: Verification | null;
+} & (
+  | { status: "evaluated" | "cached"; result: EvalAnswer }
+  | { status: "dry-run"; prompt: string }
+  | { status: "failed" | "quota"; error: string }
+);
 
 function inputHash(parts: {
   attemptId: number;
@@ -49,8 +69,44 @@ function inputHash(parts: {
   verdict: string;
   writeup: string | null;
   effort: Effort;
+  verification: unknown;
 }): string {
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+}
+
+type VerificationPlan =
+  | { run: true; verifier: LocalVerifier; compiler: string }
+  | { run: false; report: SkippedVerification };
+
+const skip = (reason: SkippedVerification["reason"], detail: string): VerificationPlan => ({
+  run: false,
+  report: { status: "skipped", reason, detail },
+});
+
+/** Decides whether the code can be verified here, without compiling it. */
+async function planVerification(
+  options: EvaluateOptions,
+  extension: string,
+): Promise<VerificationPlan> {
+  const { verifier } = options;
+  if (verifier === undefined || verifier === null) return skip("disabled", "turned off");
+  if (options.dryRun === true) return skip("dry-run", "dry run");
+  if (!CPP_EXTENSIONS.has(extension)) {
+    return skip("not-cpp", `only C++ is verified, and this attempt is ${extension}`);
+  }
+  const probe = await verifier.probe();
+  if (!probe.ok) return skip(probe.reason, probe.detail);
+  return { run: true, verifier, compiler: probe.compiler };
+}
+
+/**
+ * What decides the verification, for the cache key. Never its results: times
+ * and addresses change on every run (ADR-T07b-1).
+ */
+function verificationKey(plan: VerificationPlan, samples: readonly Sample[]): unknown {
+  return plan.run
+    ? { compiler: plan.compiler, flags: CXX_FLAGS, samples }
+    : { skipped: plan.report.reason };
 }
 
 function renderPrompt(input: {
@@ -60,6 +116,7 @@ function renderPrompt(input: {
   language: string | null;
   code: string;
   writeup: string | null;
+  verification: Verification;
   taxonomy: Taxonomy;
 }): string {
   const pitfalls = [...input.taxonomy.nodes.values()]
@@ -84,6 +141,8 @@ function renderPrompt(input: {
     input.code,
     "```",
     "",
+    describeVerification(input.verification),
+    "",
     writeupBlock,
     "",
     "Allowed pitfall node_ids:",
@@ -100,6 +159,8 @@ export type AttemptSource =
       language: string | null;
       codeSha: string;
       code: string;
+      /** Of the stored file, with the dot (".cpp"). */
+      extension: string;
     }
   | { ok: false; problemId: string; error: string };
 
@@ -149,6 +210,7 @@ export async function loadAttemptSource(
     language: attempt.language,
     codeSha: attempt.code_sha256,
     code: readFileSync(codeFile, "utf8"),
+    extension: extname(codeFile).toLowerCase(),
   };
 }
 
@@ -157,7 +219,13 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
   const { db, dataDir, taxonomy, runner, clock, attemptId, model, effort, writeup } = options;
   const source = await loadAttemptSource(db, dataDir, attemptId);
   if (!source.ok) {
-    return { status: "failed", attemptId, problemId: source.problemId, error: source.error };
+    return {
+      status: "failed",
+      attemptId,
+      problemId: source.problemId,
+      verification: null,
+      error: source.error,
+    };
   }
   const attempt = {
     problem_id: source.problemId,
@@ -166,12 +234,15 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
     language: source.language,
   };
   const code = source.code;
+  const samples = options.samples ?? [];
+  const plan = await planVerification(options, source.extension);
   const hash = inputHash({
     attemptId,
     codeSha: source.codeSha,
     verdict: attempt.verdict,
     writeup,
     effort,
+    verification: verificationKey(plan, samples),
   });
 
   if (options.force !== true && options.dryRun !== true) {
@@ -192,10 +263,19 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
       .executeTakeFirst();
     if (cached !== undefined) {
       const parsed = EvalAnswerSchema.parse(JSON.parse(cached.result_json));
-      return { status: "cached", attemptId, problemId: attempt.problem_id, result: parsed };
+      return {
+        status: "cached",
+        attemptId,
+        problemId: attempt.problem_id,
+        verification: plan.run ? null : plan.report,
+        result: parsed,
+      };
     }
   }
 
+  const verification = plan.run
+    ? await plan.verifier.verify({ code, samples, compiler: plan.compiler })
+    : plan.report;
   const prompt = renderPrompt({
     problemId: attempt.problem_id,
     problemName: attempt.problem_name,
@@ -203,10 +283,11 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
     language: attempt.language,
     code,
     writeup,
+    verification,
     taxonomy,
   });
   if (options.dryRun === true) {
-    return { status: "dry-run", attemptId, problemId: attempt.problem_id, prompt };
+    return { status: "dry-run", attemptId, problemId: attempt.problem_id, verification, prompt };
   }
 
   const startedAt = isoNow(clock);
@@ -241,6 +322,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
       status: res.status === "quota" ? "quota" : "failed",
       attemptId,
       problemId: attempt.problem_id,
+      verification,
       error: res.error,
     };
   }
@@ -263,7 +345,13 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
         finished_at: finishedAt,
       })
       .execute();
-    return { status: "failed", attemptId, problemId: attempt.problem_id, error: checked.error };
+    return {
+      status: "failed",
+      attemptId,
+      problemId: attempt.problem_id,
+      verification,
+      error: checked.error,
+    };
   }
 
   const resultJson = JSON.stringify(checked.value);
@@ -297,5 +385,11 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
     })
     .execute();
 
-  return { status: "evaluated", attemptId, problemId: attempt.problem_id, result: checked.value };
+  return {
+    status: "evaluated",
+    attemptId,
+    problemId: attempt.problem_id,
+    verification,
+    result: checked.value,
+  };
 }

@@ -7,6 +7,7 @@ import { seedAttempt } from "../../tests/fixtures/capture.ts";
 import { hermeticGitEnv } from "../../tests/fixtures/comp-repo.ts";
 import { fixtureGet } from "../../tests/fixtures/judges.ts";
 import type { EvalAnswer } from "../agents/eval/schema.ts";
+import type { CheckedVerification, LocalVerifier, VerifyRequest } from "../agents/eval/verify.ts";
 import type { AgentCall, AgentRunner } from "../agents/runner.ts";
 import { fixedClock } from "../core/clock.ts";
 import { storeCode } from "../store/code-store.ts";
@@ -80,6 +81,7 @@ async function runEval(
   args: string[],
   calls: { agent: string; model: string; effort: string }[],
   withClaude = true,
+  verifier?: LocalVerifier,
 ) {
   const io = { out: "", err: "" };
   const deps: ProgramDeps = {
@@ -90,6 +92,7 @@ async function runEval(
     sleep: () => Promise.resolve(),
     runner: makeRunner("agy", calls),
     ...(withClaude ? { claudeRunner: makeRunner("claude", calls) } : {}),
+    ...(verifier === undefined ? {} : { verifier }),
   };
   const program = buildProgram({ out: (t) => (io.out += t), err: (t) => (io.err += t) }, deps);
   program.exitOverride();
@@ -289,6 +292,144 @@ describe("lubu eval", () => {
     }
     expect(failCode).not.toBe(0);
     expect(io2.err).toContain("quota exceeded");
+  });
+});
+
+/** A verifier that runs nothing: it answers the given report (or no sandbox). */
+function fakeVerifier(report: CheckedVerification | null) {
+  const requests: VerifyRequest[] = [];
+  const verifier: LocalVerifier = {
+    probe: () =>
+      Promise.resolve(
+        report === null
+          ? { ok: false, reason: "no-sandbox", detail: "bwrap cannot start" }
+          : { ok: true, compiler: "g++ 1" },
+      ),
+    verify(request) {
+      requests.push(request);
+      if (report === null) throw new Error("must not run without the sandbox");
+      return Promise.resolve(report);
+    },
+  };
+  return { verifier, requests };
+}
+
+const CLEAN: CheckedVerification = {
+  status: "ran",
+  compiler: "g++ 1",
+  warnings: null,
+  samples: [{ name: "1", status: "PASS", timeMs: 12, input: "1\n", detail: null }],
+};
+
+describe("lubu eval local check", () => {
+  it("eval prints the local check and reads the samples of the unit", async () => {
+    // Arrange
+    const { home, comp } = await setupEnv();
+    const folder = join(comp, "contest/cf/2293/samples/b");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "1.in"), "1\n");
+    writeFileSync(join(folder, "1.out"), "2\n");
+    const { verifier, requests } = fakeVerifier(CLEAN);
+
+    // Act
+    const res = await runEval(home, comp, ["cf:2293B", "--path", comp], [], true, verifier);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.err).toBe("");
+    expect(requests).toEqual([
+      {
+        code: "#include <iostream>\nint main(){}\n",
+        samples: [{ name: "1", input: "1\n", expected: "2\n" }],
+        compiler: "g++ 1",
+      },
+    ]);
+    expect(res.out).toContain("Local check (g++ 1");
+    expect(res.out).toContain("sample 1: PASS (12 ms)");
+    expect(res.out).toContain("pit-overflow");
+  });
+
+  it("eval given a cached answer does not check again nor prints a local report", async () => {
+    // Arrange
+    const { home, comp } = await setupEnv();
+    const { verifier, requests } = fakeVerifier(CLEAN);
+    const args = ["cf:2293B", "--path", comp];
+
+    // Act
+    await runEval(home, comp, args, [], true, verifier);
+    const again = await runEval(home, comp, args, [], true, verifier);
+
+    // Assert
+    expect(again.code).toBe(0);
+    expect(again.err).toBe("");
+    expect(requests).toHaveLength(1);
+    expect(again.out).toContain("cached");
+    expect(again.out).not.toContain("Local check");
+  });
+
+  it("eval --no-verify skips the local check", async () => {
+    // Arrange
+    const { home, comp } = await setupEnv();
+    const { verifier, requests } = fakeVerifier(CLEAN);
+
+    // Act
+    const args = ["cf:2293B", "--no-verify", "--path", comp];
+    const res = await runEval(home, comp, args, [], true, verifier);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.err).toBe("");
+    expect(requests).toEqual([]);
+    expect(res.out).not.toContain("Local check");
+    expect(res.out).toContain("pit-overflow");
+  });
+
+  it("eval without the sandbox warns and still evaluates", async () => {
+    // Arrange
+    const { home, comp } = await setupEnv();
+    const { verifier, requests } = fakeVerifier(null);
+
+    // Act
+    const res = await runEval(home, comp, ["cf:2293B", "--path", comp], [], true, verifier);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.err).toContain("warning: local check skipped: bwrap cannot start");
+    expect(requests).toEqual([]);
+    expect(res.out).toContain("pit-overflow");
+  });
+
+  it("eval prints every kind of local report", async () => {
+    // Arrange
+    const { home, comp } = await setupEnv();
+    const check = (report: CheckedVerification) =>
+      runEval(
+        home,
+        comp,
+        ["cf:2293B", "--force", "--path", comp],
+        [],
+        true,
+        fakeVerifier(report).verifier,
+      );
+
+    // Act
+    const broken = await check({
+      status: "compile-error",
+      compiler: "g++ 1",
+      detail: "main.cpp:1: error: bad",
+    });
+    const noSamples = await check({ ...CLEAN, samples: [] });
+    const failing = await check({
+      ...CLEAN,
+      warnings: "main.cpp:2: warning: odd",
+      samples: [{ name: "2", status: "RE", timeMs: 5, input: "", detail: "line a\nline b" }],
+    });
+
+    // Assert
+    expect(broken.out).toContain("does not compile:\n    main.cpp:1: error: bad\n");
+    expect(noSamples.out).toContain("compiled; no samples in the unit folder, nothing was run");
+    expect(failing.out).toContain("compiled with warnings:\n    main.cpp:2: warning: odd\n");
+    expect(failing.out).toContain("sample 2: RE (5 ms)\n    line a\n    line b\n");
   });
 });
 

@@ -45,6 +45,18 @@ describe("lubu help eval", () => {
     expect(res.out).toContain("lubu eval cf:2293B --hint 3");
     expect(res.out).toMatch(/never.*code/i);
   });
+
+  it("help eval explains the local check and --no-verify", () => {
+    // Act
+    const res = run(["help", "eval"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("lubu eval cf:2293B --no-verify");
+    for (const word of ["bwrap", "samples/<problem>/", "LUBU_CXX_BIN", "LUBU_BWRAP_BIN"]) {
+      expect(res.out).toContain(word);
+    }
+  });
 });
 
 describe("lubu help", () => {

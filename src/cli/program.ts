@@ -30,6 +30,7 @@ import {
   renderPilotReport,
 } from "../agents/difficulty/report.ts";
 import { fetchStatement } from "../judges/statements.ts";
+import type { LocalVerifier } from "../agents/eval/verify.ts";
 import type { AgentRunner } from "../agents/runner.ts";
 import { gemproCredentials } from "../judges/gempro.ts";
 import { SOURCES, syncJudges, type Handles, type SourceId } from "../judges/sync.ts";
@@ -97,6 +98,8 @@ export interface ProgramDeps {
   runner: AgentRunner;
   /** Optional Claude Code runner (`claude -p`), wired in main.ts. */
   claudeRunner?: AgentRunner;
+  /** Compiles and runs attempts in the sandbox (g++ and bwrap in main.ts). */
+  verifier?: LocalVerifier;
   /** Asks the person at the terminal; absent when there is no terminal. */
   ask?: (question: string) => Promise<string>;
   /** Local HTTP listener for Competitive Companion (main.ts wires node:http). */
@@ -540,6 +543,7 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .option("--dry-run", "build the prompt without calling the agent or writing to the database")
     .option("--force", "ignore cached evaluation")
     .option("--hint <1|2|3>", "ask for a Socratic hint of this level instead of the evaluation")
+    .option("--no-verify", "do not compile and run the code locally before calling the agent")
     .action(async (target: string, options: EvalCliOptions, command: Command) => {
       try {
         await evalCommand(io, deps, target, options);

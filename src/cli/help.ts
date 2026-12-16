@@ -316,7 +316,8 @@ Notes:
   lubu eval contest/cf/2293/b.cpp --writeup contest/cf/2293/writeup.md
   lubu eval 42 --dry-run
   lubu eval cf:2293B --force
-  lubu eval cf:2293B --hint 1     (direction: which invariant to look at)
+  lubu eval cf:2293B --no-verify  (do not compile or run the code)
+  lubu eval cf:2293B --hint 1    (direction: which invariant to look at)
   lubu eval cf:2293B --hint 2     (region, edge case or pitfall)
   lubu eval cf:2293B --hint 3     (conceptual sketch of the fix)
 
@@ -328,6 +329,15 @@ Notes:
   - Evaluates a stored attempt (by attempt id, problem id or file path) and its
     unit writeup.md with complexity, taxonomy pitfalls, writeup logical gaps and
     Socratic questions (never outputs corrected code).
+  - First compiles the stored C++ with warnings and the address and undefined
+    sanitizers, runs it on samples/<problem>/ of the unit (see lubu listen) and
+    gives the agent the result: PASS, WA, RE or TLE. Sanitizers are slow, so the
+    times and TLE are indicative. --no-verify skips this, --dry-run and --hint do
+    not compile, and a cached answer does not compile again (--force does).
+  - Everything is compiled and run inside bwrap: no network, no home folder.
+    Without bwrap the check is skipped with a warning and the evaluation goes on.
+    Other executables: LUBU_CXX_BIN (default g++, must be in /usr) and
+    LUBU_BWRAP_BIN (default bwrap).
   - Supports agy (default: gemini-4-neon-high) and claude (default: opus, high;
     binary via LUBU_CLAUDE_BIN). Configure defaults in config.yaml under agents.eval.`,
 
