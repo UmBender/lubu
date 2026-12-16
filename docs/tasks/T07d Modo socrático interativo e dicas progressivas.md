@@ -1,7 +1,7 @@
 ---
 id: T07d
 title: Modo socrático interativo e dicas progressivas
-status: review
+status: done
 wave: 1
 branch: task/T07d-socratic-hints
 depends_on: [T07a]
@@ -104,3 +104,4 @@ Decisões em [[ADR-T07d-1 Progressive Socratic hints in lubu eval]]: interface
 - Para o dono conferir à mão: uma sessão interativa real com cada agente
   (`agy` e `claude`) e se o nível 1 evita spoilers. Só um bloco de código
   cercado é barrado por código; o resto depende do prompt.
+- 2026-12-16: integrada na `main` com `git merge --no-ff` e marcada como `done`.
