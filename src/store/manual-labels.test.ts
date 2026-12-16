@@ -139,6 +139,20 @@ describe("validateManualLabels", () => {
     expect(reasons[0]).toContain("binary-search");
   });
 
+  it("validateManualLabels refuses a deprecated node that has no replacement", () => {
+    // Arrange
+    const nodes = new Map(taxonomy.nodes);
+    const node = nodes.get("ternary-search");
+    if (node === undefined) throw new Error("the taxonomy lost ternary-search");
+    nodes.set("ternary-search", { ...node, deprecated: true, replacedBy: null });
+
+    // Act
+    const reasons = validateManualLabels({ ...taxonomy, nodes }, set(["ternary-search"]));
+
+    // Assert
+    expect(reasons).toEqual(["ternary-search is deprecated"]);
+  });
+
   it("validateManualLabels lists every reason", () => {
     // Act
     const reasons = validateManualLabels(
@@ -205,8 +219,22 @@ describe("replaceManualLabels", () => {
 
     // Assert
     expect(result).toEqual({ added: 3, removed: 0 });
-    const rows = await db.selectFrom("problem_label").selectAll().orderBy("node_id").execute();
-    expect(rows.map(({ id: _id, ...row }) => row)).toEqual([
+    const rows = await db
+      .selectFrom("problem_label")
+      .select([
+        "problem_id",
+        "node_id",
+        "role",
+        "confidence",
+        "source",
+        "source_detail",
+        "agent_run_id",
+        "taxonomy_version",
+        "created_at",
+      ])
+      .orderBy("node_id")
+      .execute();
+    expect(rows).toEqual([
       {
         problem_id: PROBLEM,
         node_id: "dp-classic",

@@ -42,7 +42,7 @@ export interface LabelLine {
 export type LabelsBySource = Record<LabelSource, LabelLine[]>;
 
 function isAncestor(taxonomy: Taxonomy, ancestor: string, node: string): boolean {
-  for (let p = taxonomy.nodes.get(node)?.parent ?? null; p !== null; ) {
+  for (let p = taxonomy.nodes.get(node)?.parent ?? null; p !== null;) {
     if (p === ancestor) return true;
     p = taxonomy.nodes.get(p)?.parent ?? null;
   }
@@ -72,7 +72,8 @@ export function validateManualLabels(taxonomy: Taxonomy, labels: ManualLabelSet)
   const perDimension = new Map<string, number>();
   for (const node of labels.primary) {
     const dimension = taxonomy.nodes.get(node)?.dimension;
-    if (dimension !== undefined) perDimension.set(dimension, (perDimension.get(dimension) ?? 0) + 1);
+    if (dimension !== undefined)
+      perDimension.set(dimension, (perDimension.get(dimension) ?? 0) + 1);
   }
   for (const [dimension, count] of perDimension) {
     if (count > MAX_PRIMARIES) {
@@ -155,9 +156,7 @@ export async function replaceManualLabels(
         )
         .execute();
     }
-    const kept = new Set(
-      current.filter((row) => !stale.includes(row)).map((row) => row.node_id),
-    );
+    const kept = new Set(current.filter((row) => !stale.includes(row)).map((row) => row.node_id));
     const missing = [...wanted].filter(([node]) => !kept.has(node));
     if (missing.length > 0) {
       await trx
