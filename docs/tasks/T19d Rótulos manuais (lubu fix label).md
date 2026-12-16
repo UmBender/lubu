@@ -1,11 +1,11 @@
 ---
 id: T19d
 title: Rótulos manuais (lubu fix label)
-status: todo
+status: in-progress
 wave: 4
 branch: task/T19d-fix-label
 depends_on: [T19c]
-adrs: []
+adrs: [ADR-T19d-1]
 feature:
 tutorial:
 tags: [task]
@@ -20,14 +20,29 @@ tags: [task]
 
 Base: [[ADR-T03-3 Several labels per problem]].
 
-## Spec (rascunho: detalhar cada AC-n com nomes de testes antes de codar)
+## Spec
 
-- **AC-1** — Os nós posicionais viram rótulos `primary` e os de `--secondary <nó...>` viram `secondary`, com confiança 1 e a versão atual da taxonomia. O comando substitui todos os rótulos manuais do problema e não toca nos de outras fontes.
-- **AC-2** — Valida antes de gravar: nó existente na taxonomia, até 3 primárias por dimensão, sem ancestral e descendente juntos como primários na mesma dimensão, sem nó repetido. Erro nomeia o nó e nada é gravado.
-- **AC-3** — `--clear` apaga só os manuais. Sem nós e sem `--clear`, imprime os rótulos atuais por fonte, sem gravar.
+Decisões em [[ADR-T19d-1 Manual labels of a problem]]. Sintaxe:
+`lubu fix label <problem-id> [<nó...>] [--secondary <nó...>] [--clear]`.
+Testes de armazém em `src/store/manual-labels.test.ts` (S) e
+`src/store/manual-labels.prop.test.ts` (P); de CLI em `src/cli/fix.test.ts`
+(C) e `src/cli/help.test.ts` (H).
+
+- **AC-1** — Os nós posicionais viram rótulos `primary` e os de `--secondary <nó...>` viram `secondary`, com confiança 1 e a versão atual da taxonomia. O comando substitui todos os rótulos manuais do problema e não toca nos de outras fontes. Ao gravar imprime os rótulos manuais antes e depois.
+  - S: `replaceManualLabels writes primary and secondary manual rows with confidence 1 and the taxonomy version`, `replaceManualLabels replaces the earlier manual labels and keeps the other sources`, `replaceManualLabels rewrites only the rows that changed`
+  - C: `fix label writes the positional nodes as primary and --secondary as secondary`, `fix label replaces the manual labels and prints before and after`, `fix label leaves the agent and judge-tag labels alone`
+- **AC-2** — Valida antes de gravar: nó existente na taxonomia, até 3 primárias por dimensão, sem ancestral e descendente juntos como primários na mesma dimensão, sem nó repetido (nem entre primárias e secundárias), sem nó obsoleto. Erro nomeia o nó e nada é gravado.
+  - S: `validateManualLabels names an unknown node`, `... accepts three primaries per dimension and refuses a fourth`, `... counts the primaries of each dimension apart`, `... refuses an ancestor and a descendant as primaries, in either order`, `... accepts an ancestor as a secondary`, `... refuses a repeated node, also across primary and secondary`, `... refuses a deprecated node and names its replacement`, `... lists every reason`, `replaceManualLabels given an invalid set throws and writes nothing`
+  - C: `fix label given an unknown node fails naming it and writes nothing`, `fix label given an ancestor and its descendant fails and keeps the earlier labels`
+- **AC-3** — `--clear` apaga só os manuais. Sem nós e sem `--clear`, imprime os rótulos atuais por fonte, sem gravar. `--clear` com nós é erro.
+  - S: `clearManualLabels deletes only the manual labels`, `labelsBySource groups the labels of a problem by source`
+  - C: `fix label --clear removes the manual labels and keeps the others`, `fix label without nodes prints the labels by source and writes nothing`, `fix label --clear with nodes fails and writes nothing`
 - **AC-4** — Um id antigo segue o `problem_alias`; problema inexistente falha.
+  - C: `fix label follows an alias to the real problem`, `fix label given an unknown problem fails and writes nothing`
 - **AC-5** — Propriedades: aplicar duas vezes é igual a aplicar uma; rótulos de outras fontes nunca mudam.
+  - P: `replaceManualLabels applied twice equals applied once`, `replaceManualLabels never changes the labels of other sources`, `validateManualLabels accepts what it would write and every valid set round-trips through labelsBySource`
 - **AC-6** — Ajuda com exemplos em `src/cli/help.ts`.
+  - H: `help for each command includes usage and examples matching --help` (com `fix label`), `help fix label shows its arguments, --secondary, --clear and the limits`
 
 ## Out of scope
 
@@ -36,15 +51,15 @@ Base: [[ADR-T03-3 Several labels per problem]].
 
 ## Files owned
 
-- `src/store/manual-labels.ts` e testes
-- `src/cli/fix.ts` e testes
+- `src/store/manual-labels.ts` e testes (`manual-labels.test.ts`, `manual-labels.prop.test.ts`)
+- `src/cli/fix.ts` e testes (`src/cli/fix.test.ts`)
 - `src/cli/program.ts` (só o registro do comando), `src/cli/help.ts`, `src/cli/help.test.ts`
 - `AGENTS.md` (só o parágrafo do comando)
 - `docs/tasks/T19d Rótulos manuais (lubu fix label).md` e os ADRs `ADR-T19d-*`
 
 ## Subtasks (one commit each)
 
-- [ ] spec
+- [x] spec
 - [ ] tests
 - [ ] models
 - [ ] behaviour
