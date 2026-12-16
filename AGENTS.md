@@ -101,7 +101,7 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `config.yaml` (`agents: {classify: {simple: …, strong: …}}`); o
   executável do `agy` vem de `LUBU_AGY_BIN` (padrão `agy`). Rodar de novo
   só chama o agente para o que mudou.
-- `lubu skills [--dimension subject|idea] [--min-evidence n] [--dry-run]
+- `lubu skills [--dimension subject|idea|pitfall] [--min-evidence n] [--dry-run]
   [--report]` estima a habilidade em cada nó da taxonomia na escala de
   rating do CF, com a incerteza (ADR-T09-1): um resultado por problema,
   dificuldade do CF, do AtCoder (tabela) e do CSES (ajuste no catálogo do
@@ -110,6 +110,11 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   do CF não tentados (estimativa −200, 0, +200) para conferir. Cada
   execução sem `--dry-run` grava um retrato em `skill_estimate`. O
   catálogo (`catalog_problem`) vem do `lubu sync judges`.
+  `lubu skills --dimension pitfall` lista as armadilhas (`pit-*`) que o
+  `lubu eval` apontou nas minhas tentativas (ADR-T07e-1): contagem de
+  tentativas, pontuação com meia-vida de 6 meses pela data da tentativa
+  (só a avaliação mais nova de cada uma) e a última data. Não é rating:
+  não grava snapshot, e `--min-evidence` filtra pela contagem.
 - `lubu plan [--new] [--skip <id>] [--dry-run] [--report]` gera e
   acompanha um plano de estudos determinístico em `plan_item` a partir do
   modelo de habilidade (ADR-T10-1, ADR-T10-2): por padrão 10 itens (4 upsolve com
@@ -121,7 +126,9 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   Sem flags, reconcilia conclusões (primeiro AC após `created_at`) e lista
   os pendentes; `--new` expira os pendentes e grava um plano novo;
   `--skip <id>` marca como `skipped`; `--dry-run` imprime sem gravar e
-  `--report` mostra o total de candidatos por tipo.
+  `--report` mostra o total de candidatos por tipo. Uma última linha
+  `recurring pitfalls` avisa das até 3 armadilhas vistas em pelo menos 2
+  tentativas avaliadas (ADR-T07e-1); ela não muda os itens.
 - `lubu estimate [--only <sites>] [--limit n] [--dry-run] [--force]
   [--pilot n] [--report]` estima o rating na escala do CF para problemas
   sem dificuldade (`local`, `gempro`, `dmoj`, `cf` e `atcoder` sem rating;

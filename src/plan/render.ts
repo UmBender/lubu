@@ -1,3 +1,4 @@
+import type { PitfallStat } from "../skills/pitfalls.ts";
 import type { PlanGeneration } from "./plan.ts";
 import type { CandidateCounts, CompletedPlanItem, PlanItemView } from "./types.ts";
 
@@ -7,6 +8,8 @@ export interface RenderPendingInput {
   completed: readonly CompletedPlanItem[];
   pending: readonly PlanItemView[];
   counts?: CandidateCounts;
+  /** Recurring pitfalls for the footer (ADR-T07e-1). */
+  pitfalls?: readonly PitfallStat[];
 }
 
 export interface RenderGeneratedInput {
@@ -16,12 +19,23 @@ export interface RenderGeneratedInput {
   expired?: number;
   dryRun: boolean;
   report: boolean;
+  /** Recurring pitfalls for the footer (ADR-T07e-1). */
+  pitfalls?: readonly PitfallStat[];
 }
 
 const r = (x: number) => String(Math.round(x));
 
 function countsLine(counts: CandidateCounts): string {
   return `candidates: upsolve ${counts.upsolve} · weak-topic ${counts["weak-topic"]} · review ${counts.review} · new-problem ${counts["new-problem"]}`;
+}
+
+/** The footer line of recurring pitfalls, or no lines at all (ADR-T07e-1). */
+function pitfallLines(pitfalls: readonly PitfallStat[] | undefined): string[] {
+  if (pitfalls === undefined || pitfalls.length === 0) return [];
+  const parts = pitfalls.map(
+    (p) => `${p.nodeId} ×${p.count}${p.lastAt === null ? "" : ` (last ${p.lastAt.slice(0, 10)})`}`,
+  );
+  return [`recurring pitfalls: ${parts.join(" · ")}`];
 }
 
 function formatCompletedLines(completed: readonly CompletedPlanItem[]): string[] {
@@ -66,6 +80,7 @@ export function renderPendingPlan(input: RenderPendingInput): string {
       );
     }
   }
+  lines.push(...pitfallLines(input.pitfalls));
   if (input.counts !== undefined) lines.push(countsLine(input.counts));
   return `${lines.join("\n")}\n`;
 }
@@ -118,6 +133,7 @@ export function renderGeneratedPlan(input: RenderGeneratedInput): string {
       );
     });
   }
+  lines.push(...pitfallLines(input.pitfalls));
   if (input.report) lines.push(countsLine(generation.counts));
   if (input.dryRun) lines.push("dry run: nothing was written");
   return `${lines.join("\n")}\n`;

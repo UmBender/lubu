@@ -53,6 +53,7 @@ const STUDY_GUIDE = `Guide: updating your skill model and study plan
 4. Compute your skill estimates per taxonomy node and save a snapshot:
    lubu skills
    lubu skills --dimension idea --min-evidence 3
+   lubu skills --dimension pitfall   (recurring pitfalls found by lubu eval)
 
 5. View or generate a deterministic study plan:
    lubu plan
@@ -276,10 +277,15 @@ Notes:
   lubu skills
   lubu skills --dimension idea --min-evidence 3
   lubu skills --dry-run --report
+  lubu skills --dimension pitfall
+  lubu skills --dimension pitfall --min-evidence 2
 
 Notes:
   - Estimates skill per taxonomy node on the CF rating scale and saves a snapshot
-    unless --dry-run is given.`,
+    unless --dry-run is given.
+  - --dimension pitfall lists the pitfalls that lubu eval found in my attempts, by a
+    recency-weighted count (6-month half-life, once per attempt). It is not a
+    rating: nothing is saved, and --min-evidence filters by attempts. Run lubu eval first.`,
 
   plan: `Examples:
   lubu plan
@@ -290,7 +296,9 @@ Notes:
 
 Notes:
   - Without flags, reconciles completed items and lists pending ones.
-  - Customize size, mix and contestOffset in <data-dir>/config.yaml.`,
+  - Customize size, mix and contestOffset in <data-dir>/config.yaml.
+  - A last line "recurring pitfalls" warns about up to 3 pitfalls that lubu eval found in
+    at least 2 attempts. It does not change the items.`,
 
   estimate: `Examples:
   lubu estimate
