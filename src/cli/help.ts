@@ -316,8 +316,15 @@ Notes:
   lubu eval contest/cf/2293/b.cpp --writeup contest/cf/2293/writeup.md
   lubu eval 42 --dry-run
   lubu eval cf:2293B --force
+  lubu eval cf:2293B --hint 1     (direction: which invariant to look at)
+  lubu eval cf:2293B --hint 2     (region, edge case or pitfall)
+  lubu eval cf:2293B --hint 3     (conceptual sketch of the fix)
 
 Notes:
+  - --hint <1|2|3> asks for a progressive hint instead of the full evaluation. A
+    hint never has code. With a terminal it asks for your answer to the question
+    it gives back and offers the next level (level 3 only if you say yes);
+    without one it prints only the level you asked for. Each level is cached.
   - Evaluates a stored attempt (by attempt id, problem id or file path) and its
     unit writeup.md with complexity, taxonomy pitfalls, writeup logical gaps and
     Socratic questions (never outputs corrected code).

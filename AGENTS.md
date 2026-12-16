@@ -179,6 +179,10 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   + `agent_run` com cache. Suporta `agy` (`gemini-4-neon-high`) e `claude`
   (`opus`, esforço `high`, executável em `LUBU_CLAUDE_BIN`, padrão `claude`),
   configuráveis em `config.yaml` (`agents: {eval: {agent, model, effort}}`).
+  Com `--hint <1|2|3>` pede só uma dica por nível (1 direção, 2 região ou
+  armadilha, 3 esboço conceitual; nunca código, ADR-T07d-1), gravada como
+  `attempt-hint`: com terminal lê a minha resposta à pergunta de volta e
+  oferece o próximo nível; sem terminal imprime só o nível pedido.
 - `lubu listen [--port <n>] [--path <dir>] [--once]` escuta o
   **Competitive Companion** em `127.0.0.1` (porta padrão `10043`), cria a
   pasta no layout `L8` (`contest/<site>/<contest>/`) ou `questions/<slug>/`,
