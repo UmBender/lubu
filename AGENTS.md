@@ -206,6 +206,14 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   (ADR-T18-1). Nunca sobrescreve arquivos de solução nem roda `git`.
 - `lubu log [-n <n>] [--problem <id>]` lista as tentativas, da mais nova
   para a mais antiga, e o contest aberto.
+- `lubu fix list [--site <site>] [--method <método>]` (só lê) lista os
+  problemas provisórios `local:` que têm linha em `problem_lookup`, ou seja,
+  que ainda esperam identidade: id, site alvo, método da busca, nome do
+  contest, divisão, letra, nome e os `source_ref` das tentativas, ordenados
+  por site, método e id, com o total por site e método no fim. Um `local:`
+  sem a linha é local de verdade e não aparece. O banco não guarda por que o
+  `sync` não resolveu, então nenhum motivo é mostrado. É o grupo onde entram
+  os próximos reparos (T19c–T19e).
 
 ## Como usar durante um contest
 
