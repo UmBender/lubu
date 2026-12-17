@@ -1,10 +1,36 @@
 import fc from "fast-check";
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, memoryDb, seedProblem, SEED_STAMP } from "../../tests/fixtures/capture.ts";
-import { LOOKUP_METHODS } from "../store/schema.ts";
+import type { Kysely } from "kysely";
+import { afterAll, describe, expect, it } from "vitest";
+import { seedProblem, SEED_STAMP } from "../../tests/fixtures/capture.ts";
+import { migrateToLatest, openDatabase } from "../store/db.ts";
+import { LOOKUP_METHODS, type Database } from "../store/schema.ts";
 import { listPendingProblems, pendingTotals } from "./pending-problems.ts";
 
-afterEach(cleanup);
+// better-sqlite3 frees the native memory of its prepared statements only when
+// the database closes, so a database per case left open, or one database for
+// the whole file, ran the worker out of memory under `pnpm test:fuzz`. One
+// database is emptied before each list and reopened every REOPEN_EVERY lists.
+const REOPEN_EVERY = 500;
+let db: Kysely<Database> | undefined;
+let uses = 0;
+
+async function freshDb(): Promise<Kysely<Database>> {
+  if (db !== undefined && uses < REOPEN_EVERY) {
+    uses += 1;
+    await db.deleteFrom("problem_lookup").execute();
+    await db.deleteFrom("problem").execute();
+    return db;
+  }
+  await db?.destroy();
+  db = openDatabase(":memory:");
+  await migrateToLatest(db);
+  uses = 1;
+  return db;
+}
+
+afterAll(async () => {
+  await db?.destroy();
+});
 
 const SITES = ["cf", "atcoder", "cses", null] as const;
 
@@ -21,7 +47,7 @@ async function listed(
   rows: { id: string; site: string | null; method: (typeof LOOKUP_METHODS)[number] }[],
   filter: Parameters<typeof listPendingProblems>[1] = {},
 ) {
-  const db = await memoryDb();
+  const db = await freshDb();
   for (const row of rows) {
     await seedProblem(db, row.id);
     await db
