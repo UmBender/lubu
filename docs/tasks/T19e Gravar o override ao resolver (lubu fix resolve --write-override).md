@@ -88,3 +88,4 @@ Módulo novo `src/ingest/overrides-edit.ts` (testes ao lado). Os testes de
 - 2026-12-16: gates: `pnpm check` verde (147 arquivos, 1081 testes) e `pnpm coverage` verde; os limiares de `src/ingest` e `src/cli` ficaram como estavam (já abaixo do medido, `src/cli` em 100%). `pnpm test:fuzz` não roda na sessão do batch: o dono deve rodá-lo (inclui `overrides-edit.prop.test.ts`).
 - Para o dono conferir à mão: `lubu fix resolve <local> <alvo> --write-override --dry-run` num problema real e, depois de gravar, o diff de `data/comp-overrides.yaml`.
 - 2026-12-17: integrada na `main` com `git merge --no-ff` e marcada como `done`.
+- 2026-12-17: integrada na `main` com `git merge --no-ff` e marcada como `done`.
