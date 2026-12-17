@@ -114,6 +114,7 @@ describe("lubu help", () => {
       ["estimate"],
       ["fix"],
       ["fix", "list"],
+      ["fix", "resolve"],
     ];
 
     // Act and Assert
@@ -139,6 +140,27 @@ describe("lubu help", () => {
     for (const word of ["--site", "--method", "cf-round", "problem_lookup", "only reads"]) {
       expect(res.out).toContain(word);
     }
+  });
+
+  it("help fix resolve shows its arguments, --dry-run and that there is no undo", () => {
+    // Act
+    const res = run(["help", "fix", "resolve"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("lubu fix resolve local:");
+    expect(res.out).toContain("--dry-run");
+    for (const word of ["<local-id>", "<target>", "lubu-fix", "no undo", "lubu fix list"]) {
+      expect(res.out).toContain(word);
+    }
+  });
+
+  it("help fix lists resolve among the repair tools", () => {
+    // Act
+    const res = run(["help", "fix"]);
+
+    // Assert
+    expect(res.out).toContain("lubu fix resolve");
   });
 
   it("help contest explains live and virtual contest workflows", () => {

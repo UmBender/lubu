@@ -213,7 +213,18 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   por site, método e id, com o total por site e método no fim. Um `local:`
   sem a linha é local de verdade e não aparece. O banco não guarda por que o
   `sync` não resolveu, então nenhum motivo é mostrado. É o grupo onde entram
-  os próximos reparos (T19c–T19e).
+  os próximos reparos (T19d–T19e).
+- `lubu fix resolve <local-id> <alvo> [--dry-run]` liga um provisório
+  pendente ao problema real (ADR-T19c-1), só no banco, pelo mesmo caminho do
+  `sync judges`: move tentativas, rótulos e itens do plano, grava o alias com
+  fonte `lubu-fix`, sobe a confiança para `exact` e apaga o provisório e a
+  pendência, numa transação. O alvo é `<site>:<code>`, `2154B` ou a URL do
+  problema; se não existe no banco, é criado do `catalog_problem` ou com o
+  mínimo do id (nenhum contest é inventado). Recusa, sem alterar nada, um id
+  que não é `local:`, inexistente, já resolvido (diz em qual problema), sem
+  pendência ou um alvo `local:`. `--dry-run` mostra o que seria movido e não
+  grava. Não pede confirmação e não há como desfazer; não escreve em
+  `data/comp-overrides.yaml`.
 
 ## Como usar durante um contest
 

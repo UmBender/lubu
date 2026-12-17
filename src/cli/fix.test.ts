@@ -285,3 +285,186 @@ describe("lubu fix list", () => {
     expect(await snapshot()).toEqual(before);
   });
 });
+
+/** What a resolution can change, read from the data folder. */
+async function resolveState(dir: string) {
+  const db = openDatabase(join(dir, "lubu.db"));
+  const rows = {
+    problems: await db.selectFrom("problem").selectAll().orderBy("id").execute(),
+    lookups: await db.selectFrom("problem_lookup").selectAll().execute(),
+    attempts: await db.selectFrom("attempt").selectAll().orderBy("id").execute(),
+    aliases: await db.selectFrom("problem_alias").selectAll().execute(),
+  };
+  await db.destroy();
+  return rows;
+}
+
+/** A data folder with one pending problem that has two attempts, and `cf:1A`. */
+async function resolveHome(withTarget = true): Promise<string> {
+  const dir = await home([{ id: "local:round-1-a", refs: ["1/a.cpp", "1/a2.cpp"] }]);
+  if (withTarget) {
+    const db = openDatabase(join(dir, "lubu.db"));
+    await seedProblem(db, "cf:1A");
+    await db.destroy();
+  }
+  return dir;
+}
+
+describe("lubu fix resolve", () => {
+  it("fix resolve moves the problem and says what it did in the past tense", async () => {
+    // Arrange
+    const dir = await resolveHome();
+
+    // Act
+    const res = await lubu(dir, ["fix", "resolve", "local:round-1-a", "cf:1A"]);
+
+    // Assert
+    expect(res.err).toBe("");
+    expect(res.code).toBe(0);
+    expect(res.out).toBe(
+      [
+        "resolved local:round-1-a -> cf:1A",
+        "  attempts: 2 moved, 0 merged into copies the target already has",
+        "  labels: 0 moved, 0 already on the target",
+        "  plan items: 0 moved",
+        "  aliases: 0 moved",
+        "",
+      ].join("\n"),
+    );
+    const state = await resolveState(dir);
+    expect(state.attempts.map((a) => a.problem_id)).toEqual(["cf:1A", "cf:1A"]);
+    expect(state.aliases.map((a) => [a.alias, a.problem_id, a.source])).toEqual([
+      ["local:round-1-a", "cf:1A", "lubu-fix"],
+    ]);
+  });
+
+  it("fix list after fix resolve no longer lists the problem", async () => {
+    // Arrange
+    const dir = await resolveHome();
+
+    // Act
+    await lubu(dir, ["fix", "resolve", "local:round-1-a", "cf:1A"]);
+    const res = await lubu(dir, ["fix", "list"]);
+
+    // Assert
+    expect(res.out).toBe("no provisional problems waiting for an identity\n");
+  });
+
+  it("fix resolve given a target missing from the database says it created it", async () => {
+    // Arrange
+    const dir = await resolveHome(false);
+
+    // Act
+    const res = await lubu(dir, ["fix", "resolve", "local:round-1-a", "cf:1A"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out.split("\n")[1]).toBe(
+      "  created cf:1A with the data of its id (lubu sync judges fills the rest)",
+    );
+    const state = await resolveState(dir);
+    expect(state.problems.map((p) => p.id)).toEqual(["cf:1A"]);
+  });
+
+  it("fix resolve given a target in the catalog says it created it from the catalog", async () => {
+    // Arrange
+    const dir = await resolveHome(false);
+    const db = openDatabase(join(dir, "lubu.db"));
+    await db
+      .insertInto("catalog_problem")
+      .values({
+        site: "cf",
+        code: "1A",
+        contest_id: null,
+        idx: "A",
+        name: "Water",
+        updated_at: SEED_STAMP,
+      })
+      .execute();
+    await db.destroy();
+
+    // Act
+    const res = await lubu(dir, ["fix", "resolve", "local:round-1-a", "cf:1A"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out.split("\n")[1]).toBe("  created cf:1A from the catalog");
+  });
+
+  it("fix resolve --dry-run says what would happen and writes nothing", async () => {
+    // Arrange
+    const dir = await resolveHome(false);
+    const before = await resolveState(dir);
+
+    // Act
+    const res = await lubu(dir, ["fix", "resolve", "local:round-1-a", "cf:1A", "--dry-run"]);
+
+    // Assert
+    expect(res.err).toBe("");
+    expect(res.code).toBe(0);
+    expect(res.out).toBe(
+      [
+        "would resolve local:round-1-a -> cf:1A",
+        "  would create cf:1A with the data of its id (lubu sync judges fills the rest)",
+        "  attempts: 2 would move, 0 would merge into copies the target already has",
+        "  labels: 0 would move, 0 already on the target",
+        "  plan items: 0 would move",
+        "  aliases: 0 would move",
+        "dry run: nothing was written",
+        "",
+      ].join("\n"),
+    );
+    expect(await resolveState(dir)).toEqual(before);
+  });
+
+  it.each([
+    ["cf:1A", "cf:2B", "must start with local:"],
+    ["local:missing", "cf:1A", "no such problem"],
+    ["local:round-1-a", "local:other", "provisional"],
+    ["local:round-1-a", "nonsense", "invalid target"],
+  ])(
+    "fix resolve given a refused id (%s, %s) exits non-zero with the reason and changes nothing",
+    async (local, target, reason) => {
+      // Arrange
+      const dir = await resolveHome();
+      const before = await resolveState(dir);
+
+      // Act
+      const res = await lubu(dir, ["fix", "resolve", local, target]);
+
+      // Assert
+      expect(res.code).not.toBe(0);
+      expect(res.out).toBe("");
+      expect(res.err).toContain(reason);
+      expect(await resolveState(dir)).toEqual(before);
+    },
+  );
+
+  it("fix resolve given an already resolved provisional names the problem it became", async () => {
+    // Arrange
+    const dir = await resolveHome();
+    await lubu(dir, ["fix", "resolve", "local:round-1-a", "cf:1A"]);
+
+    // Act
+    const res = await lubu(dir, ["fix", "resolve", "local:round-1-a", "cf:2B"]);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("already resolved");
+    expect(res.err).toContain("cf:1A");
+  });
+
+  it("fix resolve given a data folder that is a file fails with the reason", async () => {
+    // Arrange
+    const dir = tempDir("lubu-fix-cli-");
+    const file = join(dir, "not-a-folder");
+    writeFileSync(file, "");
+
+    // Act
+    const res = await lubu(file, ["fix", "resolve", "local:a", "cf:1A"]);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("not-a-folder");
+  });
+});

@@ -6,6 +6,8 @@ import {
   type PendingFilter,
   type PendingProblem,
 } from "../ingest/pending-problems.ts";
+import { isoNow } from "../core/clock.ts";
+import { manualResolve, type ManualResolveReport } from "../ingest/manual-resolve.ts";
 import { SITE_IDS } from "../ingest/sites.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -61,6 +63,52 @@ export async function fixListCommand(
   }
 }
 
+export interface FixResolveOptions {
+  dryRun?: boolean;
+}
+
+/** The text of a resolution: in the conditional for a dry run, else in the past. */
+export function renderResolve(report: ManualResolveReport, dryRun: boolean): string {
+  const [resolve, create, move, merge] = dryRun
+    ? ["would resolve", "would create", "would move", "would merge"]
+    : ["resolved", "created", "moved", "merged"];
+  const how =
+    report.created === "catalog"
+      ? "from the catalog"
+      : "with the data of its id (lubu sync judges fills the rest)";
+  return [
+    `${resolve} ${report.local} -> ${report.target}`,
+    ...(report.created === null ? [] : [`  ${create} ${report.target} ${how}`]),
+    `  attempts: ${report.attemptsMoved} ${move}, ${report.attemptsMerged} ${merge} into copies the target already has`,
+    `  labels: ${report.labelsMoved} ${move}, ${report.labelsDropped} already on the target`,
+    `  plan items: ${report.planItems} ${move}`,
+    `  aliases: ${report.aliases} ${move}`,
+    ...(dryRun ? ["dry run: nothing was written"] : []),
+    "",
+  ].join("\n");
+}
+
+/** `lubu fix resolve <local-id> <target>`: turns a provisional problem into a real one. */
+export async function fixResolveCommand(
+  io: Output,
+  deps: ProgramDeps,
+  local: string,
+  target: string,
+  options: FixResolveOptions,
+): Promise<void> {
+  const dataDir = resolveDataDir(deps.env, deps.cwd);
+  mkdirSync(dataDir, { recursive: true });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    const dryRun = options.dryRun === true;
+    const report = await manualResolve(db, local, target, { now: isoNow(deps.clock), dryRun });
+    io.out(renderResolve(report, dryRun));
+  } finally {
+    await db.destroy();
+  }
+}
+
 /** The `fix` group; the next subcommands of the repair tools register here. */
 export function registerFixCommands(program: Command, io: Output, deps: ProgramDeps): void {
   const fix = program
@@ -78,6 +126,19 @@ export function registerFixCommands(program: Command, io: Output, deps: ProgramD
     .action(async (options: FixListOptions, command: Command) => {
       try {
         await fixListCommand(io, deps, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+  fix
+    .command("resolve")
+    .description("turn a provisional problem into a real one, by hand")
+    .argument("<local-id>", "the provisional problem (local:<...>)")
+    .argument("<target>", "the real problem: <site>:<code>, a number like 2154B, or its URL")
+    .option("--dry-run", "show what would move and write nothing")
+    .action(async (local: string, target: string, options: FixResolveOptions, command: Command) => {
+      try {
+        await fixResolveCommand(io, deps, local, target, options);
       } catch (error) {
         command.error((error as Error).message);
       }
