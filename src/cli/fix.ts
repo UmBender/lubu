@@ -8,9 +8,19 @@ import {
 } from "../ingest/pending-problems.ts";
 import { isoNow } from "../core/clock.ts";
 import { manualResolve, type ManualResolveReport } from "../ingest/manual-resolve.ts";
+import { followAlias } from "../ingest/problem-rows.ts";
 import { SITE_IDS } from "../ingest/sites.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
+import {
+  clearManualLabels,
+  labelsBySource,
+  ManualLabelError,
+  replaceManualLabels,
+  requireProblem,
+  type LabelLine,
+} from "../store/manual-labels.ts";
+import { loadTaxonomy } from "../taxonomy/load.ts";
 import { LOOKUP_METHODS, type LookupMethod } from "../store/schema.ts";
 import type { Output, ProgramDeps } from "./program.ts";
 
@@ -109,6 +119,79 @@ export async function fixResolveCommand(
   }
 }
 
+/** The order of the sources in the listing: the one that wins first. */
+const LABEL_SOURCES_SHOWN = ["manual", "agent", "judge-tag"] as const;
+
+export interface FixLabelOptions {
+  secondary?: string[];
+  clear?: boolean;
+}
+
+/** `  <role> <node> <confidence>` per label, or `  (none)`. */
+function renderLabelLines(lines: readonly LabelLine[]): string[] {
+  if (lines.length === 0) return ["  (none)"];
+  return lines.map((line) => `  ${line.role} ${line.node} ${line.confidence}`);
+}
+
+/** `lubu fix label <problem-id> [nodes...]`: the manual labels of a problem. */
+export async function fixLabelCommand(
+  io: Output,
+  deps: ProgramDeps,
+  problem: string,
+  nodes: string[],
+  options: FixLabelOptions,
+): Promise<void> {
+  const secondary = options.secondary ?? [];
+  const clear = options.clear === true;
+  if (clear && (nodes.length > 0 || secondary.length > 0)) {
+    throw new ManualLabelError("--clear takes no nodes: it deletes the manual labels");
+  }
+  const dataDir = resolveDataDir(deps.env, deps.cwd);
+  mkdirSync(dataDir, { recursive: true });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    const id = await followAlias(db, problem);
+    await requireProblem(db, id);
+    const before = await labelsBySource(db, id);
+    if (!clear && nodes.length === 0 && secondary.length === 0) {
+      io.out(
+        [
+          `labels of ${id}`,
+          ...LABEL_SOURCES_SHOWN.flatMap((source) => [
+            `${source}:`,
+            ...renderLabelLines(before[source]),
+          ]),
+          "",
+        ].join("\n"),
+      );
+      return;
+    }
+    const change = clear
+      ? { added: 0, removed: await clearManualLabels(db, id) }
+      : await replaceManualLabels(
+          db,
+          id,
+          { primary: nodes, secondary },
+          { taxonomy: loadTaxonomy(), now: isoNow(deps.clock) },
+        );
+    const after = await labelsBySource(db, id);
+    io.out(
+      [
+        `labels of ${id}`,
+        "manual before:",
+        ...renderLabelLines(before.manual),
+        "manual after:",
+        ...renderLabelLines(after.manual),
+        `${change.added} added, ${change.removed} removed`,
+        "",
+      ].join("\n"),
+    );
+  } finally {
+    await db.destroy();
+  }
+}
+
 /** The `fix` group; the next subcommands of the repair tools register here. */
 export function registerFixCommands(program: Command, io: Output, deps: ProgramDeps): void {
   const fix = program
@@ -143,4 +226,20 @@ export function registerFixCommands(program: Command, io: Output, deps: ProgramD
         command.error((error as Error).message);
       }
     });
+  fix
+    .command("label")
+    .description("set the manual labels of a problem (they win over agent and judge tags)")
+    .argument("<problem-id>", "the problem: <site>:<code>, or an older id that has an alias")
+    .argument("[nodes...]", "taxonomy nodes to label as primary")
+    .option("--secondary <nodes...>", "taxonomy nodes to label as secondary")
+    .option("--clear", "delete the manual labels of the problem")
+    .action(
+      async (problem: string, nodes: string[], options: FixLabelOptions, command: Command) => {
+        try {
+          await fixLabelCommand(io, deps, problem, nodes, options);
+        } catch (error) {
+          command.error((error as Error).message);
+        }
+      },
+    );
 }

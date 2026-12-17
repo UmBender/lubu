@@ -115,6 +115,7 @@ describe("lubu help", () => {
       ["fix"],
       ["fix", "list"],
       ["fix", "resolve"],
+      ["fix", "label"],
     ];
 
     // Act and Assert
@@ -155,12 +156,27 @@ describe("lubu help", () => {
     }
   });
 
-  it("help fix lists resolve among the repair tools", () => {
+  it("help fix label shows its arguments, --secondary, --clear and the limits", () => {
+    // Act
+    const res = run(["help", "fix", "label"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("lubu fix label cf:2154B");
+    expect(res.out).toContain("--secondary");
+    expect(res.out).toContain("--clear");
+    for (const word of ["<problem-id>", "manual", "replaces", "3 primaries", "ancestor"]) {
+      expect(res.out).toContain(word);
+    }
+  });
+
+  it("help fix lists resolve and label among the repair tools", () => {
     // Act
     const res = run(["help", "fix"]);
 
     // Assert
     expect(res.out).toContain("lubu fix resolve");
+    expect(res.out).toContain("lubu fix label");
   });
 
   it("help contest explains live and virtual contest workflows", () => {
