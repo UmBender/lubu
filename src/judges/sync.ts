@@ -1,5 +1,6 @@
 import type { Insertable, Kysely, Transaction } from "kysely";
 import { isoNow, type Clock } from "../core/clock.ts";
+import { resolveProvisional } from "../ingest/resolve-provisional.ts";
 import type { CatalogProblemTable, Database, LookupMethod } from "../store/schema.ts";
 import { normalizeTag } from "../taxonomy/tags.ts";
 import type { MappingSource, Taxonomy } from "../taxonomy/types.ts";
@@ -149,7 +150,6 @@ interface Writer {
   unmapped: Set<string>;
 }
 
-const ALIAS_SOURCE = "sync-judges";
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
 
 function emptyReport(source: SourceId): SourceReport {
@@ -261,91 +261,18 @@ function lookupsOf(trx: Trx, site: string, methods: readonly LookupMethod[]) {
     .execute();
 }
 
-/**
- * Turns a provisional problem into `target` (ADR-T02-2): moves its attempts
- * (dropping one whose code the target already has), labels and plan items,
- * records the alias and deletes the provisional problem and its lookup.
- */
-async function resolveProvisional(
+/** Resolves a provisional problem with what a judge says (ADR-T19a-1). */
+function resolveFromJudge(
   w: Writer,
   localId: string,
   target: string,
   raiseToExact: boolean,
 ): Promise<void> {
-  const { trx } = w;
-  const attempts = await trx
-    .selectFrom("attempt")
-    .select(["id", "origin", "code_sha256"])
-    .where("problem_id", "=", localId)
-    .execute();
-  for (const attempt of attempts) {
-    // Only what was derived from the comp is a copy; what I submitted stays.
-    const duplicate =
-      attempt.code_sha256 !== null &&
-      (attempt.origin === "comp" || attempt.origin === "commit") &&
-      (await trx
-        .selectFrom("attempt")
-        .select("id")
-        .where("problem_id", "=", target)
-        .where("code_sha256", "=", attempt.code_sha256)
-        .where((eb) =>
-          eb.or([
-            eb("origin", "in", ["comp", "commit"]),
-            eb.and([eb("origin", "=", "submit"), eb("verdict", "=", "AC")]),
-          ]),
-        )
-        .executeTakeFirst()) !== undefined;
-    if (duplicate) {
-      await trx.deleteFrom("attempt").where("id", "=", attempt.id).execute();
-    } else {
-      await trx
-        .updateTable("attempt")
-        .set(
-          raiseToExact
-            ? { problem_id: target, identity_confidence: "exact" }
-            : { problem_id: target },
-        )
-        .where("id", "=", attempt.id)
-        .execute();
-    }
-  }
-  // A label the target already has (same node and source) is dropped.
-  await trx
-    .deleteFrom("problem_label as l")
-    .where("l.problem_id", "=", localId)
-    .where((eb) =>
-      eb.exists(
-        eb
-          .selectFrom("problem_label as t")
-          .select("t.id")
-          .where("t.problem_id", "=", target)
-          .whereRef("t.node_id", "=", "l.node_id")
-          .whereRef("t.source", "=", "l.source"),
-      ),
-    )
-    .execute();
-  await trx
-    .updateTable("problem_label")
-    .set({ problem_id: target })
-    .where("problem_id", "=", localId)
-    .execute();
-  await trx
-    .updateTable("plan_item")
-    .set({ problem_id: target })
-    .where("problem_id", "=", localId)
-    .execute();
-  await trx
-    .updateTable("problem_alias")
-    .set({ problem_id: target })
-    .where("problem_id", "=", localId)
-    .execute();
-  await trx
-    .insertInto("problem_alias")
-    .values({ alias: localId, problem_id: target, source: ALIAS_SOURCE, created_at: w.now })
-    .onConflict((oc) => oc.column("alias").doUpdateSet({ problem_id: target }))
-    .execute();
-  await trx.deleteFrom("problem_lookup").where("problem_id", "=", localId).execute();
-  await trx.deleteFrom("problem").where("id", "=", localId).execute();
+  return resolveProvisional(w.trx, localId, target, {
+    aliasSource: "sync-judges",
+    raiseToExact,
+    now: w.now,
+  });
 }
 
 /** Replaces this source's judge-tag labels of a problem with `tags`. */
@@ -610,7 +537,7 @@ async function applyCodeforces(w: Writer, data: CfData): Promise<void> {
     }
     if (target !== null) {
       await ensureProblem(target);
-      await resolveProvisional(w, lookup.problem_id, `cf:${target}`, method === "cf-round");
+      await resolveFromJudge(w, lookup.problem_id, `cf:${target}`, method === "cf-round");
     }
     w.resolutions.push({
       problemId: lookup.problem_id,
@@ -822,7 +749,7 @@ async function applyAtcoder(w: Writer, data: AcData): Promise<void> {
     );
     if (pick.id !== null) {
       await ensureProblem(pick.id, null);
-      await resolveProvisional(w, lookup.problem_id, `atcoder:${pick.id}`, false);
+      await resolveFromJudge(w, lookup.problem_id, `atcoder:${pick.id}`, false);
     }
     w.resolutions.push({
       problemId: lookup.problem_id,
@@ -897,7 +824,7 @@ async function applyCses(w: Writer, tasks: CsesTask[]): Promise<void> {
     );
     if (pick.id !== null) {
       await ensureProblem(pick.id);
-      await resolveProvisional(w, lookup.problem_id, `cses:${pick.id}`, false);
+      await resolveFromJudge(w, lookup.problem_id, `cses:${pick.id}`, false);
     }
     w.resolutions.push({
       problemId: lookup.problem_id,
@@ -1091,7 +1018,7 @@ async function applyGempro(w: Writer, data: GpData): Promise<void> {
     }
     if (target !== null) {
       await ensureProblem(target);
-      await resolveProvisional(w, lookup.problem_id, `gempro:${target}`, false);
+      await resolveFromJudge(w, lookup.problem_id, `gempro:${target}`, false);
     }
     w.resolutions.push({
       problemId: lookup.problem_id,

@@ -125,5 +125,68 @@ export async function seedAttempt(db: Kysely<Database>, seed: SeedAttempt): Prom
   return row.id;
 }
 
+/** A successful agent run; returns its id. */
+export async function seedAgentRun(db: Kysely<Database>): Promise<number> {
+  const row = await db
+    .insertInto("agent_run")
+    .values({
+      agent: "agy",
+      model: "fake",
+      prompt_id: "eval-static",
+      prompt_version: 1,
+      input_sha256: "0".repeat(64),
+      status: "ok",
+      output_json: "{}",
+      started_at: SEED_STAMP,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
+/** An evaluation of an attempt by an agent run; returns its id. */
+export async function seedEvaluation(
+  db: Kysely<Database>,
+  attempt: number,
+  agentRun: number,
+): Promise<number> {
+  const row = await db
+    .insertInto("evaluation")
+    .values({
+      attempt_id: attempt,
+      agent_run_id: agentRun,
+      schema_id: "attempt-eval",
+      schema_version: 1,
+      result_json: "{}",
+      created_at: SEED_STAMP,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
+/** A plan item of `problem` that `attempt` completed; returns its id. */
+export async function seedCompletedItem(
+  db: Kysely<Database>,
+  problem: string,
+  attempt: number,
+): Promise<number> {
+  const row = await db
+    .insertInto("plan_item")
+    .values({
+      kind: "review",
+      problem_id: problem,
+      reason: "r",
+      status: "done",
+      generator_version: 1,
+      created_at: SEED_STAMP,
+      completed_at: SEED_STAMP,
+      completed_by_attempt_id: attempt,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
 export const attemptRows = (db: Kysely<Database>) =>
   db.selectFrom("attempt").selectAll().orderBy("id").execute();
