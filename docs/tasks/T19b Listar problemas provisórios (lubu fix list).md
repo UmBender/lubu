@@ -101,3 +101,15 @@ Nenhuma decisão nova de arquitetura: sem ADR.
 - 2026-12-16: `pnpm test:fuzz` não rodou: o comando não está liberado na sessão sem ninguém. Os testes de propriedade passam com a seed fixa do `check`; rodar `pnpm test:fuzz` à mão.
 - 2026-12-16: sem ADR (nenhuma decisão nova de arquitetura). `AGENTS.md` ganhou só o parágrafo do `lubu fix list`. Nenhum arquivo fora de *Files owned*.
 - 2026-12-17: integrada na `main` com `git merge --no-ff` e marcada como `done`.
+- 2026-12-17: na revisão, o `pnpm test:fuzz` falhou: o worker do
+  `src/ingest/pending-problems.prop.test.ts` passava de 3,8 GB e era morto
+  (SIGTERM), e a pressão de memória fazia o `afterAll` do
+  `manual-labels.prop.test.ts` passar de 10 s. Causa: o teste abria um banco
+  migrado por lista e só os fechava no fim de cada teste, e o better-sqlite3
+  só libera a memória nativa dos comandos preparados quando o banco fecha
+  (medido: o RSS cresce com o heap estável). Um banco só para o arquivo
+  inteiro também estoura. Correção só no teste, sem mudar casos nem
+  asserções: um banco esvaziado antes de cada lista e reaberto a cada 500
+  listas. Com `FC_NUM_RUNS=20000` os dois arquivos passam. O commit
+  `test(T19b)` foi feito na ponta da sequência (`task/T19e-fix-write-override`)
+  e entrou na `main` com a T19e.

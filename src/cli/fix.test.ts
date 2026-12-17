@@ -1,5 +1,6 @@
-import { existsSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { CommanderError } from "commander";
 import type { Kysely } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
@@ -12,6 +13,7 @@ import {
   tempDir,
 } from "../../tests/fixtures/capture.ts";
 import { manualClock } from "../core/clock.ts";
+import { OVERRIDES_PATH, parseOverrides } from "../ingest/config.ts";
 import { SITE_IDS } from "../ingest/sites.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { LOOKUP_METHODS, type Database, type LookupMethod } from "../store/schema.ts";
@@ -467,6 +469,287 @@ describe("lubu fix resolve", () => {
     // Assert
     expect(res.code).not.toBe(0);
     expect(res.err).toContain("not-a-folder");
+  });
+});
+
+const OVERRIDES_HEAD = "# kept\nversion: 1\n\noverrides:\n";
+
+/** A temporary overrides file with this text; returns its path. */
+function overridesIn(text = OVERRIDES_HEAD): string {
+  const file = join(tempDir("lubu-fix-overrides-"), "comp-overrides.yaml");
+  writeFileSync(file, text);
+  return file;
+}
+
+describe("lubu fix resolve --write-override", () => {
+  it("fix resolve --write-override writes the entries and prints them", async () => {
+    // Arrange
+    const dir = await resolveHome();
+    const file = overridesIn();
+
+    // Act
+    const res = await lubu(dir, [
+      "fix",
+      "resolve",
+      "local:round-1-a",
+      "cf:1A",
+      "--write-override",
+      "--overrides",
+      file,
+    ]);
+
+    // Assert
+    expect(res.err).toBe("");
+    expect(res.code).toBe(0);
+    expect(res.out).toContain(`  overrides (${file}): 2 added, 0 already there`);
+    expect(res.out).toContain("    + 1/a.cpp -> cf:1A");
+    expect(res.out).toContain("    + 1/a2.cpp -> cf:1A");
+    const written = parseOverrides(readFileSync(file, "utf8"));
+    expect(written.map((o) => [o.path, o.problem])).toEqual([
+      ["1/a.cpp", "cf:1A"],
+      ["1/a2.cpp", "cf:1A"],
+    ]);
+    expect(written[0]?.reason).toContain("local:round-1-a");
+    expect(readFileSync(file, "utf8")).toContain("# kept");
+    expect((await resolveState(dir)).lookups).toEqual([]);
+  });
+
+  it("fix resolve --write-override --reason writes that reason", async () => {
+    // Arrange
+    const dir = await resolveHome();
+    const file = overridesIn();
+
+    // Act
+    const res = await lubu(dir, [
+      "fix",
+      "resolve",
+      "local:round-1-a",
+      "cf:1A",
+      "--write-override",
+      "--reason",
+      "same statement as the contest",
+      "--overrides",
+      file,
+    ]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    const reasons = parseOverrides(readFileSync(file, "utf8")).map((o) => o.reason);
+    expect(reasons).toEqual(["same statement as the contest", "same statement as the contest"]);
+  });
+
+  it("fix resolve --write-override --dry-run shows the entries and writes nothing", async () => {
+    // Arrange
+    const dir = await resolveHome();
+    const file = overridesIn();
+    const before = await resolveState(dir);
+
+    // Act
+    const res = await lubu(dir, [
+      "fix",
+      "resolve",
+      "local:round-1-a",
+      "cf:1A",
+      "--write-override",
+      "--dry-run",
+      "--overrides",
+      file,
+    ]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain(`  overrides (${file}): would add 2, 0 already there`);
+    expect(res.out).toContain("    + 1/a.cpp -> cf:1A");
+    expect(res.out).toContain("dry run: nothing was written");
+    expect(readFileSync(file, "utf8")).toBe(OVERRIDES_HEAD);
+    expect(await resolveState(dir)).toEqual(before);
+  });
+
+  it("fix resolve --write-override --dry-run without --overrides reads the repository file and writes nothing", async () => {
+    // Arrange: a dry run is the only way a test may touch the default file
+    const dir = await resolveHome();
+    const real = readFileSync(fileURLToPath(OVERRIDES_PATH), "utf8");
+    const before = await resolveState(dir);
+
+    // Act
+    const res = await lubu(dir, [
+      "fix",
+      "resolve",
+      "local:round-1-a",
+      "cf:1A",
+      "--write-override",
+      "--dry-run",
+    ]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain(`overrides (${fileURLToPath(OVERRIDES_PATH)}): would add 2`);
+    expect(readFileSync(fileURLToPath(OVERRIDES_PATH), "utf8")).toBe(real);
+    expect(await resolveState(dir)).toEqual(before);
+  });
+
+  it("fix resolve --write-override with an entry already there lists it as present", async () => {
+    // Arrange
+    const dir = await resolveHome();
+    const file = overridesIn(
+      `${OVERRIDES_HEAD}  - path: 1/a.cpp\n    problem: cf:1A\n    reason: r\n`,
+    );
+
+    // Act
+    const res = await lubu(dir, [
+      "fix",
+      "resolve",
+      "local:round-1-a",
+      "cf:1A",
+      "--write-override",
+      "--overrides",
+      file,
+    ]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("1 added, 1 already there");
+    expect(res.out).toContain("    = 1/a.cpp -> cf:1A");
+    expect(parseOverrides(readFileSync(file, "utf8")).map((o) => o.path)).toEqual([
+      "1/a.cpp",
+      "1/a2.cpp",
+    ]);
+  });
+
+  it("fix resolve --write-override with a conflicting entry fails and leaves database and file", async () => {
+    // Arrange
+    const dir = await resolveHome();
+    const text = `${OVERRIDES_HEAD}  - path: 1/a.cpp\n    problem: cf:9Z\n    reason: r\n`;
+    const file = overridesIn(text);
+    const before = await resolveState(dir);
+
+    // Act
+    const res = await lubu(dir, [
+      "fix",
+      "resolve",
+      "local:round-1-a",
+      "cf:1A",
+      "--write-override",
+      "--overrides",
+      file,
+    ]);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("1/a.cpp");
+    expect(res.err).toContain("cf:9Z");
+    expect(readFileSync(file, "utf8")).toBe(text);
+    expect(await resolveState(dir)).toEqual(before);
+  });
+
+  it("fix resolve --write-override with an unwritable folder fails and leaves the provisional problem", async () => {
+    // Arrange
+    const dir = await resolveHome();
+    const file = overridesIn();
+    const folder = dirname(file);
+    chmodSync(folder, 0o555);
+    const before = await resolveState(dir);
+
+    try {
+      // Act
+      const res = await lubu(dir, [
+        "fix",
+        "resolve",
+        "local:round-1-a",
+        "cf:1A",
+        "--write-override",
+        "--overrides",
+        file,
+      ]);
+
+      // Assert
+      expect(res.code).not.toBe(0);
+      expect(res.err).not.toBe("");
+      expect(readFileSync(file, "utf8")).toBe(OVERRIDES_HEAD);
+      expect(await resolveState(dir)).toEqual(before);
+    } finally {
+      chmodSync(folder, 0o755);
+    }
+  });
+
+  it("fix resolve --write-override with no comp file fails", async () => {
+    // Arrange
+    const dir = await home([{ id: "local:round-1-a" }]);
+    const db = openDatabase(join(dir, "lubu.db"));
+    await seedProblem(db, "cf:1A");
+    await db.destroy();
+    const file = overridesIn();
+    const before = await resolveState(dir);
+
+    // Act
+    const res = await lubu(dir, [
+      "fix",
+      "resolve",
+      "local:round-1-a",
+      "cf:1A",
+      "--write-override",
+      "--overrides",
+      file,
+    ]);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("no file of the comp");
+    expect(readFileSync(file, "utf8")).toBe(OVERRIDES_HEAD);
+    expect(await resolveState(dir)).toEqual(before);
+  });
+
+  it("fix resolve --overrides without --write-override fails", async () => {
+    // Arrange
+    const dir = await resolveHome();
+    const before = await resolveState(dir);
+
+    // Act
+    const res = await lubu(dir, [
+      "fix",
+      "resolve",
+      "local:round-1-a",
+      "cf:1A",
+      "--overrides",
+      overridesIn(),
+    ]);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("--write-override");
+    expect(await resolveState(dir)).toEqual(before);
+  });
+
+  it("fix resolve --reason without --write-override fails", async () => {
+    // Arrange
+    const dir = await resolveHome();
+    const before = await resolveState(dir);
+
+    // Act
+    const res = await lubu(dir, [
+      "fix",
+      "resolve",
+      "local:round-1-a",
+      "cf:1A",
+      "--reason",
+      "because",
+    ]);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("--write-override");
+    expect(await resolveState(dir)).toEqual(before);
+  });
+
+  it("fix resolve without --write-override writes no overrides and prints no overrides line", async () => {
+    // Arrange
+    const dir = await resolveHome();
+
+    // Act
+    const res = await lubu(dir, ["fix", "resolve", "local:round-1-a", "cf:1A"]);
+
+    // Assert
+    expect(res.out).not.toContain("overrides");
   });
 });
 

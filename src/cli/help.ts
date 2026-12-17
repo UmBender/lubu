@@ -389,6 +389,8 @@ Notes:
   "fix resolve": `Examples:
   lubu fix resolve local:cf-round-1065-div-3-a cf:2171A --dry-run
   lubu fix resolve local:cf-round-1065-div-3-a cf:2171A
+  lubu fix resolve local:cf-round-1065-div-3-a cf:2171A --write-override --dry-run
+  lubu fix resolve local:cf-round-1065-div-3-a cf:2171A --write-override --reason "same statement"
   lubu fix resolve local:cses-weird-algorithm cses:1068
   lubu fix resolve local:round-189-b https://codeforces.com/contest/189/problem/B
 
@@ -405,7 +407,17 @@ Notes:
   - Refuses, changing nothing, an id that is not local:, an unknown or already resolved
     one, a local: problem without a lookup, and a local: target.
   - --dry-run prints what would move and writes nothing.
-  - There is no undo. Only the database changes; data/comp-overrides.yaml does not.`,
+  - --write-override also appends to data/comp-overrides.yaml one entry (path, problem,
+    reason) for each comp file tied to the provisional problem (the relative source_ref
+    of its comp, commit and submit attempts), so the identity survives a database made
+    from scratch. Comments, order and the other entries stay as they are. The file is
+    written last, through a temporary file and a rename; if that fails, nothing changes
+    in the database. An equal entry is not repeated; an entry for the same file with
+    another identity refuses the command before anything changes; a problem with no comp
+    file is refused too. --reason <text> sets the reason (default: lubu fix resolve
+    <local-id>) and --overrides <file> picks another file. Both need --write-override.
+    The file is not committed.
+  - There is no undo. Without --write-override only the database changes.`,
 
   "fix list": `Examples:
   lubu fix list

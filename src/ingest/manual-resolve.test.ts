@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Kysely } from "kysely";
@@ -12,6 +12,7 @@ import {
   seedAttempt,
   seedCompletedItem,
   seedProblem,
+  tempDir,
 } from "../../tests/fixtures/capture.ts";
 import {
   createCompFixture,
@@ -22,7 +23,7 @@ import { fixedClock } from "../core/clock.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import type { Database } from "../store/schema.ts";
 import { importComp } from "./comp-import.ts";
-import { loadImportRules } from "./config.ts";
+import { loadImportRules, parseOverrides } from "./config.ts";
 import { manualResolve, ManualResolveError } from "./manual-resolve.ts";
 
 afterEach(cleanup);
@@ -462,6 +463,307 @@ describe("manualResolve --dry-run", () => {
   });
 });
 
+const EMPTY_OVERRIDES = "# kept\nversion: 1\n\noverrides:\n";
+
+/** A temporary overrides file with this text; returns its path. */
+function overridesFile(text: string): string {
+  const file = join(tempDir("lubu-overrides-"), "comp-overrides.yaml");
+  writeFileSync(file, text);
+  return file;
+}
+
+/** A provisional problem with attempts at these comp files. */
+async function withFiles(files: readonly [origin: "comp" | "commit" | "submit", ref: string][]) {
+  const db = await provisionalDb();
+  for (const [origin, sourceRef] of files)
+    await seedAttempt(db, { problem: LOCAL, origin, sourceRef });
+  return db;
+}
+
+describe("manualResolve writes the override of the files", () => {
+  it("manualResolve with an overrides file appends one entry per comp file of the attempts", async () => {
+    // Arrange
+    const db = await withFiles([
+      ["comp", "contest/cf/1/a.cpp"],
+      ["commit", "contest/cf/1/a.cpp"],
+      ["submit", "contest/cf/1/b.cpp"],
+      ["submit", "/tmp/outside/c.cpp"],
+    ]);
+    const path = overridesFile(EMPTY_OVERRIDES);
+
+    // Act
+    const report = await manualResolve(db, LOCAL, TARGET, {
+      now: NOW,
+      dryRun: false,
+      overrides: { path },
+    });
+
+    // Assert
+    const written = parseOverrides(readFileSync(path, "utf8"));
+    expect(written.map((o) => [o.path, o.problem])).toEqual([
+      ["contest/cf/1/a.cpp", TARGET],
+      ["contest/cf/1/b.cpp", TARGET],
+    ]);
+    expect(readFileSync(path, "utf8")).toContain("# kept");
+    expect(report.overrides?.path).toBe(path);
+    expect(report.overrides?.added.map((o) => o.path)).toEqual([
+      "contest/cf/1/a.cpp",
+      "contest/cf/1/b.cpp",
+    ]);
+    expect(report.overrides?.present).toEqual([]);
+  });
+
+  it("manualResolve entry reason defaults to a text that cites the provisional id", async () => {
+    // Arrange
+    const db = await withFiles([["comp", "contest/cf/1/a.cpp"]]);
+    const path = overridesFile(EMPTY_OVERRIDES);
+
+    // Act
+    await manualResolve(db, LOCAL, TARGET, { now: NOW, dryRun: false, overrides: { path } });
+
+    // Assert
+    expect(parseOverrides(readFileSync(path, "utf8"))[0]?.reason).toContain(LOCAL);
+  });
+
+  it("manualResolve entry uses the given reason", async () => {
+    // Arrange
+    const db = await withFiles([["comp", "contest/cf/1/a.cpp"]]);
+    const path = overridesFile(EMPTY_OVERRIDES);
+
+    // Act
+    await manualResolve(db, LOCAL, TARGET, {
+      now: NOW,
+      dryRun: false,
+      overrides: { path, reason: "the statement says so" },
+    });
+
+    // Assert
+    expect(parseOverrides(readFileSync(path, "utf8"))[0]?.reason).toBe("the statement says so");
+  });
+
+  it("manualResolve entry names the target after an alias is followed", async () => {
+    // Arrange
+    const db = await withFiles([["comp", "contest/cf/1/a.cpp"]]);
+    await db
+      .insertInto("problem_alias")
+      .values({ alias: "cf:1A-2", problem_id: TARGET, source: "comp", created_at: SEED_STAMP })
+      .execute();
+    const path = overridesFile(EMPTY_OVERRIDES);
+
+    // Act
+    await manualResolve(db, LOCAL, "cf:1A-2", { now: NOW, dryRun: false, overrides: { path } });
+
+    // Assert
+    expect(parseOverrides(readFileSync(path, "utf8"))[0]?.problem).toBe(TARGET);
+  });
+
+  it("manualResolve with a conflicting override entry fails and changes neither database nor file", async () => {
+    // Arrange
+    const db = await withFiles([["comp", "contest/cf/1/a.cpp"]]);
+    const text = `${EMPTY_OVERRIDES}  - path: contest/cf/1/a.cpp\n    problem: cf:9Z\n    reason: other\n`;
+    const path = overridesFile(text);
+    const before = await snapshot(db);
+
+    // Act
+    const error = await manualResolve(db, LOCAL, TARGET, {
+      now: NOW,
+      dryRun: false,
+      overrides: { path },
+    }).then(
+      () => null,
+      (e: unknown) => e,
+    );
+
+    // Assert
+    expect(error).toBeInstanceOf(ManualResolveError);
+    expect((error as Error).message).toContain("contest/cf/1/a.cpp");
+    expect(await snapshot(db)).toEqual(before);
+    expect(readFileSync(path, "utf8")).toBe(text);
+  });
+
+  it("manualResolve with an equal override entry resolves and does not duplicate it", async () => {
+    // Arrange
+    const db = await withFiles([
+      ["comp", "contest/cf/1/a.cpp"],
+      ["comp", "contest/cf/1/b.cpp"],
+    ]);
+    const text = `${EMPTY_OVERRIDES}  - path: contest/cf/1/a.cpp\n    problem: ${TARGET}\n    reason: earlier\n`;
+    const path = overridesFile(text);
+
+    // Act
+    const report = await manualResolve(db, LOCAL, TARGET, {
+      now: NOW,
+      dryRun: false,
+      overrides: { path },
+    });
+
+    // Assert
+    const written = parseOverrides(readFileSync(path, "utf8"));
+    expect(written.map((o) => [o.path, o.reason === "earlier"])).toEqual([
+      ["contest/cf/1/a.cpp", true],
+      ["contest/cf/1/b.cpp", false],
+    ]);
+    expect(report.overrides?.present.map((o) => o.path)).toEqual(["contest/cf/1/a.cpp"]);
+    expect(report.overrides?.added.map((o) => o.path)).toEqual(["contest/cf/1/b.cpp"]);
+  });
+
+  it("manualResolve with only equal entries leaves the file as it was", async () => {
+    // Arrange
+    const db = await withFiles([["comp", "contest/cf/1/a.cpp"]]);
+    const text = `${EMPTY_OVERRIDES}  - path: contest/cf/1/a.cpp\n    problem: ${TARGET}\n    reason: earlier\n`;
+    const path = overridesFile(text);
+    const writes: string[] = [];
+
+    // Act
+    await manualResolve(db, LOCAL, TARGET, {
+      now: NOW,
+      dryRun: false,
+      overrides: { path, write: (file) => writes.push(file) },
+    });
+
+    // Assert
+    expect(writes).toEqual([]);
+    expect(readFileSync(path, "utf8")).toBe(text);
+  });
+
+  it("manualResolve rolls the database back when the overrides file cannot be written", async () => {
+    // Arrange
+    const db = await withFiles([["comp", "contest/cf/1/a.cpp"]]);
+    await seedLabel(db, LOCAL, "sub-dp");
+    const path = overridesFile(EMPTY_OVERRIDES);
+    const before = await snapshot(db);
+
+    // Act
+    const error = await manualResolve(db, LOCAL, TARGET, {
+      now: NOW,
+      dryRun: false,
+      overrides: {
+        path,
+        write: () => {
+          throw new Error("disk full");
+        },
+      },
+    }).then(
+      () => null,
+      (e: unknown) => e,
+    );
+
+    // Assert
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toContain("disk full");
+    expect(await snapshot(db)).toEqual(before);
+    expect(readFileSync(path, "utf8")).toBe(EMPTY_OVERRIDES);
+  });
+
+  it("manualResolve with no comp file tied to the problem fails and explains", async () => {
+    // Arrange
+    const db = await withFiles([["submit", "/tmp/outside/a.cpp"]]);
+    await seedAttempt(db, { problem: LOCAL, origin: "gempro", sourceRef: "contest/cf/1/a.cpp" });
+    const path = overridesFile(EMPTY_OVERRIDES);
+    const before = await snapshot(db);
+
+    for (const dryRun of [false, true]) {
+      // Act
+      const error = await manualResolve(db, LOCAL, TARGET, {
+        now: NOW,
+        dryRun,
+        overrides: { path },
+      }).then(
+        () => null,
+        (e: unknown) => e,
+      );
+
+      // Assert
+      expect(error).toBeInstanceOf(ManualResolveError);
+      expect((error as Error).message).toMatch(/no file of the comp/);
+      expect((error as Error).message).toContain(LOCAL);
+      expect(await snapshot(db)).toEqual(before);
+    }
+  });
+
+  it("manualResolve given an overrides file that does not exist fails and changes nothing", async () => {
+    // Arrange
+    const db = await withFiles([["comp", "contest/cf/1/a.cpp"]]);
+    const before = await snapshot(db);
+
+    // Act
+    const error = await manualResolve(db, LOCAL, TARGET, {
+      now: NOW,
+      dryRun: false,
+      overrides: { path: join(tempDir("lubu-overrides-"), "missing.yaml") },
+    }).then(
+      () => null,
+      (e: unknown) => e,
+    );
+
+    // Assert
+    expect(error).toBeInstanceOf(ManualResolveError);
+    expect((error as Error).message).toMatch(/overrides/);
+    expect(await snapshot(db)).toEqual(before);
+  });
+
+  it("manualResolve given an overrides file that is invalid fails and changes nothing", async () => {
+    // Arrange
+    const db = await withFiles([["comp", "contest/cf/1/a.cpp"]]);
+    const path = overridesFile("version: 9\n");
+    const before = await snapshot(db);
+
+    // Act
+    const error = await manualResolve(db, LOCAL, TARGET, {
+      now: NOW,
+      dryRun: false,
+      overrides: { path },
+    }).then(
+      () => null,
+      (e: unknown) => e,
+    );
+
+    // Assert
+    expect(error).toBeInstanceOf(ManualResolveError);
+    expect(await snapshot(db)).toEqual(before);
+    expect(readFileSync(path, "utf8")).toBe("version: 9\n");
+  });
+
+  it("manualResolve dry run reports the entries and writes neither database nor file", async () => {
+    // Arrange
+    const db = await withFiles([
+      ["comp", "contest/cf/1/a.cpp"],
+      ["submit", "contest/cf/1/b.cpp"],
+    ]);
+    const path = overridesFile(EMPTY_OVERRIDES);
+    const before = await snapshot(db);
+    const writes: string[] = [];
+
+    // Act
+    const report = await manualResolve(db, LOCAL, TARGET, {
+      now: NOW,
+      dryRun: true,
+      overrides: { path, write: (file) => writes.push(file) },
+    });
+
+    // Assert
+    expect(report.overrides?.added.map((o) => o.path)).toEqual([
+      "contest/cf/1/a.cpp",
+      "contest/cf/1/b.cpp",
+    ]);
+    expect(writes).toEqual([]);
+    expect(readFileSync(path, "utf8")).toBe(EMPTY_OVERRIDES);
+    expect(await snapshot(db)).toEqual(before);
+  });
+
+  it("manualResolve without overrides reports none and reads no file", async () => {
+    // Arrange
+    const db = await withFiles([["comp", "contest/cf/1/a.cpp"]]);
+
+    // Act
+    const report = await resolve(db);
+
+    // Assert
+    expect(report.overrides).toBeUndefined();
+    expect("overrides" in report).toBe(false);
+  });
+});
+
 describe("manualResolve and the comp import", () => {
   let repo = "";
   let massCommit = "";
@@ -534,6 +836,73 @@ describe("manualResolve and the comp import", () => {
     } finally {
       await db.destroy();
       rmSync(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  it("a fresh database imported with the written overrides file has the identity and no provisional problem", async () => {
+    // Arrange
+    const first = openDatabase(":memory:");
+    const fresh = openDatabase(":memory:");
+    const dataDir = mkdtempSync(join(tmpdir(), "lubu-data-"));
+    const freshDir = mkdtempSync(join(tmpdir(), "lubu-data-"));
+    try {
+      await migrateToLatest(first);
+      await migrateToLatest(fresh);
+      const rules = loadImportRules();
+      const importWith = (
+        db: Kysely<Database>,
+        dir: string,
+        overrides: ReturnType<typeof parseOverrides>,
+      ) =>
+        importComp({
+          repo,
+          ref: "HEAD",
+          env: hermeticGitEnv(),
+          rules: {
+            ...rules,
+            exclude: [
+              ...rules.exclude,
+              {
+                kind: "commit" as const,
+                value: massCommit,
+                subject: MASS_COMMIT_SUBJECT,
+                reason: "mass commit",
+                examples: [],
+              },
+            ],
+          },
+          overrides,
+          db,
+          dataDir: dir,
+          clock: fixedClock(Date.UTC(2026, 10, 26, 12)),
+        });
+      await importWith(first, dataDir, []);
+      const local = "local:cf-round-1065-div-3-a";
+      const path = overridesFile(EMPTY_OVERRIDES);
+
+      // Act
+      await manualResolve(first, local, "cf:2171A", {
+        now: NOW,
+        dryRun: false,
+        overrides: { path },
+      });
+      await importWith(fresh, freshDir, parseOverrides(readFileSync(path, "utf8")));
+
+      // Assert
+      expect(
+        await fresh.selectFrom("problem").select("id").where("id", "=", local).execute(),
+      ).toEqual([]);
+      const attempts = await fresh
+        .selectFrom("attempt")
+        .select(["problem_id", "identity_confidence"])
+        .where("source_ref", "=", "contest/57/a.cpp")
+        .execute();
+      expect(attempts).toEqual([{ problem_id: "cf:2171A", identity_confidence: "exact" }]);
+    } finally {
+      await first.destroy();
+      await fresh.destroy();
+      rmSync(dataDir, { recursive: true, force: true });
+      rmSync(freshDir, { recursive: true, force: true });
     }
   });
 });
