@@ -1,7 +1,7 @@
 ---
 id: T19d
 title: Rótulos manuais (lubu fix label)
-status: review
+status: done
 wave: 4
 branch: task/T19d-fix-label
 depends_on: [T19c]
@@ -83,3 +83,4 @@ Testes de armazém em `src/store/manual-labels.test.ts` (S) e
   - Desvio: os testes de propriedade têm nomes um pouco diferentes dos do rascunho do AC-5 (o AC-5 acima já usa os nomes finais). Um teste a mais cobre o obsoleto sem substituto (cobertura de ramo), que não ocorre numa taxonomia válida.
   - AGENTS.md: parágrafo do `lubu fix label` e o "próximos reparos" do `fix list` agora aponta só T19e.
   - Para o dono conferir à mão: `lubu fix label <id> --secondary …` em um problema real (primeiro sem nós, que só lista) e se o `lubu skills` passa a usar os rótulos manuais como esperado.
+- 2026-12-17: integrada na `main` com `git merge --no-ff` e marcada como `done`.
