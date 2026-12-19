@@ -8,9 +8,7 @@ export type Frontmatter =
   | { kind: "invalid"; message: string };
 
 export type LubuIds =
-  | { kind: "none" }
-  | { kind: "ids"; ids: readonly string[] }
-  | { kind: "invalid"; message: string };
+  { kind: "none" } | { kind: "ids"; ids: readonly string[] } | { kind: "invalid"; message: string };
 
 const FENCE = "---";
 const LUBU_TYPE = "lubu: expected an id or a list of ids";
@@ -21,10 +19,10 @@ const LUBU_TYPE = "lubu: expected an id or a list of ids";
  */
 export function readFrontmatter(text: string): Frontmatter {
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
-  const isFence = (line: string) => line.trimEnd() === FENCE;
-  if (!isFence(lines[0] ?? "")) return { kind: "none" };
-  const end = lines.findIndex((line, i) => i > 0 && isFence(line));
-  if (end === -1) return { kind: "none" };
+  const fences = lines.flatMap((line, i) => (line.trimEnd() === FENCE ? [i] : []));
+  if (fences[0] !== 0) return { kind: "none" };
+  const end = fences[1];
+  if (end === undefined) return { kind: "none" };
   let data: unknown;
   try {
     // "error": YAML errors throw, warnings are not printed.

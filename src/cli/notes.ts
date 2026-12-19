@@ -1,6 +1,11 @@
 import { mkdirSync } from "node:fs";
 import { computeSkills, type NodeSkill } from "../skills/model.ts";
-import { compareCodeUnits, formatNotesWarning, readVault, type NotesIndex } from "../notes/vault.ts";
+import {
+  compareCodeUnits,
+  formatNotesWarning,
+  readVault,
+  type NotesIndex,
+} from "../notes/vault.ts";
 import { configPath, loadUserConfig, notesDir, type UserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
