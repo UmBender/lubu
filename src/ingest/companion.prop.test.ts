@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { codechefContestUrl } from "../../tests/fixtures/companion.ts";
+import { COMPANION_URLS, codechefContestUrl } from "../../tests/fixtures/companion.ts";
 import { targetForCompanion } from "./companion.ts";
 
 describe("companion properties", () => {
@@ -18,6 +18,22 @@ describe("companion properties", () => {
           unit: `contest/codechef/${c.toUpperCase()}`,
           problem: p.toUpperCase(),
         });
+      }),
+    );
+  });
+
+  it("companion target in question mode never maps to a contest folder", () => {
+    const url = fc.constantFrom(...Object.values(COMPANION_URLS));
+    const name = fc.string({ maxLength: 40 });
+
+    fc.assert(
+      fc.property(url, name, (u, n) => {
+        // Act
+        const got = targetForCompanion(u, n, { question: true });
+
+        // Assert
+        expect(got.unit).toMatch(/^questions\/[a-z0-9]+(-[a-z0-9]+)*$/);
+        expect(got.problem).toBe("main");
       }),
     );
   });

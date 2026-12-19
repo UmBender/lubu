@@ -470,12 +470,20 @@ Notes:
   lubu listen
   lubu listen --once
   lubu listen --port 27121 --path ~/comp --once
+  lubu listen --question        (upsolve or practice: everything becomes a question)
 
 Notes:
   - Listens on 127.0.0.1 (default port 10043) for Competitive Companion POSTs.
-  - Creates the L8 folder (contest/<site>/<contest>/), saves samples under
-    samples/<problem>/<k>.in|.out and writes a writeup.md template (with video:)
-    if absent. Never overwrites existing solutions or runs git.`,
+  - Contest links (Codeforces contest/gym, AtCoder, CodeChef) create the L8
+    folder contest/<site>/<contest>/, with samples under samples/<problem>/
+    and a writeup.md template (with video:) if absent.
+  - Codeforces problemset links, other judges, and every link with --question
+    create questions/<slug>/ (name without the "C. " or "E - " letter), with
+    samples under samples/main/ and a README.md (title + refs: "<url>") if
+    absent, so lubu submit and lubu commit know the problem. A README.md that
+    already links another problem makes lubu listen refuse it, writing nothing.
+  - Every folder also gets an empty sketch.draw for the visual notes, if absent.
+  - Never creates or overwrites solution files and never runs git.`,
 };
 
 function findCommand(root: Command, path: readonly string[]): Command | null {
