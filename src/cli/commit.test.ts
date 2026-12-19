@@ -588,7 +588,8 @@ describe("lubu commit", () => {
     put(dir, "contest/cf/2297/sketch.draw", "");
     put(dir, "contest/cf/2297/notes.draw", "diagram");
 
-    const result = await run(dir, ["contest/cf/2297"], ["y"]);
+    const result = await run(dir, ["contest/cf/2297"], ["", "", "y"]);
+    expect(result.questions.at(-1)).toBe("commit contest/cf/2297? [y/N] ");
 
     expect(result.code).toBe(0);
     expect(result.out).toContain("deleted default draw: contest/cf/2297/sketch.draw");
@@ -608,8 +609,9 @@ describe("lubu commit", () => {
     put(dir, "contest/cf/2297/sketch.draw", "");
 
     const dry = await run(dir, ["contest/cf/2297", "--dry-run", "--yes"]);
-    const refused = await run(dir, ["contest/cf/2297"], ["n"]);
+    const refused = await run(dir, ["contest/cf/2297"], ["", "", "n"]);
 
+    expect(refused.out).toContain("skipped contest/cf/2297: not confirmed");
     expect(dry.out).not.toContain("deleted default");
     expect(refused.out).not.toContain("deleted default");
     expect(existsSync(join(dir, "contest/cf/2297/sketch.draw"))).toBe(true);
@@ -639,11 +641,13 @@ describe("lubu commit", () => {
     put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
     put(dir, "contest/cf/2297/sketch.draw", "");
 
-    const result = await run(dir, ["contest/cf/2297"], ["y"], dir, () =>
-      put(dir, "contest/cf/2297/sketch.draw", "drawn while waiting"),
-    );
+    const result = await run(dir, ["contest/cf/2297"], ["", "", "y"], dir, (question) => {
+      if (question.startsWith("commit "))
+        put(dir, "contest/cf/2297/sketch.draw", "drawn while waiting");
+    });
 
     expect(result.code).toBe(0);
+    expect(result.out).toContain("committed contest/cf/2297");
     expect(result.out).not.toContain("deleted default");
     expect(readFileSync(join(dir, "contest/cf/2297/sketch.draw"), "utf8")).toBe(
       "drawn while waiting",
