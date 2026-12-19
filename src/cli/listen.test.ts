@@ -156,10 +156,10 @@ describe("lubu listen", () => {
     expect(res.code).toBe(0);
     expect(res.statuses).toEqual([200]);
     expect(res.out).toContain(
-      "saved questions/two-movies/samples/main (1 sample(s)) + README.md + sketch.draw",
+      "saved questions/two_movies/samples/main (1 sample(s)) + README.md + sketch.draw",
     );
-    expect(readFileSync(join(repo, "questions/two-movies/samples/main/1.in"), "utf8")).toBe("1\n");
-    expect(existsSync(join(repo, "questions/two-movies/README.md"))).toBe(true);
+    expect(readFileSync(join(repo, "questions/two_movies/samples/main/1.in"), "utf8")).toBe("1\n");
+    expect(existsSync(join(repo, "questions/two_movies/README.md"))).toBe(true);
     expect(existsSync(join(repo, "contest/cf/2293"))).toBe(false);
   });
 });
