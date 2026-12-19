@@ -10,6 +10,8 @@ export interface RenderPendingInput {
   counts?: CandidateCounts;
   /** Recurring pitfalls for the footer (ADR-T07e-1). */
   pitfalls?: readonly PitfallStat[];
+  /** Node id → vault notes, shown on weak-topic items (ADR-T25-1). */
+  notes?: ReadonlyMap<string, readonly string[]>;
 }
 
 export interface RenderGeneratedInput {
@@ -21,6 +23,8 @@ export interface RenderGeneratedInput {
   report: boolean;
   /** Recurring pitfalls for the footer (ADR-T07e-1). */
   pitfalls?: readonly PitfallStat[];
+  /** Node id → vault notes, shown on weak-topic items (ADR-T25-1). */
+  notes?: ReadonlyMap<string, readonly string[]>;
 }
 
 const r = (x: number) => String(Math.round(x));

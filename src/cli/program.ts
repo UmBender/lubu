@@ -55,6 +55,7 @@ import {
   type ListenOptions,
 } from "./listen.ts";
 import { attachCommandHelp, registerHelpCommand } from "./help.ts";
+import { notesCommand, type NotesOptions } from "./notes.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -732,6 +733,24 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .action(async (options: EstimateCommandOptions, command: Command) => {
       try {
         await estimateCommand(io, deps, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("notes")
+    .description("list the vault notes of each taxonomy node (only reads the vault)")
+    .option("--missing", "list nodes with evidence in the skill model and no note")
+    .addOption(
+      new Option("-d, --dimension <dimension>", "which dimension to list")
+        .choices(DIMENSIONS)
+        .default("subject"),
+    )
+    .option("--min-evidence <n>", "with --missing, hide nodes with fewer problems", parseLimit, 1)
+    .action(async (options: NotesOptions, command: Command) => {
+      try {
+        await notesCommand(io, deps, options);
       } catch (error) {
         command.error((error as Error).message);
       }

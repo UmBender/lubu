@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse, parseDocument } from "yaml";
 import { z } from "zod";
+import type { Env } from "./data-dir.ts";
 
 // The user's own settings, outside git: `<data dir>/config.yaml` (T04).
 
@@ -43,6 +44,8 @@ export const UserConfigSchema = z.object({
     })
     .optional(),
   plan: PlanConfigSchema.optional(),
+  /** The notes vault folder (ADR-T25-1). */
+  notes: z.string().min(1).optional(),
   /** When local capture started: the first `lubu submit` (ADR-T06-1). */
   capture_since: z.union([z.iso.datetime({ offset: true }), z.iso.date()]).optional(),
 });
@@ -65,6 +68,17 @@ export function recordCaptureSince(dataDir: string, since: string): void {
   }
   mkdirSync(dataDir, { recursive: true });
   writeFileSync(file, written);
+}
+
+/**
+ * The notes vault folder, or null when `notes` is not set (ADR-T25-1): `~`
+ * is `HOME`, and a relative path is relative to the data folder.
+ */
+export function notesDir(config: UserConfig, env: Env, dataDir: string): string | null {
+  void config;
+  void env;
+  void dataDir;
+  throw new Error("todo");
 }
 
 export function configPath(dataDir: string): string {

@@ -5,6 +5,8 @@ export interface RenderOptions {
   dimension: "subject" | "idea";
   minEvidence: number;
   report: boolean;
+  /** Node id → vault notes; a node with notes gets one more line (ADR-T25-1). */
+  notes?: ReadonlyMap<string, readonly string[]>;
 }
 
 const r = (x: number) => String(Math.round(x));
