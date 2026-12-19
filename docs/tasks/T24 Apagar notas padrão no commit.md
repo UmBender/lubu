@@ -1,7 +1,7 @@
 ---
 id: T24
 title: Apagar notas padrão no commit
-status: in-progress
+status: review
 wave: 0
 branch: task/T24-delete-default-notes
 depends_on: [T22]
@@ -55,12 +55,28 @@ Decisão: [[ADR-T24-1 lubu commit deletes untracked default notes]].
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T24): …`
-- [ ] tests — `test(T24): …`
-- [ ] behaviour — `feat(T24): …`
-- [ ] docs — `docs(T24): …`
+- [x] spec — `docs(T24): specify deleting untracked default notes after commit`
+- [x] tests — `test(T24): expect the default draw gone after the commit`,
+  `test(T24): add failing tests for deleting default notes` e
+  `test(T24): answer the site and name questions in the interactive tests`
+- [x] behaviour — `feat(T24): delete untracked default notes after the commit`
+- [x] docs — `docs(T24): move T24 to review`
 
 ## Log
 
 - 2026-12-19 — Nota criada a pedido do dono, para as notas padrão não
   ficarem como untracked no `git status`.
+- 2026-12-19 — O teste da T22 "commit given default notes warns before
+  confirming and leaves them out" conferia que o `sketch.draw` continuava
+  untracked depois do commit; com o ADR-T24-1 ele passa a esperar que suma
+  (commit próprio, antes do código).
+- 2026-12-19 — Bug nos meus testes novos, achado ao depurar: os testes
+  interativos respondiam `y`/`n` à pergunta do site (o commit pergunta site e
+  nome antes da confirmação), então os do AC-2 (recusa) e do AC-4 (edição
+  durante a confirmação) passavam sem chegar nela. Corrigidos em commit
+  próprio antes do código, conferindo agora que a confirmação é a última
+  pergunta e que o commit (ou a recusa) acontece.
+- 2026-12-19 — Feito. Os testes do AC-1 e do AC-5 falharam antes pela falta
+  do comportamento; AC-2, AC-3 e AC-4 são guardas e já passavam. Sem passo
+  de modelos nem de qualidade. Gates: `pnpm check` verde (1103 testes),
+  `pnpm coverage` verde sem mudança de limiar.
