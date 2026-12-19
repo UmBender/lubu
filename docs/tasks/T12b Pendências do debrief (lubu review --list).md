@@ -1,7 +1,7 @@
 ---
 id: T12b
 title: Pendências do debrief (lubu review --list)
-status: in-progress
+status: review
 wave: 3
 branch: task/T12b-review-list
 depends_on: [T12a]
@@ -91,12 +91,12 @@ without --list is refused`).
 
 ## Subtasks (one commit each)
 
-- [ ] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] spec
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -107,3 +107,21 @@ without --list is refused`).
 ## Log
 
 - 2026-12-16: nota criada ao dividir a T12 em tasks menores.
+- 2026-12-19: implementada no batch, a partir da `main`. Escopo e pendências
+  em [[ADR-T12b-1 Scope and pending items of lubu review]].
+- 2026-12-19: `UNATTENDED CHOICE:` para um `<site>:<code>` que é problema e
+  contest, o problema vence (o contest sai pela URL); uma URL ou um número de
+  problema desconhecido é erro, não o contest dele.
+- 2026-12-19: `UNATTENDED CHOICE:` sem `--list` o comando recusa com erro,
+  até a T12c definir o modo que pergunta.
+- 2026-12-19: `UNATTENDED CHOICE:` um contest nomeado mostra só as tentativas
+  das participações nele; upsolves aparecem ao indicar o problema.
+- 2026-12-19: correção no commit `test(T12b): fix the review scope test
+  setup`: o primeiro commit de testes deixava duas participações abertas (o
+  índice `participation_open` só permite uma) e citava uma URL real em vez da
+  fixture. Nenhum valor esperado mudou.
+- 2026-12-19: `src/skills/outcomes.ts` só passou a exportar `FAILURES`, e
+  `src/ingest/attempt-log.ts` ganhou `renderAttemptLine` (o laço do
+  `renderLog` a usa).
+- 2026-12-19: gates verdes: `pnpm check` (1158 testes), `pnpm coverage` (sem
+  mudar limiares) e `pnpm test:fuzz`.
