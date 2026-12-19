@@ -1,24 +1,37 @@
 import type { Kysely } from "kysely";
 import { z } from "zod";
 import { isoNow, type Clock } from "../core/clock.ts";
+import type { Cause } from "../review/causes.ts";
 import type { Database } from "../store/schema.ts";
 import type { Taxonomy } from "../taxonomy/types.ts";
 import { recencyWeight } from "./estimate.ts";
 
-// Recurring pitfalls from stored evaluations (T07e, ADR-T07e-1): a
-// recency-weighted frequency, computed on the fly and never saved.
+// Recurring pitfalls from stored evaluations (T07e, ADR-T07e-1) and from the
+// causes I record (T12g, ADR-T12g-1): a recency-weighted frequency, computed on
+// the fly and never saved.
 
 export interface PitfallObservation {
   attemptId: number;
   nodeIds: readonly string[];
   /** The attempt's date, not the evaluation's; null if undated. */
   date: string | null;
+  /** True when a manual cause, not the evaluation, named the nodes. */
+  manual?: boolean;
+}
+
+/** The current `failure` cause of an attempt, dated by the attempt. */
+export interface FailureCause {
+  attemptId: number;
+  cause: Cause;
+  date: string | null;
 }
 
 export interface PitfallStat {
   nodeId: string;
-  /** Attempts whose evaluation named the pitfall. */
+  /** Attempts that stand for the pitfall, by a manual cause or by the evaluation. */
   count: number;
+  /** How many of them come from a manual cause; absent when none does. */
+  manual?: number;
   /** Sum of the recency weights of those attempts. */
   score: number;
   lastAt: string | null;
@@ -71,6 +84,14 @@ const timeOf = (date: string | null): number | null => {
   const ms = Date.parse(date);
   return Number.isNaN(ms) ? null : ms;
 };
+
+/** One observation per attempt: the manual cause, when it decides, beats the evaluation. */
+export function applyCauses(
+  _evaluated: readonly PitfallObservation[],
+  _causes: readonly FailureCause[],
+): PitfallObservation[] {
+  throw new Error("todo");
+}
 
 /** One stat per pitfall node of the taxonomy that appears, by score then id. */
 export function scorePitfalls(
