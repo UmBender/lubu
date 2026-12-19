@@ -47,8 +47,8 @@ describe("companion", () => {
       problem: "c1",
     });
     expect(targetForCompanion(COMPANION_URLS.cfProblemset, "A. Bar")).toEqual({
-      unit: "contest/cf/2292",
-      problem: "a",
+      unit: "questions/bar",
+      problem: "main",
     });
     expect(targetForCompanion(COMPANION_URLS.cfGym, "B. Gym")).toEqual({
       unit: "contest/cf/105000",
@@ -157,6 +157,7 @@ describe("companion", () => {
     // Assert
     expect(unit?.files).toEqual([
       "contest/codechef/START268B/INCMEX.cpp",
+      "contest/codechef/START268B/sketch.draw",
       "contest/codechef/START268B/writeup.md",
     ]);
     expect(changes.leftOut.map((f) => f.path)).toContain(

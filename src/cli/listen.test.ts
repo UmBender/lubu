@@ -68,7 +68,7 @@ describe("lubu listen", () => {
       JSON.stringify({
         name: "A. First",
         group: "Codeforces",
-        url: COMPANION_URLS.cfProblemset,
+        url: COMPANION_URLS.cfContestA,
         tests: [{ input: "1\n", output: "2\n" }],
         batch,
       }),
