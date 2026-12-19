@@ -149,6 +149,7 @@ describe("companion", () => {
     createPendingComp(repo);
     writeCompanionProblem(repo, samplePayload({ url: COMPANION_URLS.codechefContest }));
     put(repo, "contest/codechef/START268B/INCMEX.cpp", cpp("incmex"));
+    put(repo, "contest/codechef/START268B/writeup.md", "---\nvideo:\n---\n\nGreedy on mex.\n");
 
     // Act
     const changes = pendingChanges(repo, hermeticGitEnv(), RULES);
