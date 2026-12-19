@@ -1,7 +1,7 @@
 ---
 id: T23
 title: Pastas de questão com sublinhado
-status: in-progress
+status: review
 wave: 0
 branch: task/T23-question-slug-underscore
 depends_on: [T21]
@@ -52,11 +52,16 @@ Decisão: [[ADR-T23-1 Underscore slugs for question folders]].
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T23): …`
-- [ ] tests — `test(T23): …`
-- [ ] behaviour — `feat(T23): …`
-- [ ] docs — `docs(T23): …`
+- [x] spec — `docs(T23): specify underscore slugs for question folders`
+- [x] tests — `test(T23): expect underscore slugs in question folders`
+- [x] behaviour — `feat(T23): name question folders with underscores`
+- [x] docs — `docs(T23): move T23 to review`
 
 ## Log
 
 - 2026-12-19 — Nota criada a pedido do dono (pastas com `_`).
+- 2026-12-19 — Feito. As expectativas com `-` dos testes da T18/T21 foram
+  trocadas por `_` no commit de testes, porque a decisão muda o
+  comportamento (7 testes falharam antes da mudança). Sem passo de modelos
+  nem de qualidade. Gates: `pnpm check` verde (1098 testes), `pnpm coverage`
+  verde sem mudança de limiar.
