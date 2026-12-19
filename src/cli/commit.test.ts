@@ -551,7 +551,7 @@ describe("lubu commit", () => {
     expect(done.out).toContain("warning: default draw left out: contest/cf/2297/sketch.draw");
     const files = git(dir, "show", "--name-only", "--format=", "HEAD").trim().split("\n");
     expect(files).toEqual(["contest/cf/2297/a.cpp"]);
-    expect(git(dir, "status", "--porcelain", "--untracked-files=all")).toContain(
+    expect(git(dir, "status", "--porcelain", "--untracked-files=all")).not.toContain(
       "contest/cf/2297/sketch.draw",
     );
   });
