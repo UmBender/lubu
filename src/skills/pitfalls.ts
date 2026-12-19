@@ -1,7 +1,7 @@
 import type { Kysely } from "kysely";
 import { z } from "zod";
 import { isoNow, type Clock } from "../core/clock.ts";
-import type { Cause } from "../review/causes.ts";
+import { currentCauses, type Cause } from "../review/causes.ts";
 import type { Database } from "../store/schema.ts";
 import type { Taxonomy } from "../taxonomy/types.ts";
 import { recencyWeight } from "./estimate.ts";
@@ -87,10 +87,19 @@ const timeOf = (date: string | null): number | null => {
 
 /** One observation per attempt: the manual cause, when it decides, beats the evaluation. */
 export function applyCauses(
-  _evaluated: readonly PitfallObservation[],
-  _causes: readonly FailureCause[],
+  evaluated: readonly PitfallObservation[],
+  causes: readonly FailureCause[],
 ): PitfallObservation[] {
-  throw new Error("todo");
+  const byAttempt = new Map(evaluated.map((o) => [o.attemptId, o]));
+  for (const { attemptId, cause, date } of causes) {
+    if (cause.nodeId !== null) {
+      byAttempt.set(attemptId, { attemptId, nodeIds: [cause.nodeId], date, manual: true });
+    } else if (cause.code !== "unknown") {
+      // I said it was not a pitfall, so the evaluation does not come back.
+      byAttempt.delete(attemptId);
+    }
+  }
+  return [...byAttempt.values()];
 }
 
 /** One stat per pitfall node of the taxonomy that appears, by score then id. */
@@ -109,6 +118,7 @@ export function scorePitfalls(
       const stat = stats.get(nodeId) ?? { nodeId, count: 0, score: 0, lastAt: null };
       stats.set(nodeId, stat);
       stat.count++;
+      if (observation.manual === true) stat.manual = (stat.manual ?? 0) + 1;
       stat.score += weight;
       const [at, last] = [timeOf(observation.date), timeOf(stat.lastAt)];
       if (at !== null && (last === null || at > last)) stat.lastAt = observation.date;
@@ -122,6 +132,24 @@ export function scorePitfalls(
 /** The pitfalls worth a warning in the plan: at most three seen at least twice. */
 export function recurringPitfalls(stats: readonly PitfallStat[]): PitfallStat[] {
   return stats.filter((s) => s.count >= RECURRING_MIN_COUNT).slice(0, RECURRING_MAX);
+}
+
+/** The current `failure` causes, each with the date of its attempt. */
+async function failureCauses(db: Kysely<Database>): Promise<FailureCause[]> {
+  const causes = await currentCauses(db, "failure");
+  const attempts = await db
+    .selectFrom("attempt_cause")
+    .innerJoin("attempt", "attempt.id", "attempt_cause.attempt_id")
+    .select(["attempt.id", "attempt.submitted_at"])
+    .where("attempt_cause.role", "=", "failure")
+    .distinct()
+    .execute();
+  const dates = new Map(attempts.map((a) => [a.id, a.submitted_at]));
+  return [...causes.values()].map(({ attemptId, cause }) => ({
+    attemptId,
+    cause,
+    date: dates.get(attemptId) ?? null,
+  }));
 }
 
 export async function computePitfalls(options: PitfallOptions): Promise<PitfallReport> {
@@ -151,7 +179,11 @@ export async function computePitfalls(options: PitfallOptions): Promise<PitfallR
     computedAt: isoNow(clock),
     evaluated: observations.length,
     skipped,
-    stats: scorePitfalls(observations, taxonomy, clock.now()),
+    stats: scorePitfalls(
+      applyCauses(observations, await failureCauses(db)),
+      taxonomy,
+      clock.now(),
+    ),
   };
 }
 
@@ -165,10 +197,20 @@ export function renderPitfalls(report: PitfallReport, options: PitfallRenderOpti
     lines.push(`  ${plural(report.skipped, "evaluation")} skipped: result did not parse`);
   }
   const shown = report.stats.filter((s) => s.count >= options.minEvidence);
-  if (shown.length === 0) lines.push("no pitfalls yet: run lubu eval on some attempts first");
+  if (shown.length === 0) {
+    lines.push(
+      "no pitfalls yet: run lubu eval on some attempts first, or record causes with lubu review",
+    );
+  }
+  // Once a manual cause is on the list, every line says where its attempts came from.
+  const split = shown.some((s) => s.manual !== undefined);
   for (const s of shown) {
+    const manual = s.manual ?? 0;
+    const sources = split ? `: ${manual} manual, ${s.count - manual} eval` : "";
     const last = s.lastAt === null ? "" : `, last ${s.lastAt.slice(0, 10)}`;
-    lines.push(`${s.nodeId}  ${s.score.toFixed(2)}  (${plural(s.count, "attempt")}${last})`);
+    lines.push(
+      `${s.nodeId}  ${s.score.toFixed(2)}  (${plural(s.count, "attempt")}${sources}${last})`,
+    );
   }
   return `${lines.join("\n")}\n`;
 }
