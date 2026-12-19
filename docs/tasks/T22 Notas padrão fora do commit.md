@@ -1,7 +1,7 @@
 ---
 id: T22
 title: Notas padrão fora do commit
-status: review
+status: done
 wave: 0
 branch: task/T22-default-notes-warning
 depends_on: [T17, T18]
@@ -95,3 +95,4 @@ Decisão: [[ADR-T22-1 Default notes left out of lubu commit]].
   também `defaults` (as notas padrão), para o `--except` aceitá-las. Sem
   commit de qualidade. Gates: `pnpm check` verde (1088 testes),
   `pnpm coverage` verde sem mudança de limiar.
+- 2026-12-19 — Integrada na `main` com `git merge --no-ff` e marcada como `done`. Conflitos em `src/cli/help.ts` e `src/cli/help.test.ts` com a T20/T21, resolvidos mantendo os dois lados. No merge, o teste "pending changes keeps sample files out while committing solution and writeup" (que a T21 fez esperar o `sketch.draw` vazio no commit) passou a esperá-lo em `left out` com `default draw: only the template`, como manda o ADR-T22-1; `pnpm check` verde (1098 testes).
