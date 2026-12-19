@@ -4,6 +4,7 @@ import { join, posix } from "node:path";
 import type { Env } from "../store/data-dir.ts";
 import { parseCommitSubject, type CommitClaim } from "./commit-grammar.ts";
 import { buildTitle, canonicalSite, type PlanKind, type TitleParts } from "./commit-message.ts";
+import { WRITEUP_TEMPLATE } from "./companion.ts";
 import { pathExclusion, ProblemId, type ImportRules } from "./config.ts";
 import { GitError } from "./git.ts";
 import { readmeLink, resolveIdentity, type Lookup } from "./identity.ts";
@@ -31,6 +32,8 @@ export interface PendingUnit {
   files: string[];
   /** Default notes left out and a missing video, shown before confirming (ADR-T22-1). */
   warnings: string[];
+  /** The unit's default notes, left out of `files` (ADR-T22-1). */
+  defaults: string[];
 }
 
 export interface LeftOut {
@@ -65,6 +68,45 @@ const NO_LAYOUT_REASON = "outside every folder layout of the comp (ADR-T01-1)";
 const NO_OUTPUT_REASON = "no output: writes nothing, so it was never accepted (ADR-T02-3)";
 const AUXILIARY_REASON = "auxiliary: another file of the same problem is its solution (ADR-T01-1)";
 const LONE_COMPANION_REASON = "no pending solution next to it";
+
+const normalized = (text: string): string =>
+  text
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .trim();
+const DEFAULT_WRITEUP = normalized(WRITEUP_TEMPLATE);
+
+/** "writeup" or "draw" when the note holds only the template, else null (ADR-T22-1). */
+function defaultNote(path: string, text: string): "writeup" | "draw" | null {
+  if (path.endsWith(".draw")) return text.trim() === "" ? "draw" : null;
+  if (posix.basename(path) === WRITEUP)
+    return normalized(text) === DEFAULT_WRITEUP ? "writeup" : null;
+  return null;
+}
+
+/** Whether the front matter of a writeup has a non-empty `video:`. */
+export function hasVideo(text: string): boolean {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+  if (lines[0]?.trim() !== "---") return false;
+  for (const line of lines.slice(1)) {
+    const trimmed = line.trim();
+    if (trimmed === "---") return false;
+    const match = /^video:(.*)$/.exec(trimmed);
+    if (match !== null)
+      return (
+        (match[1] ?? "")
+          .trim()
+          .replace(/^["']|["']$/g, "")
+          .trim() !== ""
+      );
+  }
+  return false;
+}
+
+/** A video warning for a unit (ADR-T22-1). */
+export const noVideoWarning = (unit: string): string =>
+  `${unit} has no video (video: is empty in ${WRITEUP})`;
 
 function isCompanionFile(path: string): boolean {
   const name = posix.basename(path);
@@ -192,6 +234,7 @@ export function pendingChanges(repo: string, env: Env, rules: ImportRules): Pend
       mains: [],
       files: [],
       warnings: [],
+      defaults: [],
     };
     unit.mains.push({ layout, readmeUrl: workingReadmeLink(repo, layout) });
     unit.files.push(layout.path);
@@ -202,8 +245,22 @@ export function pendingChanges(repo: string, env: Env, rules: ImportRules): Pend
     const owner = [...units.values()].find(
       (u) => u.unit === folder || u.mains.some((m) => posix.dirname(m.layout.path) === folder),
     );
-    if (owner === undefined) leftOut.push({ path, reason: LONE_COMPANION_REASON });
-    else owner.files.push(path);
+    if (owner === undefined) {
+      leftOut.push({ path, reason: LONE_COMPANION_REASON });
+      continue;
+    }
+    const text = readFileSync(join(repo, path), "utf8");
+    const note = defaultNote(path, text);
+    if (note !== null) {
+      leftOut.push({ path, reason: `default ${note}: only the template` });
+      owner.warnings.push(`default ${note} left out: ${path}`);
+      owner.defaults.push(path);
+    } else {
+      owner.files.push(path);
+      if (posix.basename(path) === WRITEUP && !hasVideo(text)) {
+        owner.warnings.push(noVideoWarning(owner.unit));
+      }
+    }
   }
   for (const unit of units.values()) unit.files.sort();
 
