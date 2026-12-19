@@ -249,6 +249,16 @@ describe("lubu help", () => {
     expect(result.out).toContain("sketch.draw");
   });
 
+  it("help commit explains default notes and the video warning", () => {
+    // Act
+    const result = run(["help", "commit"]);
+
+    // Assert
+    expect(result.out).toContain("only the template");
+    expect(result.out).toContain("empty *.draw");
+    expect(result.out).toContain("has no video");
+  });
+
   it("help skills and the study guide show the pitfall dimension and the plan footer", () => {
     // Act
     const skills = run(["help", "skills"]);

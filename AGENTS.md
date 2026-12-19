@@ -147,7 +147,10 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   título de sempre e trailers git com os dados exatos (ADR-T11-2). Prepara
   só a fonte principal de cada problema, o `README.md`, o `writeup.md` e
   arquivos `*.draw` da unidade (ADR-T17-1); o resto aparece em `left out`,
-  com o motivo. No layout `L8` (`contest/<site>/<contest>/<problema>.<ext>`),
+  com o motivo. Um `writeup.md` só com o modelo do `lubu listen` e um
+  `*.draw` vazio ficam de fora com um aviso, e um `writeup.md` sem `video:`
+  avisa que a unidade está sem vídeo (ADR-T22-1); para escrever antes,
+  recuse a confirmação. No layout `L8` (`contest/<site>/<contest>/<problema>.<ext>`),
   infere site, contest e ids exatos direto do caminho. Pergunta o que falta
   e confirma cada commit
   (`--yes` não pergunta e falha se faltar algo); recusa se já houver algo

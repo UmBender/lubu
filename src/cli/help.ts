@@ -230,6 +230,12 @@ Notes:
   - In the L8 layout (contest/<site>/<contest>/<problem>.<ext>), infers site,
     contest and exact problem ids directly from the path without flags. See
     "lubu help contest" for how to name the folder.
+  - A writeup.md with only the template of lubu listen and an empty *.draw
+    are left out with a warning ("default writeup left out: <path>"), also with
+    --yes; the files stay in the folder. To write them first, answer n to the
+    confirmation, edit them and run lubu commit again.
+  - A committed writeup.md with an empty video: in its header warns that the
+    unit has no video; it is committed anyway.
   - Refuses to run if there are already staged changes in ~/comp.
   - Records one AC attempt per committed problem without duplicating existing ACs.
   - Flags --name, --list, --contest, --virtual, --except, --problem and --link

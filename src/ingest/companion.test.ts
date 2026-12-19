@@ -274,6 +274,7 @@ describe("companion", () => {
     createPendingComp(repo);
     writeCompanionProblem(repo, samplePayload({ url: COMPANION_URLS.codechefContest }));
     put(repo, "contest/codechef/START268B/INCMEX.cpp", cpp("incmex"));
+    put(repo, "contest/codechef/START268B/writeup.md", "---\nvideo:\n---\n\nGreedy on mex.\n");
 
     // Act
     const changes = pendingChanges(repo, hermeticGitEnv(), RULES);
@@ -282,11 +283,14 @@ describe("companion", () => {
     // Assert
     expect(unit?.files).toEqual([
       "contest/codechef/START268B/INCMEX.cpp",
-      "contest/codechef/START268B/sketch.draw",
       "contest/codechef/START268B/writeup.md",
     ]);
     expect(changes.leftOut.map((f) => f.path)).toContain(
       "contest/codechef/START268B/samples/INCMEX/1.in",
     );
+    expect(changes.leftOut).toContainEqual({
+      path: "contest/codechef/START268B/sketch.draw",
+      reason: "default draw: only the template",
+    });
   });
 });

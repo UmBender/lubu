@@ -53,7 +53,8 @@ export interface CompanionSaved {
 export type CompanionResult =
   { ok: true; status: 200; saved: CompanionSaved } | { ok: false; status: 400; error: string };
 
-const WRITEUP_TEMPLATE = [
+/** The writeup.md `lubu listen` creates; also what `lubu commit` calls default (ADR-T22-1). */
+export const WRITEUP_TEMPLATE = [
   "---",
   "video:",
   "---",
