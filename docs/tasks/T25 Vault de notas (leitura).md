@@ -1,7 +1,7 @@
 ---
 id: T25
 title: Vault de notas (leitura)
-status: in-progress
+status: review
 wave: 1
 branch: task/T25-notes-vault
 depends_on: []
@@ -68,7 +68,7 @@ Decisões em [[ADR-T25-1 Notes vault linked to the taxonomy]].
 - [x] models
 - [x] behaviour
 - [x] quality
-- [ ] docs
+- [x] docs
 
 ## Notas para o batch
 
@@ -80,3 +80,7 @@ Decisões em [[ADR-T25-1 Notes vault linked to the taxonomy]].
 
 - 2026-12-19: nota criada. O vault já existe, com 30 notas que têm `lubu:` no cabeçalho.
 - 2026-12-19: spec final e ADR-T25-1 (batch). UNATTENDED CHOICE: um caminho relativo em `notes:` é relativo à pasta de dados (a do `config.yaml`), não à pasta atual. UNATTENDED CHOICE: um frontmatter sem a linha `---` de fechamento conta como sem frontmatter, sem aviso (como no Obsidian). UNATTENDED CHOICE: `--missing` só vale para `subject` e `idea` (armadilhas não têm estimativa para ordenar); `--dimension pitfall` sem `--missing` lista as notas das armadilhas. UNATTENDED CHOICE: a linha da nota fica no fim do bloco do nó (`skills`, depois do `check:`) e do item (`plan`, depois do motivo), com `nota:`/`notas:`; o `skills --dimension pitfall` não ganha a linha (a renderização é de `src/skills/pitfalls.ts`, fora dos *Files owned*). UNATTENDED CHOICE: o `skills` passa a ler o `config.yaml`; um `config.yaml` inválido derruba o comando como já derrubava o `plan`.
+- 2026-12-19: implementação (batch), todos os AC com testes. Leitor em `src/notes/frontmatter.ts` (frontmatter e `lubu:`) e `src/notes/vault.ts` (percurso, índice nó → notas, avisos, `formatNoteRefs`, `compareCodeUnits`), usado pelo `lubu notes` (`src/cli/notes.ts`) e, por `notesForReport`, pelo `skills` e pelo `plan`. O `plan` agora trata `--skip` antes de `--dry-run` (as duas juntas já eram recusadas antes, então nada muda) para só ler o vault quando vai imprimir itens. Os tipos `notes?` dos renderizadores aceitam `undefined` explícito, para o `program.ts` não ganhar ramos novos.
+- 2026-12-19: nenhum teste existente de `skills` ou `plan` mudou de expectativa; só ganhou `["notes"]` a lista do teste `help for each command includes usage and examples matching --help` (extensão, não afrouxamento). Os testes de CLI do `plan` com nota usam itens gravados direto em `plan_item`, porque as fixtures dos judges não geram item `weak-topic` (pede evidência ≥ 10).
+- 2026-12-19: um teste exploratório descartável (`src/cli/zz-explore.test.ts`, para ver a saída das fixtures) não pôde ser apagado no batch (`rm` negado); ficou no stash `batch-T25-2026-12-19-scratch-explore` e pode ser descartado com `git stash drop`.
+- 2026-12-19: gates no último commit: `pnpm check` verde (154 arquivos, 1181 testes), `pnpm coverage` verde (`src/notes/**` novo em 100% nas quatro métricas; `src/cli/**` e `src/store/**` seguem em 100%), `pnpm test:fuzz` verde. Verificação manual para o dono: pôr `notes:` no `config.yaml` real e rodar `lubu notes --missing`.
