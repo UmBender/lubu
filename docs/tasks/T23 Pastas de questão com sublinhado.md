@@ -1,7 +1,7 @@
 ---
 id: T23
 title: Pastas de questão com sublinhado
-status: review
+status: done
 wave: 0
 branch: task/T23-question-slug-underscore
 depends_on: [T21]
@@ -65,3 +65,4 @@ Decisão: [[ADR-T23-1 Underscore slugs for question folders]].
   comportamento (7 testes falharam antes da mudança). Sem passo de modelos
   nem de qualidade. Gates: `pnpm check` verde (1098 testes), `pnpm coverage`
   verde sem mudança de limiar.
+- 2026-12-19 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
