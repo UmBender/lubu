@@ -55,6 +55,7 @@ import {
   type ListenOptions,
 } from "./listen.ts";
 import { attachCommandHelp, registerHelpCommand } from "./help.ts";
+import { registerReviewCommand } from "./review.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -738,6 +739,7 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     });
 
   registerFixCommands(program, io, deps);
+  registerReviewCommand(program, io, deps);
 
   registerHelpCommand(program, io);
   attachCommandHelp(program);

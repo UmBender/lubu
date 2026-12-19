@@ -18,7 +18,7 @@ export interface ProblemOutcome {
 }
 
 /** Verdicts that count against me; CE and UNKNOWN count for nothing. */
-const FAILURES = new Set(["WA", "TLE", "MLE", "RE", "PE"]);
+export const FAILURES: ReadonlySet<string> = new Set(["WA", "TLE", "MLE", "RE", "PE"]);
 const PRECISION_RANK: Record<string, number> = { exact: 0, day: 1, "upper-bound": 2 };
 
 const time = (date: string | null): number | null => {

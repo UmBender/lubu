@@ -89,13 +89,16 @@ function details(attempt: LoggedAttempt): string[] {
   ].filter((part) => part !== null);
 }
 
+/** One attempt as `lubu log` shows it. */
+export function renderAttemptLine(attempt: LoggedAttempt): string {
+  const head = [`#${attempt.id}`, when(attempt), attempt.verdict, attempt.problemId];
+  return [...head, details(attempt).join(", ")].join("  ").trimEnd();
+}
+
 export function renderLog(attempts: readonly LoggedAttempt[], open: OpenContest | null): string {
   const lines =
     open === null ? [] : [`open contest: ${open.contestId} (${open.mode}): ${open.name}`];
   if (attempts.length === 0) lines.push("no attempts yet");
-  for (const attempt of attempts) {
-    const head = [`#${attempt.id}`, when(attempt), attempt.verdict, attempt.problemId];
-    lines.push([...head, details(attempt).join(", ")].join("  ").trimEnd());
-  }
+  for (const attempt of attempts) lines.push(renderAttemptLine(attempt));
   return `${lines.join("\n")}\n`;
 }
