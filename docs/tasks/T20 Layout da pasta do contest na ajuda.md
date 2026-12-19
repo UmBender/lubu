@@ -1,7 +1,7 @@
 ---
 id: T20
 title: Layout da pasta do contest na ajuda
-status: in-progress
+status: review
 wave: 0
 branch: task/T20-contest-layout-help
 depends_on: [T16, T17, T18]
@@ -55,12 +55,18 @@ de criar a pasta.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T20): …`
-- [ ] tests — `test(T20): …`
-- [ ] behaviour — `feat(T20): …`
-- [ ] docs — `docs(T20): …`
+- [x] spec — `docs(T20): specify the contest folder layout in the help`
+- [x] tests — `test(T20): require the L8 folder layout in contest and commit help`
+- [x] behaviour — `feat(T20): explain the L8 contest folder layout in the help`
+- [x] docs — `docs(T20): …`
 
 ## Log
 
 - 2026-12-19 — Nota criada a pedido do dono, que procurou no `--help` como
   montar a pasta do contest e não achou.
+- 2026-12-19 — Feito na `task/T20-contest-layout-help`. Os dois testes
+  falharam antes pelo motivo certo (texto ausente). Sem passo de modelos
+  (nenhum tipo novo) e sem commit de qualidade (nada a refatorar; só texto
+  de ajuda). O exemplo do `commit --help` que citava um nome de rodada usa o
+  `cf:2297` (Codeforces Round 1141 (Div. 2), nome conferido no cache da API).
+  Gates: `pnpm check` verde (1083 testes).
