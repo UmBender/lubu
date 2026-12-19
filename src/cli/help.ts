@@ -338,6 +338,24 @@ Notes:
   - A last line "recurring pitfalls" warns about up to 3 pitfalls that lubu eval found in
     at least 2 attempts. It does not change the items.`,
 
+  notes: `Examples:
+  lubu notes
+  lubu notes --dimension idea
+  lubu notes --missing
+  lubu notes --missing --dimension idea --min-evidence 3
+
+Notes:
+  - Set the vault folder in <data-dir>/config.yaml, e.g. notes: ~/infos/vault. A note is
+    linked to taxonomy nodes by a lubu: key in its YAML frontmatter, e.g. lubu: [dijkstra]
+    (one id or a list). Unknown or obsolete ids are warnings; an obsolete id links its
+    replacement.
+  - Skips dot folders and the top Análises/ and Propostas/ folders. It only reads the
+    vault and never writes to it.
+  - --missing lists the nodes with evidence in the skill model and no note, lowest
+    estimate first (subject or idea; computed live, no snapshot is saved).
+  - With notes set, lubu skills and the weak-topic items of lubu plan show each node's
+    note on an extra line.`,
+
   estimate: `Examples:
   lubu estimate
   lubu estimate --only gempro,local --limit 10

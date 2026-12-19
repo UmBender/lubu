@@ -66,7 +66,7 @@ Decisões em [[ADR-T25-1 Notes vault linked to the taxonomy]].
 - [x] spec
 - [x] tests
 - [x] models
-- [ ] behaviour
+- [x] behaviour
 - [ ] quality
 - [ ] docs
 

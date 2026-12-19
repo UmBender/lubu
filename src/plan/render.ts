@@ -1,3 +1,4 @@
+import { formatNoteRefs } from "../notes/vault.ts";
 import type { PitfallStat } from "../skills/pitfalls.ts";
 import type { PlanGeneration } from "./plan.ts";
 import type { CandidateCounts, CompletedPlanItem, PlanItemView } from "./types.ts";
@@ -11,7 +12,7 @@ export interface RenderPendingInput {
   /** Recurring pitfalls for the footer (ADR-T07e-1). */
   pitfalls?: readonly PitfallStat[];
   /** Node id → vault notes, shown on weak-topic items (ADR-T25-1). */
-  notes?: ReadonlyMap<string, readonly string[]>;
+  notes?: ReadonlyMap<string, readonly string[]> | undefined;
 }
 
 export interface RenderGeneratedInput {
@@ -24,7 +25,7 @@ export interface RenderGeneratedInput {
   /** Recurring pitfalls for the footer (ADR-T07e-1). */
   pitfalls?: readonly PitfallStat[];
   /** Node id → vault notes, shown on weak-topic items (ADR-T25-1). */
-  notes?: ReadonlyMap<string, readonly string[]>;
+  notes?: ReadonlyMap<string, readonly string[]> | undefined;
 }
 
 const r = (x: number) => String(Math.round(x));
@@ -49,6 +50,14 @@ function formatCompletedLines(completed: readonly CompletedPlanItem[]): string[]
   );
 }
 
+type NotesByNode = ReadonlyMap<string, readonly string[]> | undefined;
+
+/** The vault notes of a weak-topic item's node (ADR-T25-1); other kinds never show one. */
+function itemNotes(kind: string, nodeId: string | null, notes: NotesByNode): readonly string[] {
+  if (kind !== "weak-topic" || nodeId === null) return [];
+  return notes?.get(nodeId) ?? [];
+}
+
 function formatItemLines(
   label: string,
   kind: string,
@@ -56,12 +65,14 @@ function formatItemLines(
   name: string | null,
   url: string | null,
   reason: string,
+  notes: readonly string[],
 ): string[] {
   const title = name === null ? "" : ` — ${name}`;
   const head = `${label} [${kind}] ${problemId ?? "(none)"}${title}`;
   const lines = [head];
   if (url !== null) lines.push(`  ${url}`);
   lines.push(`  ${reason}`);
+  if (notes.length > 0) lines.push(`  ${formatNoteRefs(notes)}`);
   return lines;
 }
 
@@ -80,6 +91,7 @@ export function renderPendingPlan(input: RenderPendingInput): string {
           item.name,
           item.url,
           item.reason,
+          itemNotes(item.kind, item.nodeId, input.notes),
         ),
       );
     }
@@ -117,6 +129,7 @@ export function renderGeneratedPlan(input: RenderGeneratedInput): string {
           item.name,
           item.url,
           item.reason,
+          itemNotes(item.kind, item.nodeId, input.notes),
         ),
       );
     }
@@ -133,6 +146,7 @@ export function renderGeneratedPlan(input: RenderGeneratedInput): string {
           item.candidate.name,
           item.candidate.url,
           item.reason,
+          itemNotes(item.candidate.kind, item.candidate.nodeId, input.notes),
         ),
       );
     });

@@ -1,3 +1,4 @@
+import { formatNoteRefs } from "../notes/vault.ts";
 import { LEVELS, type Taxonomy } from "../taxonomy/types.ts";
 import type { NodeSkill, SkillReport } from "./model.ts";
 
@@ -6,7 +7,7 @@ export interface RenderOptions {
   minEvidence: number;
   report: boolean;
   /** Node id → vault notes; a node with notes gets one more line (ADR-T25-1). */
-  notes?: ReadonlyMap<string, readonly string[]>;
+  notes?: ReadonlyMap<string, readonly string[]> | undefined;
 }
 
 const r = (x: number) => String(Math.round(x));
@@ -53,6 +54,8 @@ export function renderSkills(
     const indent = "  ".repeat(level === null ? 0 : LEVELS.indexOf(level));
     lines.push(`${indent}${n.nodeId}  ${r(n.value)} ± ${r(n.uncertainty)}  (${n.evidence})`);
     lines.push(`${indent}  check: ${checkLine(n)}`);
+    const notes = options.notes?.get(n.nodeId);
+    if (notes !== undefined) lines.push(`${indent}  ${formatNoteRefs(notes)}`);
   }
 
   if (options.report) {

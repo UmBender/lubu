@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { parse, parseDocument } from "yaml";
 import { z } from "zod";
 import type { Env } from "./data-dir.ts";
@@ -75,10 +75,12 @@ export function recordCaptureSince(dataDir: string, since: string): void {
  * is `HOME`, and a relative path is relative to the data folder.
  */
 export function notesDir(config: UserConfig, env: Env, dataDir: string): string | null {
-  void config;
-  void env;
-  void dataDir;
-  throw new Error("todo");
+  const folder = config.notes;
+  if (folder === undefined) return null;
+  if (folder !== "~" && !folder.startsWith("~/")) return resolve(dataDir, folder);
+  const home = env["HOME"];
+  if (!home) throw new Error("cannot expand ~ in notes: HOME is not set");
+  return resolve(home, folder.slice(2));
 }
 
 export function configPath(dataDir: string): string {
