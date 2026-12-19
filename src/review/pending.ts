@@ -161,8 +161,7 @@ export function pendingAttempts(
     .map((attempt) => ({ attempt, reasons: pendingReasons(attempt, caused.has(attempt.id)) }))
     .filter((pending) => pending.reasons.length > 0)
     .sort(
-      (a, b) =>
-        Date.parse(a.attempt.at) - Date.parse(b.attempt.at) || a.attempt.id - b.attempt.id,
+      (a, b) => Date.parse(a.attempt.at) - Date.parse(b.attempt.at) || a.attempt.id - b.attempt.id,
     );
 }
 

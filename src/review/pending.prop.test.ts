@@ -14,25 +14,21 @@ const attempt = fc.record({
   uncaptured: fc.boolean(),
 });
 
-const attempts = fc
-  .uniqueArray(attempt, { selector: (a) => a.id, maxLength: 20 })
-  .map((list) =>
-    list.map(
-      (a): LoggedAttempt => ({
-        ...a,
-        precision: "exact",
-        problemId: "cf:2154B",
-        origin: "submit",
-        contestId: null,
-        mode: null,
-        failedTest: null,
-        timeMs: null,
-        memoryKb: null,
-        message: null,
-        externalId: null,
-      }),
-    ),
-  );
+const attempts = fc.uniqueArray(attempt, { selector: (a) => a.id, maxLength: 20 }).map((list) =>
+  list.map((a): LoggedAttempt => ({
+    ...a,
+    precision: "exact",
+    problemId: "cf:2154B",
+    origin: "submit",
+    contestId: null,
+    mode: null,
+    failedTest: null,
+    timeMs: null,
+    memoryKb: null,
+    message: null,
+    externalId: null,
+  })),
+);
 
 describe("pending attempts properties", () => {
   it("pending attempts given a cause never report the attempt", () => {
