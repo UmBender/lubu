@@ -238,3 +238,130 @@ describe("plan render recurring pitfalls", () => {
     expect(generated).not.toContain("recurring pitfalls");
   });
 });
+
+describe("plan render notes", () => {
+  const notes = new Map([["dijkstra", ["Notas/Técnicas/Dijkstra.md"]]]);
+  const view = (id: number, kind: PlanItemView["kind"], nodeId: string | null): PlanItemView => ({
+    id,
+    kind,
+    problemId: `cf:${2000 + id}A`,
+    nodeId,
+    name: null,
+    url: null,
+    reason: `reason ${id}`,
+    priority: 1,
+    dueAt: null,
+    status: "pending",
+    createdAt: "2026-11-27T12:00:00.000Z",
+  });
+  const seed = {
+    id: "cf:2100D",
+    site: "cf",
+    code: "2100D",
+    contestId: "cf:2100",
+    idx: "D",
+    name: null,
+    url: `${CF_SITE_URL}/contest/2100/problem/D`,
+    rating: 1800,
+    source: "codeforces",
+  } as const;
+  const generation: PlanGeneration = {
+    generatorVersion: 2,
+    generatedAt: "2026-11-27T12:00:00.000Z",
+    practiceEstimate: 1920,
+    practiceUncertainty: 45,
+    contestEstimate: 1800,
+    contestOffset: 120,
+    counts: { upsolve: 0, "weak-topic": 1, review: 0, "new-problem": 1 },
+    items: [
+      {
+        candidate: {
+          kind: "weak-topic",
+          problemId: "cf:2100D",
+          nodeId: "dijkstra",
+          name: null,
+          url: seed.url,
+          source: "codeforces",
+          rating: 1800,
+          target: 1800,
+          nodeValue: 1600,
+          nodeUncertainty: 100,
+          evidence: 12,
+          parentId: "shortest-paths",
+          parentValue: 1800,
+          sigmaBelow: 2,
+          seed,
+        },
+        reason: "weak topic dijkstra",
+        priority: 2,
+        dueAt: null,
+      },
+      {
+        candidate: {
+          kind: "new-problem",
+          problemId: "cf:2100D",
+          nodeId: "dijkstra",
+          mappedNodes: ["dijkstra"],
+          name: null,
+          url: seed.url,
+          rating: 1800,
+          target: 1800,
+          practiceEstimate: 1920,
+          seed,
+        },
+        reason: "new problem",
+        priority: 1,
+        dueAt: null,
+      },
+    ],
+  };
+
+  it("render pending plan given notes adds the note line only to weak-topic items", () => {
+    // Arrange
+    const pending = [view(1, "weak-topic", "dijkstra"), view(2, "new-problem", "dijkstra")];
+
+    // Act
+    const out = renderPendingPlan({ completed: [], pending, notes });
+    const plain = renderPendingPlan({ completed: [], pending });
+
+    // Assert
+    expect(out.trimEnd().split("\n")).toEqual([
+      "pending plan (2 items)",
+      "#1 [weak-topic] cf:2001A",
+      "  reason 1",
+      "  nota: Notas/Técnicas/Dijkstra.md",
+      "#2 [new-problem] cf:2002A",
+      "  reason 2",
+    ]);
+    expect(plain).not.toContain("nota");
+  });
+
+  it("render generated plan given notes adds the note line only to weak-topic items", () => {
+    // Act
+    const dry = renderGeneratedPlan({ generation, dryRun: true, report: false, notes });
+    const saved = renderGeneratedPlan({
+      generation,
+      savedItems: [view(5, "weak-topic", "dijkstra"), view(6, "weak-topic", "graphs")],
+      dryRun: false,
+      report: false,
+      notes,
+    });
+    const plain = renderGeneratedPlan({ generation, dryRun: true, report: false });
+
+    // Assert
+    expect(dry.trimEnd().split("\n")).toEqual([
+      "study plan v2 · 2026-11-27 · practice 1920 ± 45 · contest 1800 (Δ 120)",
+      "#1 [weak-topic] cf:2100D",
+      `  ${CF_SITE_URL}/contest/2100/problem/D`,
+      "  weak topic dijkstra",
+      "  nota: Notas/Técnicas/Dijkstra.md",
+      "#2 [new-problem] cf:2100D",
+      `  ${CF_SITE_URL}/contest/2100/problem/D`,
+      "  new problem",
+      "dry run: nothing was written",
+    ]);
+    expect(saved).toContain("  reason 5\n  nota: Notas/Técnicas/Dijkstra.md\n#6");
+    expect(saved.match(/nota:/g)).toHaveLength(1);
+    expect(plain).not.toContain("nota");
+  });
+});

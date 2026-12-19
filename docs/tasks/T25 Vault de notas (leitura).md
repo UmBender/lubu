@@ -64,7 +64,7 @@ Decisões em [[ADR-T25-1 Notes vault linked to the taxonomy]].
 ## Subtasks (one commit each)
 
 - [x] spec
-- [ ] tests
+- [x] tests
 - [ ] models
 - [ ] behaviour
 - [ ] quality

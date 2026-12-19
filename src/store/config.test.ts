@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { configPath, loadUserConfig, recordCaptureSince } from "./config.ts";
+import { configPath, loadUserConfig, notesDir, recordCaptureSince } from "./config.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -185,5 +185,60 @@ describe("user config", () => {
       handles: {},
       agents: { eval: { agent: "claude", model: "opus", effort: "high" } },
     });
+  });
+});
+
+describe("notes folder", () => {
+  it("config given notes accepts the folder", () => {
+    // Arrange
+    const dir = dataDir();
+    writeFileSync(configPath(dir), "notes: ~/infos/vault\n");
+
+    // Act
+    const config = loadUserConfig(dir);
+
+    // Assert
+    expect(config).toEqual({ handles: {}, notes: "~/infos/vault" });
+  });
+
+  it("config given an empty notes key is invalid", () => {
+    // Arrange
+    const dir = dataDir();
+    writeFileSync(configPath(dir), 'notes: ""\n');
+
+    // Act & Assert
+    expect(() => loadUserConfig(dir)).toThrow(/notes/);
+  });
+
+  it("notes dir given no notes key returns null", () => {
+    // Act & Assert
+    expect(notesDir({ handles: {} }, { HOME: "/home/me" }, "/data")).toBeNull();
+  });
+
+  it("notes dir given a tilde path expands it with HOME", () => {
+    // Act
+    const nested = notesDir({ handles: {}, notes: "~/infos/vault" }, { HOME: "/home/me" }, "/d");
+    const bare = notesDir({ handles: {}, notes: "~" }, { HOME: "/home/me" }, "/d");
+
+    // Assert
+    expect(nested).toBe("/home/me/infos/vault");
+    expect(bare).toBe("/home/me");
+  });
+
+  it("notes dir given a relative path resolves it against the data folder", () => {
+    // Act & Assert
+    expect(notesDir({ handles: {}, notes: "vault" }, {}, "/data/lubu")).toBe("/data/lubu/vault");
+  });
+
+  it("notes dir given an absolute path keeps it", () => {
+    // Act & Assert
+    expect(notesDir({ handles: {}, notes: "/srv/vault/" }, {}, "/data")).toBe("/srv/vault");
+  });
+
+  it("notes dir given a tilde and no HOME throws", () => {
+    // Act & Assert
+    expect(() => notesDir({ handles: {}, notes: "~/vault" }, {}, "/data")).toThrow(
+      "cannot expand ~ in notes: HOME is not set",
+    );
   });
 });
