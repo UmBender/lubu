@@ -32,7 +32,7 @@ describe("companion properties", () => {
         const got = targetForCompanion(u, n, { question: true });
 
         // Assert
-        expect(got.unit).toMatch(/^questions\/[a-z0-9]+(-[a-z0-9]+)*$/);
+        expect(got.unit).toMatch(/^questions\/[a-z0-9]+(_[a-z0-9]+)*$/);
         expect(got.problem).toBe("main");
       }),
     );

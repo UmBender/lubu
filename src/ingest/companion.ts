@@ -83,8 +83,13 @@ export function companionTitle(url: string, name: string): string {
   return trimmed.replace(LETTER_PREFIX, "").trim();
 }
 
+/** The folder name of a question: the slug with `_` between words (ADR-T23-1). */
+function questionSlug(text: string): string {
+  return slugify(text).replace(/-/g, "_");
+}
+
 function questionTarget(url: string, name: string): CompanionTarget {
-  const slug = slugify(companionTitle(url, name)) || "problem";
+  const slug = questionSlug(companionTitle(url, name)) || "problem";
   return { unit: `questions/${slug}`, problem: "main" };
 }
 
@@ -126,7 +131,7 @@ export function targetForCompanion(
       return { unit: `contest/codechef/${first.toUpperCase()}`, problem: third.toUpperCase() };
     }
     if (first === "problems" && second) {
-      return { unit: `questions/${slugify(second)}`, problem: "main" };
+      return { unit: `questions/${questionSlug(second)}`, problem: "main" };
     }
   }
 

@@ -72,7 +72,7 @@ describe("companion", () => {
       problem: "main",
     });
     expect(targetForCompanion(COMPANION_URLS.other, "Weird Problem!")).toEqual({
-      unit: "questions/weird-problem",
+      unit: "questions/weird_problem",
       problem: "main",
     });
   });
@@ -131,7 +131,7 @@ describe("companion", () => {
     const got = targetForCompanion(COMPANION_URLS.cfProblemset, "C. Two Movies");
 
     // Assert
-    expect(got).toEqual({ unit: "questions/two-movies", problem: "main" });
+    expect(got).toEqual({ unit: "questions/two_movies", problem: "main" });
   });
 
   it("companion target in question mode sends every judge to a question folder", () => {
@@ -140,19 +140,19 @@ describe("companion", () => {
 
     // Act & Assert
     expect(targetForCompanion(COMPANION_URLS.cfContest, "C1. Two Movies", q)).toEqual({
-      unit: "questions/two-movies",
+      unit: "questions/two_movies",
       problem: "main",
     });
     expect(targetForCompanion(COMPANION_URLS.cfGym, "B. Gym Thing", q)).toEqual({
-      unit: "questions/gym-thing",
+      unit: "questions/gym_thing",
       problem: "main",
     });
     expect(targetForCompanion(COMPANION_URLS.atcoderTask, "E - Tree Walk", q)).toEqual({
-      unit: "questions/tree-walk",
+      unit: "questions/tree_walk",
       problem: "main",
     });
     expect(targetForCompanion(COMPANION_URLS.codechefContest, "Inc Mex", q)).toEqual({
-      unit: "questions/inc-mex",
+      unit: "questions/inc_mex",
       problem: "main",
     });
     expect(targetForCompanion(COMPANION_URLS.csesTask, "Advertisement", q)).toEqual({
@@ -172,7 +172,7 @@ describe("companion", () => {
 
     // Act
     const first = writeCompanionProblem(repo, payload, { question: true });
-    const unitDir = join(repo, "questions/two-movies");
+    const unitDir = join(repo, "questions/two_movies");
     writeFileSync(
       join(unitDir, "README.md"),
       readFileSync(join(unitDir, "README.md"), "utf8") + "my notes\n",
@@ -181,7 +181,7 @@ describe("companion", () => {
     const contest = writeCompanionProblem(repo, samplePayload());
 
     // Assert
-    expect(first.unit).toBe("questions/two-movies");
+    expect(first.unit).toBe("questions/two_movies");
     expect(first.readmeCreated).toBe(true);
     expect(first.writeupCreated).toBe(false);
     expect(second.readmeCreated).toBe(false);
@@ -200,7 +200,7 @@ describe("companion", () => {
   it("companion request handler given a question folder of another problem rejects it untouched", () => {
     // Arrange
     const repo = tempDir("lubu-comp-companion-clash-");
-    const unitDir = join(repo, "questions/two-movies");
+    const unitDir = join(repo, "questions/two_movies");
     writeCompanionProblem(
       repo,
       samplePayload({ name: "C. Two Movies", url: COMPANION_URLS.cfProblemset }),
@@ -220,7 +220,7 @@ describe("companion", () => {
     expect(res.ok).toBe(false);
     if (!res.ok) {
       expect(res.status).toBe(400);
-      expect(res.error).toContain("questions/two-movies");
+      expect(res.error).toContain("questions/two_movies");
       expect(res.error).toContain(COMPANION_URLS.cfProblemset);
     }
     expect(readFileSync(join(unitDir, "samples/main/1.in"), "utf8")).toBe("2\n1 2\n");
