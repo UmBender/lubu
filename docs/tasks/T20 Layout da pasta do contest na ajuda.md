@@ -1,7 +1,7 @@
 ---
 id: T20
 title: Layout da pasta do contest na ajuda
-status: review
+status: done
 wave: 0
 branch: task/T20-contest-layout-help
 depends_on: [T16, T17, T18]
@@ -70,3 +70,4 @@ de criar a pasta.
   de ajuda). O exemplo do `commit --help` que citava um nome de rodada usa o
   `cf:2297` (Codeforces Round 1141 (Div. 2), nome conferido no cache da API).
   Gates: `pnpm check` verde (1083 testes).
+- 2026-12-19 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
