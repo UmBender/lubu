@@ -1,6 +1,7 @@
 import type { Kysely } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  CF_CONTEST_URL,
   CF_PROBLEM_URL,
   cleanup,
   memoryDb,
@@ -48,6 +49,8 @@ async function participation(
       mode: seed.mode ?? "live",
       started_at: seed.startedAt ?? null,
       captured_start_at: seed.capturedAt ?? null,
+      // Stopped: the schema allows a single open participation.
+      captured_end_at: seed.capturedAt ?? null,
       source: "test",
       created_at: "2026-11-01T00:00:00.000Z",
     })
@@ -165,7 +168,7 @@ describe("review scope", () => {
     await inside(db, other, { problem: "cf:9A", verdict: "WA" });
     await seedAttempt(db, { problem: "cf:2154A", verdict: "WA" });
 
-    for (const target of ["cf:2154", "2154", "https://codeforces.com/contest/2154"]) {
+    for (const target of ["cf:2154", "2154", CF_CONTEST_URL]) {
       // Act
       const scope = await reviewScope(db, target);
       const attempts = await scopeIds(db, target);
