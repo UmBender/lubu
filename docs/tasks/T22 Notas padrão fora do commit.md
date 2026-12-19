@@ -47,6 +47,11 @@ Decisão: [[ADR-T22-1 Default notes left out of lubu commit]].
   *Test:* `src/cli/commit.test.ts` ›
   "commit given default notes warns before confirming and leaves them out" e
   "commit given a writeup without video warns and commits it"
+- **AC-6** — `--except` aceita uma nota padrão da unidade (que já fica de
+  fora) sem erro, e então não mostra o aviso dela; o aviso de vídeo some
+  quando o `writeup.md` é deixado de fora com `--except`.
+  *Test:* `src/cli/commit.test.ts` ›
+  "commit given except on a default note or the writeup accepts it without warnings"
 - **AC-5** — `lubu help commit` explica os avisos.
   *Test:* `src/cli/help.test.ts` › "help commit explains default notes and the video warning"
 
@@ -75,3 +80,6 @@ Decisão: [[ADR-T22-1 Default notes left out of lubu commit]].
 - 2026-12-19 — Nota criada. Decisões do dono: sem pergunta, só aviso
   ("arquivo padrão será removido <tipo>"); com `--yes` o mesmo; `writeup.md`
   sem vídeo só gera aviso.
+- 2026-12-19 — Durante os testes: `--except writeup.md` com um writeup de
+  modelo daria `no such file`, porque a nota sai de `files`. Acrescentado o
+  AC-6 antes do código.

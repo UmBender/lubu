@@ -556,6 +556,24 @@ describe("lubu commit", () => {
     );
   });
 
+  it("commit given except on a default note or the writeup accepts it without warnings", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
+    put(dir, "contest/cf/2297/sketch.draw", "");
+    put(dir, "contest/cf/2298/a.cpp", cpp("cf-b"));
+    put(dir, "contest/cf/2298/writeup.md", "Greedy, no header.\n");
+
+    const draw = await run(dir, ["contest/cf/2297", "--except", "sketch.draw", "--yes"]);
+    const writeup = await run(dir, ["contest/cf/2298", "--except", "writeup.md", "--yes"]);
+
+    expect(draw.code).toBe(0);
+    expect(draw.out).not.toContain("warning:");
+    expect(writeup.code).toBe(0);
+    expect(writeup.out).not.toContain("warning:");
+    const files = git(dir, "show", "--name-only", "--format=", "HEAD").trim().split("\n");
+    expect(files).toEqual(["contest/cf/2298/a.cpp"]);
+  });
+
   it("commit given a writeup without video warns and commits it", async () => {
     const dir = repo();
     put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
