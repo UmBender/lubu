@@ -83,5 +83,5 @@ alterado, nenhum `git` é executado e os `samples/` nunca são commitados.
 ## Rollback plan
 
 Reverter os commits da `T21` (flag `--question`, ramo de questão de
-`targetForCompanion` escrita do `README.md` e do `sketch.draw`) e registrar um ADR de rollback
+`targetForCompanion`, escrita do `README.md` e do `sketch.draw`) e registrar um ADR de rollback
 apontando para `ADR-T21-1`.

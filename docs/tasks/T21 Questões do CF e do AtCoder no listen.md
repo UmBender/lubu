@@ -1,7 +1,7 @@
 ---
 id: T21
 title: Questões do CF e do AtCoder no listen
-status: in-progress
+status: review
 wave: 0
 branch: task/T21-listen-questions
 depends_on: [T18]
@@ -82,11 +82,12 @@ Decisão: [[ADR-T21-1 Questions from Codeforces and AtCoder in lubu listen]].
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T21): …`
-- [ ] tests — `test(T21): …`
-- [ ] models — `feat(T21): …`
-- [ ] behaviour — `feat(T21): …`
-- [ ] docs — `docs(T21): …`
+- [x] spec — `docs(T21): specify questions and sketch.draw in lubu listen`
+- [x] tests — `test(T21): align listen tests with questions and sketch.draw`
+  e `test(T21): add failing tests for listen questions and sketch.draw`
+- [x] models — `feat(T21): add question options and created flags to the listener`
+- [x] behaviour — `feat(T21): save questions and sketch.draw from lubu listen`
+- [x] docs — `docs(T21): move T21 to review`
 
 ## Log
 
@@ -94,3 +95,16 @@ Decisão: [[ADR-T21-1 Questions from Codeforces and AtCoder in lubu listen]].
   `/problemset/` do CF automático; criar o `README.md` (sem `writeup.md`) nas
   questões. Depois, durante a task: criar um `sketch.draw` vazio em toda
   pasta preparada (AC-6).
+- 2026-12-19 — Testes antigos ajustados em commit próprio, antes do código,
+  porque a decisão do dono muda o comportamento que eles descreviam (não
+  estavam errados): o `/problemset/` do CF em `companion.test.ts` passa a
+  esperar `questions/bar`; a lista do commit em "pending changes keeps sample
+  files out…" passa a incluir o `sketch.draw`; o teste de lote do
+  `listen.test.ts` troca o link `/problemset/` por um `/contest/2292/` (nova
+  fixture `cfContestA`) para continuar testando lotes de contest.
+- 2026-12-19 — Feito. Os testes novos falharam antes pela falta do
+  comportamento. O slug continua o `slugify` com `-` (o mesmo do fallback do
+  ADR-T18-1), embora a maioria das pastas antigas do `~/comp` use `_`; ficou
+  fora do escopo. Sem commit de qualidade (nada a refatorar). Gates:
+  `pnpm check` verde (1089 testes), `pnpm coverage` verde sem mudança de
+  limiar.
