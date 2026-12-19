@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync, unlinkSync } from "node:fs";
 import { join, posix } from "node:path";
 import type { Env } from "../store/data-dir.ts";
 import { parseCommitSubject, type CommitClaim } from "./commit-grammar.ts";
@@ -83,6 +83,28 @@ function defaultNote(path: string, text: string): "writeup" | "draw" | null {
   if (posix.basename(path) === WRITEUP)
     return normalized(text) === DEFAULT_WRITEUP ? "writeup" : null;
   return null;
+}
+
+/**
+ * Deletes the default notes among `paths` that git does not track and that
+ * still hold only the template; returns what was deleted (ADR-T24-1).
+ */
+export function deleteDefaultNotes(
+  repo: string,
+  env: Env,
+  paths: readonly string[],
+): { path: string; kind: "writeup" | "draw" }[] {
+  const deleted: { path: string; kind: "writeup" | "draw" }[] = [];
+  for (const path of paths) {
+    const file = join(repo, path);
+    if (!isRegularFile(file)) continue;
+    if (read(repo, env, ["ls-files", "-z", "--", path]) !== "") continue;
+    const kind = defaultNote(path, readFileSync(file, "utf8"));
+    if (kind === null) continue;
+    unlinkSync(file);
+    deleted.push({ path, kind });
+  }
+  return deleted;
 }
 
 /** Whether the front matter of a writeup has a non-empty `video:`. */

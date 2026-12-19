@@ -259,6 +259,15 @@ describe("lubu help", () => {
     expect(result.out).toContain("has no video");
   });
 
+  it("help commit says default notes are deleted after the commit", () => {
+    // Act
+    const result = run(["help", "commit"]);
+
+    // Assert
+    expect(result.out).toContain("deleted after the commit");
+    expect(result.out).toContain("untracked");
+  });
+
   it("help skills and the study guide show the pitfall dimension and the plan footer", () => {
     // Act
     const skills = run(["help", "skills"]);

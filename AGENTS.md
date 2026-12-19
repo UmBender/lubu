@@ -150,7 +150,8 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   com o motivo. Um `writeup.md` só com o modelo do `lubu listen` e um
   `*.draw` vazio ficam de fora com um aviso, e um `writeup.md` sem `video:`
   avisa que a unidade está sem vídeo (ADR-T22-1); para escrever antes,
-  recuse a confirmação. No layout `L8` (`contest/<site>/<contest>/<problema>.<ext>`),
+  recuse a confirmação. Depois do commit, as notas padrão untracked que
+  ainda são só o modelo são apagadas (ADR-T24-1). No layout `L8` (`contest/<site>/<contest>/<problema>.<ext>`),
   infere site, contest e ids exatos direto do caminho. Pergunta o que falta
   e confirma cada commit
   (`--yes` não pergunta e falha se faltar algo); recusa se já houver algo
@@ -314,7 +315,8 @@ para corrigir ou apagar uma tentativa.
   banco nem nas fixtures; de um enunciado, guarda-se só o link e um resumo.
 - **O `~/comp` é só leitura**, com duas exceções explícitas:
   `lubu commit` (ADR-T11-1) pode fazer `git add -- <arquivos que listou>` e
-  `git commit`, sempre com confirmação (ou `--yes`), nunca push, amend,
+  `git commit`, sempre com confirmação (ou `--yes`), e depois do commit
+  apagar as notas padrão untracked da unidade (ADR-T24-1), nunca push, amend,
   reset nem outra escrita; `lubu listen` (ADR-T18-1, ADR-T21-1) pode criar
   `samples/<problema>/*.in|.out` e um novo `writeup.md`, `README.md` ou
   `sketch.draw` (sem sobrescrever
