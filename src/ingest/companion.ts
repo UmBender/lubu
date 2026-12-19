@@ -32,11 +32,21 @@ export interface CompanionTarget {
   problem: string;
 }
 
+/** How `lubu listen` places a problem (ADR-T21-1). */
+export interface CompanionOptions {
+  /** Every problem goes to `questions/<slug>/`, whatever the judge. */
+  question?: boolean;
+}
+
 export interface CompanionSaved {
   unit: string;
   problem: string;
   sampleCount: number;
   writeupCreated: boolean;
+  /** A question folder got its new `README.md` (ADR-T21-1). */
+  readmeCreated: boolean;
+  /** The folder got its new empty `sketch.draw` (ADR-T21-1). */
+  sketchCreated: boolean;
   batch?: { id: string; size: number };
 }
 
@@ -55,7 +65,12 @@ const WRITEUP_TEMPLATE = [
 ].join("\n");
 
 /** Maps a Competitive Companion problem URL to its L8 contest or L4 question target. */
-export function targetForCompanion(url: string, name: string): CompanionTarget {
+export function targetForCompanion(
+  url: string,
+  name: string,
+  options: CompanionOptions = {},
+): CompanionTarget {
+  if (options.question === true) throw new Error("todo");
   const parsed = new URL(url);
   const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
   const segments = parsed.pathname.split("/").filter((s) => s !== "");
@@ -96,8 +111,12 @@ export function targetForCompanion(url: string, name: string): CompanionTarget {
 }
 
 /** Writes `<unit>/samples/<problem>/<k>.in|.out` and a new `writeup.md` template if absent. */
-export function writeCompanionProblem(repo: string, payload: CompanionPayload): CompanionSaved {
-  const { unit, problem } = targetForCompanion(payload.url, payload.name);
+export function writeCompanionProblem(
+  repo: string,
+  payload: CompanionPayload,
+  options: CompanionOptions = {},
+): CompanionSaved {
+  const { unit, problem } = targetForCompanion(payload.url, payload.name, options);
   const unitDir = join(repo, unit);
   const samplesDir = join(unitDir, "samples", problem);
   mkdirSync(samplesDir, { recursive: true });
@@ -117,12 +136,18 @@ export function writeCompanionProblem(repo: string, payload: CompanionPayload): 
     problem,
     sampleCount: payload.tests.length,
     writeupCreated,
+    readmeCreated: false,
+    sketchCreated: false,
     ...(payload.batch === undefined ? {} : { batch: payload.batch }),
   };
 }
 
 /** Validates a raw HTTP request body from Competitive Companion and saves its samples. */
-export function handleCompanionRequest(repo: string, body: string): CompanionResult {
+export function handleCompanionRequest(
+  repo: string,
+  body: string,
+  options: CompanionOptions = {},
+): CompanionResult {
   let raw: unknown;
   try {
     raw = JSON.parse(body);
@@ -134,5 +159,5 @@ export function handleCompanionRequest(repo: string, body: string): CompanionRes
     const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     return { ok: false, status: 400, error: issues.join("; ") };
   }
-  return { ok: true, status: 200, saved: writeCompanionProblem(repo, parsed.data) };
+  return { ok: true, status: 200, saved: writeCompanionProblem(repo, parsed.data, options) };
 }

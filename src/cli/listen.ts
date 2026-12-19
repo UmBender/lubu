@@ -21,6 +21,7 @@ export interface ListenOptions {
   port?: string;
   path?: string;
   once?: boolean;
+  question?: boolean;
 }
 
 function parsePort(raw: string | undefined): number {
@@ -48,7 +49,7 @@ export async function listenCommand(
   const batches = new Map<string, number>();
 
   await deps.listenCompanion(port, (body) => {
-    const result = handleCompanionRequest(repo, body);
+    const result = handleCompanionRequest(repo, body, { question: options.question === true });
     if (!result.ok) {
       io.err(`ignored: ${result.error}\n`);
       return { status: result.status, stop: false };
