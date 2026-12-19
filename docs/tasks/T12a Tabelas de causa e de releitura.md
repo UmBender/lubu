@@ -1,7 +1,7 @@
 ---
 id: T12a
 title: Tabelas de causa e de releitura
-status: in-progress
+status: review
 wave: 2
 branch: task/T12a-review-schema
 depends_on: [T19a]
@@ -45,6 +45,7 @@ Base: [[Captura local das tentativas]] (C4 e C5), [[ADR-T03-2 SQLite data model]
 ## Files owned
 
 - `src/store/migrations/0007-review.ts`, `src/store/migrations/index.ts`, `src/store/schema.ts`, `src/store/migrations.test.ts`
+- `src/store/db.test.ts` (só a lista de migrações aplicadas, ver *Log*)
 - `src/review/causes.ts`, `src/review/recalls.ts` e testes
 - `src/ingest/resolve-provisional.ts` (mover as tabelas novas) e testes
 - `src/ingest/comp-import.ts` (só a limpeza de órfãos) e testes
@@ -60,8 +61,8 @@ Base: [[Captura local das tentativas]] (C4 e C5), [[ADR-T03-2 SQLite data model]
 - [x] tests
 - [x] models
 - [x] behaviour
-- [ ] quality (falta só o `src/store/db.test.ts`, ver *Log*)
-- [ ] docs (falta o log final e o status `review`)
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -92,3 +93,12 @@ Base: [[Captura local das tentativas]] (C4 e C5), [[ADR-T03-2 SQLite data model]
   acrescentar `"0007-review",` depois de `"0006-capture",` (como a T06, a T09
   e a T13 fizeram), em commit `test(T12a)`; depois `pnpm check`,
   `pnpm coverage` e o status `review`.
+- 2026-12-19: desbloqueada com o dono. `src/store/db.test.ts` entrou em
+  *Files owned*, só para a lista de migrações aplicadas, e ganhou
+  `"0007-review"` num commit `test(T12a)` próprio. É uma atualização
+  esperada da lista, não um afrouxamento. A `main` (T19b a T24) foi trazida
+  para a branch com merge, sem conflitos, e a `0007` continua livre.
+- 2026-12-19: gates: `pnpm check` verde (150 arquivos, 1129 testes),
+  `pnpm coverage` verde, sem limiar acusado, e `pnpm test:fuzz` verde. O
+  passo de qualidade não teve commit próprio, porque o lint, o formato e os
+  limiares já estavam em ordem desde o `chore(T12a)` de 2026-12-16.
