@@ -1,7 +1,7 @@
 ---
 id: T24
 title: Apagar notas padrão no commit
-status: review
+status: done
 wave: 0
 branch: task/T24-delete-default-notes
 depends_on: [T22]
@@ -80,3 +80,4 @@ Decisão: [[ADR-T24-1 lubu commit deletes untracked default notes]].
   do comportamento; AC-2, AC-3 e AC-4 são guardas e já passavam. Sem passo
   de modelos nem de qualidade. Gates: `pnpm check` verde (1103 testes),
   `pnpm coverage` verde sem mudança de limiar.
+- 2026-12-19 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
