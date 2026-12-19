@@ -107,6 +107,7 @@ describe("lubu help", () => {
       ["import"],
       ["import", "comp"],
       ["log"],
+      ["review"],
       ["taxonomy"],
       ["classify"],
       ["skills"],
@@ -126,6 +127,26 @@ describe("lubu help", () => {
       expect(viaHelp.err, path.join(" ")).toBe("");
       expect(viaHelp.out, path.join(" ")).toBe(viaFlag.out);
       expect(viaHelp.out, path.join(" ")).toContain("Examples:");
+    }
+  });
+
+  it("help review shows the targets, the reasons and that it only reads", () => {
+    // Act
+    const res = run(["help", "review"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    for (const word of [
+      "lubu review --list",
+      "lubu review cf:2154 --list",
+      "lubu review cf:2154B --list",
+      "live or virtual",
+      "without cause",
+      "not captured",
+      "verdict differs",
+      "only reads",
+    ]) {
+      expect(res.out).toContain(word);
     }
   });
 
