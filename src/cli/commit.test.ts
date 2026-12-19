@@ -38,7 +38,13 @@ afterEach(() => {
 });
 
 /** Runs `lubu commit`; each question takes the next answer. */
-async function run(dir: string, args: string[], answers?: string[], cwd = dir) {
+async function run(
+  dir: string,
+  args: string[],
+  answers?: string[],
+  cwd = dir,
+  onAsk?: (question: string) => void,
+) {
   const io = { out: "", err: "" };
   const questions: string[] = [];
   const deps: ProgramDeps = {
@@ -53,6 +59,7 @@ async function run(dir: string, args: string[], answers?: string[], cwd = dir) {
       : {
           ask: (question: string) => {
             questions.push(question);
+            onAsk?.(question);
             return Promise.resolve(answers.shift() ?? "");
           },
         }),
@@ -572,6 +579,75 @@ describe("lubu commit", () => {
     expect(writeup.out).not.toContain("warning:");
     const files = git(dir, "show", "--name-only", "--format=", "HEAD").trim().split("\n");
     expect(files).toEqual(["contest/cf/2298/a.cpp"]);
+  });
+
+  it("commit given default notes deletes them after committing", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
+    put(dir, "contest/cf/2297/writeup.md", TEMPLATE_WRITEUP);
+    put(dir, "contest/cf/2297/sketch.draw", "");
+    put(dir, "contest/cf/2297/notes.draw", "diagram");
+
+    const result = await run(dir, ["contest/cf/2297"], ["y"]);
+
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("deleted default draw: contest/cf/2297/sketch.draw");
+    expect(result.out).toContain("deleted default writeup: contest/cf/2297/writeup.md");
+    expect(existsSync(join(dir, "contest/cf/2297/sketch.draw"))).toBe(false);
+    expect(existsSync(join(dir, "contest/cf/2297/writeup.md"))).toBe(false);
+    expect(existsSync(join(dir, "contest/cf/2297/notes.draw"))).toBe(true);
+    expect(git(dir, "status", "--porcelain", "--untracked-files=all")).not.toContain(
+      "contest/cf/2297",
+    );
+  });
+
+  it("commit given default notes and a dry run or a refusal keeps them", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
+    put(dir, "contest/cf/2297/writeup.md", TEMPLATE_WRITEUP);
+    put(dir, "contest/cf/2297/sketch.draw", "");
+
+    const dry = await run(dir, ["contest/cf/2297", "--dry-run", "--yes"]);
+    const refused = await run(dir, ["contest/cf/2297"], ["n"]);
+
+    expect(dry.out).not.toContain("deleted default");
+    expect(refused.out).not.toContain("deleted default");
+    expect(existsSync(join(dir, "contest/cf/2297/sketch.draw"))).toBe(true);
+    expect(existsSync(join(dir, "contest/cf/2297/writeup.md"))).toBe(true);
+  });
+
+  it("commit given a tracked default writeup or an excepted draw keeps them", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
+    put(dir, "contest/cf/2297/writeup.md", "---\nvideo: https://example.org/v/1\n---\n");
+    await run(dir, ["contest/cf/2297", "--yes"]);
+    put(dir, "contest/cf/2297/b.cpp", cpp("cf-b"));
+    put(dir, "contest/cf/2297/writeup.md", TEMPLATE_WRITEUP);
+    put(dir, "contest/cf/2297/sketch.draw", "");
+
+    const result = await run(dir, ["contest/cf/2297", "--except", "sketch.draw", "--yes"]);
+
+    expect(result.code).toBe(0);
+    expect(result.out).not.toContain("deleted default");
+    expect(readFileSync(join(dir, "contest/cf/2297/writeup.md"), "utf8")).toBe(TEMPLATE_WRITEUP);
+    expect(existsSync(join(dir, "contest/cf/2297/sketch.draw"))).toBe(true);
+    expect(git(dir, "status", "--porcelain")).not.toContain(" D ");
+  });
+
+  it("commit given a default note edited before confirming keeps it", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
+    put(dir, "contest/cf/2297/sketch.draw", "");
+
+    const result = await run(dir, ["contest/cf/2297"], ["y"], dir, () =>
+      put(dir, "contest/cf/2297/sketch.draw", "drawn while waiting"),
+    );
+
+    expect(result.code).toBe(0);
+    expect(result.out).not.toContain("deleted default");
+    expect(readFileSync(join(dir, "contest/cf/2297/sketch.draw"), "utf8")).toBe(
+      "drawn while waiting",
+    );
   });
 
   it("commit given a writeup without video warns and commits it", async () => {
