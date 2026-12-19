@@ -71,6 +71,7 @@ describe("database", () => {
       "0004-catalog-problem",
       "0005-difficulty-estimate",
       "0006-capture",
+      "0007-review",
     ]);
     expect(second).toEqual([]);
   });
