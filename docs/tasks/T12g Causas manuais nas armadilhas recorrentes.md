@@ -1,7 +1,7 @@
 ---
 id: T12g
 title: Causas manuais nas armadilhas recorrentes
-status: in-progress
+status: review
 wave: 3
 branch: task/T12g-causes-in-pitfalls
 depends_on: [T12a]
@@ -77,12 +77,12 @@ Testes em `src/skills/pitfalls.test.ts` (P), `src/skills/pitfalls.prop.test.ts`
 
 ## Subtasks (one commit each)
 
-- [ ] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] spec
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -99,3 +99,19 @@ Testes em `src/skills/pitfalls.test.ts` (P), `src/skills/pitfalls.prop.test.ts`
   separação é por linha, não no cabeçalho.
 - 2026-12-19: UNATTENDED CHOICE: a causa cujo nó saiu da taxonomia continua
   substituindo a avaliação (manual vence), e o nó é ignorado.
+- 2026-12-19: implementado em `src/skills/pitfalls.ts` (`applyCauses` e as
+  causas lidas com `currentCauses`); `src/plan/**`, `program.ts`, `subject` e
+  `idea` não mudaram, e nenhuma expectativa de teste existente mudou.
+- 2026-12-19: no commit de testes, `computePitfalls ignores fix causes` já
+  passava (é uma guarda); os outros 16 novos falhavam. No passo de qualidade
+  entrou mais um caso, `computePitfalls halves a cause on an undated attempt`,
+  que cobre o único ramo novo sem teste.
+- 2026-12-19: gates: `pnpm check` verde (1147 testes), `pnpm coverage` verde
+  (limiares mantidos; `src/skills` com 89,54% de ramos) e `pnpm test:fuzz`
+  verde.
+- 2026-12-19: para conferir no review: (1) a lista vazia e a ajuda citam o
+  `lubu review`, que só passa a existir com T12b/T12c; (2) o parágrafo do
+  `lubu plan` no `AGENTS.md` ainda diz "tentativas avaliadas" (fora dos
+  *Files owned*; o do `lubu skills` já diz que o rodapé usa as causas); (3) a
+  ajuda da opção `--min-evidence` em `program.ts` ainda diz "evaluated
+  attempts" (fora dos *Files owned*).
