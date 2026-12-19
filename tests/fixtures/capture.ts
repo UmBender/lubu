@@ -188,5 +188,46 @@ export async function seedCompletedItem(
   return row.id;
 }
 
-export const attemptRows = (db: Kysely<Database>) =>
+/** A row of `attempt_cause` (a fixed code unless `node` is given); returns its id. */
+export async function seedCause(
+  db: Kysely<Database>,
+  attempt: number,
+  seed: { role?: string; node?: string; code?: string; note?: string; at?: string } = {},
+): Promise<number> {
+  const row = await db
+    .insertInto("attempt_cause")
+    .values({
+      attempt_id: attempt,
+      role: seed.role ?? "failure",
+      node_id: seed.node ?? null,
+      code: seed.node === undefined ? (seed.code ?? "misread") : null,
+      note: seed.note ?? null,
+      created_at: seed.at ?? SEED_STAMP,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
+/** A row of `problem_recall`; returns its id. */
+export async function seedRecall(
+  db: Kysely<Database>,
+  problem: string,
+  seed: { item?: number; result?: string; at?: string } = {},
+): Promise<number> {
+  const row = await db
+    .insertInto("problem_recall")
+    .values({
+      problem_id: problem,
+      plan_item_id: seed.item ?? null,
+      result: seed.result ?? "remembered",
+      note: null,
+      created_at: seed.at ?? SEED_STAMP,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
+export const attemptRows =(db: Kysely<Database>) =>
   db.selectFrom("attempt").selectAll().orderBy("id").execute();

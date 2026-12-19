@@ -5,6 +5,7 @@ import { agentRunItem } from "./0003-agent-run-item.ts";
 import { catalogProblem } from "./0004-catalog-problem.ts";
 import { difficultyEstimate } from "./0005-difficulty-estimate.ts";
 import { capture } from "./0006-capture.ts";
+import { review } from "./0007-review.ts";
 
 /** Every migration, in order. Names never change once released. */
 export const MIGRATIONS: Record<string, Migration> = {
@@ -14,4 +15,5 @@ export const MIGRATIONS: Record<string, Migration> = {
   "0004-catalog-problem": catalogProblem,
   "0005-difficulty-estimate": difficultyEstimate,
   "0006-capture": capture,
+  "0007-review": review,
 };

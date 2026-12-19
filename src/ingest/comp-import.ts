@@ -266,6 +266,12 @@ async function removeOrphanProvisionals(db: Kysely<Database>): Promise<number> {
             )
             .unionAll(
               eb
+                .selectFrom("problem_recall")
+                .select("p.id as ref")
+                .whereRef("problem_recall.problem_id", "=", "p.id"),
+            )
+            .unionAll(
+              eb
                 .selectFrom("problem_alias")
                 .select("p.id as ref")
                 .whereRef("problem_alias.problem_id", "=", "p.id"),

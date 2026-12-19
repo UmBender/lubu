@@ -30,6 +30,7 @@ export default defineConfig({
         // Below 100: defensive guards for undated/malformed records and rare
         // tiebreak fallbacks; see the T10 Log.
         "src/plan/**": { lines: 98, statements: 96, functions: 100, branches: 85 },
+        "src/review/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
         // Below 100: `?? 0` fallbacks forced by noUncheckedIndexedAccess and
         // ties the data never produce; see the T09 Log.
         "src/skills/**": { lines: 100, statements: 99, functions: 100, branches: 89 },

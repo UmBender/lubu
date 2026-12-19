@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import type { Kysely } from "kysely";
+import { sql, type Kysely } from "kysely";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { seedRecall } from "../../tests/fixtures/capture.ts";
 import {
   COMP_HISTORY,
   EXPECTED_EXCLUSIONS,
@@ -498,6 +499,34 @@ describe("comp import", () => {
       .execute();
     expect(stale).toEqual([]);
     expect(report.removedProvisional).toBe(2);
+  });
+
+  it("import keeps an orphan provisional problem that has a recall", async () => {
+    // Arrange
+    const ctx = await setup();
+    await run(ctx);
+    const local = await ctx.db
+      .selectFrom("attempt")
+      .select("problem_id")
+      .where("source_ref", "=", "contest/5/a/main.cpp")
+      .executeTakeFirstOrThrow();
+    await seedRecall(ctx.db, local.problem_id);
+
+    // Act: both problems of the contest lose their only attempt
+    const report = await run(ctx, {
+      overrides: [override({ path: "contest/5", contest: "cf:1990" })],
+    });
+
+    // Assert
+    const left = await ctx.db
+      .selectFrom("problem")
+      .select("id")
+      .where("id", "like", "local:cf-fifth-contest-%")
+      .execute();
+    expect(left).toEqual([{ id: local.problem_id }]);
+    expect(report.removedProvisional).toBe(1);
+    const broken = await sql`select * from pragma_foreign_key_check`.execute(ctx.db);
+    expect(broken.rows).toEqual([]);
   });
 
   it("import excludes a source outside every layout as no-layout", async () => {

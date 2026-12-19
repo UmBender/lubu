@@ -32,6 +32,17 @@ export const CONTEST_KINDS = ["contest", "list", "training"] as const;
 export const PLAN_KINDS = ["upsolve", "weak-topic", "review", "new-problem"] as const;
 export const PLAN_STATUSES = ["pending", "done", "skipped", "expired"] as const;
 
+/** What a cause explains: why an attempt failed, or what fixed it (ADR-T12a-1). */
+export const CAUSE_ROLES = ["failure", "fix"] as const;
+export type CauseRole = (typeof CAUSE_ROLES)[number];
+/** Causes that are not a pitfall of the taxonomy; agents never see them. */
+export const CAUSE_CODES = ["misread", "wrong-idea", "implementation", "unknown"] as const;
+export const CauseCode = z.enum(CAUSE_CODES);
+export type CauseCode = z.infer<typeof CauseCode>;
+export const RECALL_RESULTS = ["remembered", "forgot"] as const;
+export const RecallResult = z.enum(RECALL_RESULTS);
+export type RecallResult = z.infer<typeof RecallResult>;
+
 /** How a provisional problem is to be resolved (ADR-T02-2); grows with the resolvers. */
 export const LOOKUP_METHODS = [
   "cf-round",
@@ -244,6 +255,28 @@ export interface DifficultyEstimateTable {
   created_at: string;
 }
 
+/** A cause I gave for an attempt, append-only (migration 0007, ADR-T12a-1). */
+export interface AttemptCauseTable {
+  id: Generated<number>;
+  attempt_id: number;
+  role: string;
+  /** A `pit-*` node of the taxonomy, or null when `code` is set. */
+  node_id: string | null;
+  code: string | null;
+  note: string | null;
+  created_at: string;
+}
+
+/** Whether I still remembered a problem, append-only (migration 0007, ADR-T12a-1). */
+export interface ProblemRecallTable {
+  id: Generated<number>;
+  problem_id: string;
+  plan_item_id: number | null;
+  result: string;
+  note: string | null;
+  created_at: string;
+}
+
 export interface Database {
   contest: ContestTable;
   problem: ProblemTable;
@@ -259,6 +292,8 @@ export interface Database {
   agent_run_item: AgentRunItemTable;
   catalog_problem: CatalogProblemTable;
   difficulty_estimate: DifficultyEstimateTable;
+  attempt_cause: AttemptCauseTable;
+  problem_recall: ProblemRecallTable;
 }
 
 // Every column of every table, checked by the compiler against the
@@ -436,6 +471,23 @@ const SPEC: { [T in keyof Database]: Record<keyof Database[T], true> } = {
     rating: true,
     confidence: true,
     agent_run_id: true,
+    created_at: true,
+  },
+  attempt_cause: {
+    id: true,
+    attempt_id: true,
+    role: true,
+    node_id: true,
+    code: true,
+    note: true,
+    created_at: true,
+  },
+  problem_recall: {
+    id: true,
+    problem_id: true,
+    plan_item_id: true,
+    result: true,
+    note: true,
     created_at: true,
   },
 };
