@@ -126,6 +126,10 @@ const COMMAND_HELP: Readonly<Record<string, string>> = {
   "": renderGuidesFooter(),
 
   contest: `Workflow (live or virtual contest):
+  0. Create the contest folder in ~/comp (see "Folder layout" below):
+     mkdir -p ~/comp/contest/cf/2297
+     lubu listen        (or let Competitive Companion create it, with samples)
+
   1. Start the contest before submitting:
      lubu contest start 2154
      lubu contest start atcoder:abc380
@@ -144,6 +148,29 @@ const COMMAND_HELP: Readonly<Record<string, string>> = {
      lubu commit
      lubu sync judges
      lubu log
+
+Folder layout (L8): lubu reads site, contest and problem from the path alone
+  contest/<site>/<contest>/<problem>.<ext>
+
+  <site>     lowercase site id: cf, atcoder, codechef, gempro, cses, dmoj, ...
+  <contest>  the judge's contest code, as in its URL: 2297 (codeforces.com/
+             contest/2297), abc488 (AtCoder), START268B (CodeChef). Not the
+             round number (Round 1141) and not a sequential folder number.
+  <problem>  cf and atcoder: the problem letter in lowercase (a.cpp, d1.cpp);
+             other sites: the problem code (INCMEX.cpp)
+
+  Example: Codeforces Round 1141 (Div. 2), contest 2297
+    contest/cf/2297/a.cpp b.cpp c.cpp d1.cpp d2.cpp  one solution per problem
+    contest/cf/2297/samples/a/1.in, 1.out            samples (lubu listen)
+    contest/cf/2297/writeup.md, notes.draw           notes, committed with it
+    contest/cf/2297/gen.cpp, brute.cpp               helpers: not a letter,
+                                                     never committed
+  AtCoder ABC 488: contest/atcoder/abc488/a.cpp ... g.cpp
+
+  Then lubu commit needs no identity flags; only the title and date may need
+  them:
+    lubu commit contest/cf/2297 --name "codeforces round 1141 div.2"
+    lubu commit contest/cf/2297 --except writeup.md --date 2026-12-15
 
 Examples:
   lubu contest start 2154
@@ -189,18 +216,20 @@ Notes:
   commit: `Examples:
   lubu commit
   lubu commit --dry-run
-  lubu commit codeforces/2154 --site cf --contest 2154
-  lubu commit atcoder/abc380 --site atcoder --name "ABC 380" --virtual
+  lubu commit contest/cf/2297 --name "codeforces round 1141 div.2"
+  lubu commit contest/atcoder/abc380 --name "ABC 380" --virtual
+  lubu commit contest/cf/2154 --except writeup.md --date 2026-12-15
   lubu commit cses/two-knights --site cses --name "Two Knights" --link <url> --yes
   lubu commit gempro/lista1/a --site gempro --list "Lista 1" --name "A"
-  lubu commit codeforces/2154 --except debug.cpp --problem sol.cpp=cf:2154C
+  lubu commit contest/cf/2154 --problem sol.cpp=cf:2154C
 
 Notes:
   - Commits one unit at a time (contest, standalone question or list item) with
     standard subject and git trailers, staging the main sources, README.md,
     writeup.md and *.draw files.
   - In the L8 layout (contest/<site>/<contest>/<problem>.<ext>), infers site,
-    contest and exact problem ids directly from the path without flags.
+    contest and exact problem ids directly from the path without flags. See
+    "lubu help contest" for how to name the folder.
   - Refuses to run if there are already staged changes in ~/comp.
   - Records one AC attempt per committed problem without duplicating existing ACs.
   - Flags --name, --list, --contest, --virtual, --except, --problem and --link

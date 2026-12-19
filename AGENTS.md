@@ -248,6 +248,11 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
 
 ## Como usar durante um contest
 
+0. Crie a pasta no layout `L8` (ADR-T17-1):
+   `contest/<site>/<contest>/<problema>.<ext>`, com o código do contest da
+   URL (`contest/cf/2297/a.cpp`, `contest/atcoder/abc488/a.cpp`), nunca o
+   número da rodada nem um número sequencial. `mkdir -p` ou `lubu listen`
+   (Competitive Companion, com os samples). Detalhes em `lubu help contest`.
 1. Antes de começar: `lubu contest start 2154` (ou a URL, ou
    `lubu contest start "treino de sabado"`; com `--virtual` se for
    virtual).
