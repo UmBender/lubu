@@ -29,6 +29,8 @@ export interface PendingUnit {
   mains: PendingMain[];
   /** What a commit of the unit holds: the mains and the pending READMEs. */
   files: string[];
+  /** Default notes left out and a missing video, shown before confirming (ADR-T22-1). */
+  warnings: string[];
 }
 
 export interface LeftOut {
@@ -189,6 +191,7 @@ export function pendingChanges(repo: string, env: Env, rules: ImportRules): Pend
       virtual: layout.unit.startsWith("contest/virtual/"),
       mains: [],
       files: [],
+      warnings: [],
     };
     unit.mains.push({ layout, readmeUrl: workingReadmeLink(repo, layout) });
     unit.files.push(layout.path);
