@@ -203,6 +203,21 @@ describe("computePitfalls with manual causes", () => {
     expect(report.stats[0]?.lastAt).toBe(ago(182.5));
   });
 
+  it("computePitfalls halves a cause on an undated attempt", async () => {
+    // Arrange
+    const db = await emptyDb();
+    const attempt = await addAttempt(db, null, "WA");
+    await addCause(db, attempt, "pit-overflow");
+
+    // Act
+    const report = await compute(db);
+
+    // Assert
+    expect(report.stats).toEqual([
+      { nodeId: "pit-overflow", count: 1, manual: 1, score: 0.5, lastAt: null },
+    ]);
+  });
+
   it("computePitfalls ignores fix causes", async () => {
     // Arrange
     const db = await emptyDb();

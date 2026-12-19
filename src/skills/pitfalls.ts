@@ -179,11 +179,7 @@ export async function computePitfalls(options: PitfallOptions): Promise<PitfallR
     computedAt: isoNow(clock),
     evaluated: observations.length,
     skipped,
-    stats: scorePitfalls(
-      applyCauses(observations, await failureCauses(db)),
-      taxonomy,
-      clock.now(),
-    ),
+    stats: scorePitfalls(applyCauses(observations, await failureCauses(db)), taxonomy, clock.now()),
   };
 }
 
