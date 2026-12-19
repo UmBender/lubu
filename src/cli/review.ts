@@ -1,4 +1,9 @@
+import { mkdirSync } from "node:fs";
 import type { Command } from "commander";
+import { pendingInScope, reviewScope } from "../review/pending.ts";
+import { renderReview } from "../review/render.ts";
+import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
+import { migrateToLatest, openDatabase } from "../store/db.ts";
 import type { Output, ProgramDeps } from "./program.ts";
 
 export interface ReviewOptions {
@@ -6,13 +11,25 @@ export interface ReviewOptions {
 }
 
 /** `lubu review [target] --list`: what is left to review. */
-export function reviewCommand(
-  _io: Output,
-  _deps: ProgramDeps,
-  _target: string | undefined,
-  _options: ReviewOptions,
+export async function reviewCommand(
+  io: Output,
+  deps: ProgramDeps,
+  target: string | undefined,
+  options: ReviewOptions,
 ): Promise<void> {
-  throw new Error("todo");
+  if (options.list !== true) {
+    throw new Error("lubu review can only list for now: add --list");
+  }
+  const dataDir = resolveDataDir(deps.env, deps.cwd);
+  mkdirSync(dataDir, { recursive: true });
+  const db = openDatabase(dataPaths(dataDir).db);
+  try {
+    await migrateToLatest(db);
+    const scope = await reviewScope(db, target);
+    io.out(renderReview(scope, scope === null ? [] : await pendingInScope(db, scope)));
+  } finally {
+    await db.destroy();
+  }
 }
 
 export function registerReviewCommand(program: Command, io: Output, deps: ProgramDeps): void {

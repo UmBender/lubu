@@ -1,6 +1,11 @@
 import type { Kysely } from "kysely";
-import type { LoggedAttempt } from "../ingest/attempt-log.ts";
+import { recentAttempts, type LoggedAttempt } from "../ingest/attempt-log.ts";
+import { problemFromText, type ProblemContext } from "../ingest/capture-problem.ts";
+import { parseContest } from "../ingest/contest-session.ts";
+import { followAlias } from "../ingest/problem-rows.ts";
+import { FAILURES } from "../skills/outcomes.ts";
 import type { Database } from "../store/schema.ts";
+import { currentCauses } from "./causes.ts";
 
 // What is left to review (ADR-T12b-1). It only reads.
 
@@ -23,35 +28,148 @@ export interface PendingAttempt {
   reasons: PendingReason[];
 }
 
+/** Without a file or an open contest, only ids and URLs name a problem. */
+const NO_CONTEXT: ProblemContext = {
+  compPath: null,
+  file: "",
+  readmeUrl: null,
+  contest: null,
+  known: new Map(),
+  previous: null,
+};
+
+/** What `read` returns, or null when it cannot make sense of the text. */
+function attempted(read: () => string): string | null {
+  try {
+    return read();
+  } catch {
+    return null;
+  }
+}
+
+const startOf = (date: string | null): number => (date === null ? -Infinity : Date.parse(date));
+
+async function latestScope(db: Kysely<Database>): Promise<ReviewScope | null> {
+  const rows = await db
+    .selectFrom("participation")
+    .select(["id", "contest_id", "mode", "started_at", "captured_start_at"])
+    .where("mode", "in", ["live", "virtual"])
+    .orderBy("id", "desc")
+    .execute();
+  const dated = rows.map((row) => ({ ...row, start: row.started_at ?? row.captured_start_at }));
+  // A stable sort: among equal starts the highest id stays first.
+  const [latest] = dated.sort((a, b) => {
+    const [x, y] = [startOf(a.start), startOf(b.start)];
+    return x === y ? 0 : y - x;
+  });
+  if (latest === undefined) return null;
+  return {
+    kind: "latest",
+    contestId: latest.contest_id,
+    mode: latest.mode,
+    startedAt: latest.start,
+    participationId: latest.id,
+  };
+}
+
+async function contestScope(db: Kysely<Database>, contestId: string): Promise<ReviewScope | null> {
+  const contest = await db
+    .selectFrom("contest")
+    .select("id")
+    .where("id", "=", contestId)
+    .executeTakeFirst();
+  if (contest === undefined) return null;
+  const rows = await db
+    .selectFrom("participation")
+    .select("id")
+    .where("contest_id", "=", contestId)
+    .orderBy("id")
+    .execute();
+  return { kind: "contest", contestId, participationIds: rows.map((row) => row.id) };
+}
+
+async function problemScope(db: Kysely<Database>, id: string): Promise<ReviewScope | null> {
+  const problemId = await followAlias(db, id);
+  const problem = await db
+    .selectFrom("problem")
+    .select("id")
+    .where("id", "=", problemId)
+    .executeTakeFirst();
+  return problem === undefined ? null : { kind: "problem", problemId };
+}
+
+/** A known problem wins; a link or number of an unknown one is not its contest. */
+async function targetScope(db: Kysely<Database>, target: string): Promise<ReviewScope> {
+  const text = target.trim();
+  const problemId = attempted(() => problemFromText(text, NO_CONTEXT).problemId);
+  let scope = problemId === null ? null : await problemScope(db, problemId);
+  // `<site>:<code>` is also how a contest is named.
+  if (scope === null && (problemId === null || problemId.toLowerCase() === text.toLowerCase())) {
+    const contestId = attempted(() => parseContest(text).id);
+    scope = contestId === null ? null : await contestScope(db, contestId);
+  }
+  if (scope === null) {
+    throw new Error(
+      `unknown contest or problem "${target}": nothing about it in the database ` +
+        `(give <site>:<code>, a URL, a contest like 2154 or a problem like 2154B)`,
+    );
+  }
+  return scope;
+}
+
 /** What `target` means, or without one the latest participation (null when none). */
-export function reviewScope(_db: Kysely<Database>, _target?: string): Promise<ReviewScope | null> {
-  throw new Error("todo");
+export function reviewScope(db: Kysely<Database>, target?: string): Promise<ReviewScope | null> {
+  return target === undefined ? latestScope(db) : targetScope(db, target);
 }
 
 /** Every attempt inside the scope. */
-export function scopeAttempts(
-  _db: Kysely<Database>,
-  _scope: ReviewScope,
+export async function scopeAttempts(
+  db: Kysely<Database>,
+  scope: ReviewScope,
 ): Promise<LoggedAttempt[]> {
-  throw new Error("todo");
+  const limit = Number.MAX_SAFE_INTEGER;
+  if (scope.kind === "problem") return recentAttempts(db, { limit, problem: scope.problemId });
+  const participations = scope.kind === "latest" ? [scope.participationId] : scope.participationIds;
+  const inside = await db
+    .selectFrom("attempt")
+    .select("id")
+    .where("participation_id", "in", participations)
+    .execute();
+  const wanted = new Set(inside.map((row) => row.id));
+  return (await recentAttempts(db, { limit })).filter((attempt) => wanted.has(attempt.id));
 }
 
-/** Why an attempt is still to be reviewed; `_caused` when it has a failure cause. */
-export function pendingReasons(_attempt: LoggedAttempt, _caused: boolean): PendingReason[] {
-  throw new Error("todo");
+/** Why an attempt is still to be reviewed; `caused` when it has a failure cause. */
+export function pendingReasons(attempt: LoggedAttempt, caused: boolean): PendingReason[] {
+  if (caused) return [];
+  const { verdict, claimedVerdict, uncaptured, note } = attempt;
+  const reasons: PendingReason[] = [];
+  if (FAILURES.has(verdict)) reasons.push("failure");
+  if (uncaptured && note === null) reasons.push("uncaptured");
+  if (claimedVerdict !== null && claimedVerdict !== verdict && note === null) {
+    reasons.push("diverged");
+  }
+  return reasons;
 }
 
 /** The attempts with a reason, by date then id. */
 export function pendingAttempts(
-  _attempts: readonly LoggedAttempt[],
-  _caused: ReadonlySet<number>,
+  attempts: readonly LoggedAttempt[],
+  caused: ReadonlySet<number>,
 ): PendingAttempt[] {
-  throw new Error("todo");
+  return attempts
+    .map((attempt) => ({ attempt, reasons: pendingReasons(attempt, caused.has(attempt.id)) }))
+    .filter((pending) => pending.reasons.length > 0)
+    .sort(
+      (a, b) =>
+        Date.parse(a.attempt.at) - Date.parse(b.attempt.at) || a.attempt.id - b.attempt.id,
+    );
 }
 
-export function pendingInScope(
-  _db: Kysely<Database>,
-  _scope: ReviewScope,
+export async function pendingInScope(
+  db: Kysely<Database>,
+  scope: ReviewScope,
 ): Promise<PendingAttempt[]> {
-  throw new Error("todo");
+  const causes = await currentCauses(db, "failure");
+  return pendingAttempts(await scopeAttempts(db, scope), new Set(causes.keys()));
 }
