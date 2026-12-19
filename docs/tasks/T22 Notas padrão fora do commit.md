@@ -1,7 +1,7 @@
 ---
 id: T22
 title: Notas padrão fora do commit
-status: in-progress
+status: review
 wave: 0
 branch: task/T22-default-notes-warning
 depends_on: [T17, T18]
@@ -69,11 +69,13 @@ Decisão: [[ADR-T22-1 Default notes left out of lubu commit]].
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T22): …`
-- [ ] tests — `test(T22): …`
-- [ ] models — `feat(T22): …`
-- [ ] behaviour — `feat(T22): …`
-- [ ] docs — `docs(T22): …`
+- [x] spec — `docs(T22): specify default notes left out of lubu commit`
+- [x] tests — `test(T22): give the companion commit test a written writeup`,
+  `test(T22): add failing tests for default notes and the video warning` e
+  `test(T22): guard --except on default notes and the writeup`
+- [x] models — `feat(T22): add unit warnings and export the writeup template`
+- [x] behaviour — `feat(T22): leave default notes out of lubu commit with warnings`
+- [x] docs — `docs(T22): move T22 to review`
 
 ## Log
 
@@ -83,3 +85,13 @@ Decisão: [[ADR-T22-1 Default notes left out of lubu commit]].
 - 2026-12-19 — Durante os testes: `--except writeup.md` com um writeup de
   modelo daria `no such file`, porque a nota sai de `files`. Acrescentado o
   AC-6 antes do código.
+- 2026-12-19 — Teste da T18 ajustado em commit próprio, antes do código:
+  "pending changes keeps sample files out while committing solution and
+  writeup" commitava o `writeup.md` de modelo criado pelo listen, que agora
+  fica de fora; ele passa a escrever um writeup com texto, mantendo o que
+  testa (samples fora, writeup dentro).
+- 2026-12-19 — Feito. Os testes novos falharam pela falta do comportamento;
+  os do AC-3 e do AC-6 já passavam antes (guardas). O `PendingUnit` ganhou
+  também `defaults` (as notas padrão), para o `--except` aceitá-las. Sem
+  commit de qualidade. Gates: `pnpm check` verde (1088 testes),
+  `pnpm coverage` verde sem mudança de limiar.
