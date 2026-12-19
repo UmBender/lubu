@@ -55,7 +55,11 @@ export async function listenCommand(
       return { status: result.status, stop: false };
     }
     const { saved } = result;
-    const note = saved.writeupCreated ? " + writeup.md" : "";
+    const note = [
+      saved.writeupCreated ? " + writeup.md" : "",
+      saved.readmeCreated ? " + README.md" : "",
+      saved.sketchCreated ? " + sketch.draw" : "",
+    ].join("");
     io.out(
       `saved ${saved.unit}/samples/${saved.problem} (${saved.sampleCount} sample(s))${note}\n`,
     );

@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { slugify } from "./identity.ts";
+import { readmeLink, slugify } from "./identity.ts";
 
 // Competitive Companion payload schema, URL mapping and sample writer (ADR-T18-1).
 
@@ -64,15 +64,38 @@ const WRITEUP_TEMPLATE = [
   "",
 ].join("\n");
 
+/** A question folder already holds another problem (ADR-T21-1). */
+export class CompanionConflictError extends Error {}
+
+/** The letter prefix of a Codeforces ("C1. ") or AtCoder ("E - ") problem name. */
+const LETTER_PREFIX = /^[A-Za-z]\d?(?:\.\s*|\s+-\s+)/;
+const LETTERED_HOSTS: ReadonlySet<string> = new Set(["codeforces.com", "atcoder.jp"]);
+
+function hostOf(url: URL): string {
+  return url.hostname.replace(/^www\./, "").toLowerCase();
+}
+
+/** The problem name without the Codeforces or AtCoder letter prefix. */
+export function companionTitle(url: string, name: string): string {
+  const trimmed = name.trim();
+  if (!LETTERED_HOSTS.has(hostOf(new URL(url)))) return trimmed;
+  return trimmed.replace(LETTER_PREFIX, "").trim();
+}
+
+function questionTarget(url: string, name: string): CompanionTarget {
+  const slug = slugify(companionTitle(url, name)) || "problem";
+  return { unit: `questions/${slug}`, problem: "main" };
+}
+
 /** Maps a Competitive Companion problem URL to its L8 contest or L4 question target. */
 export function targetForCompanion(
   url: string,
   name: string,
   options: CompanionOptions = {},
 ): CompanionTarget {
-  if (options.question === true) throw new Error("todo");
+  if (options.question === true) return questionTarget(url, name);
   const parsed = new URL(url);
-  const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+  const host = hostOf(parsed);
   const segments = parsed.pathname.split("/").filter((s) => s !== "");
   const [first, second, third, fourth] = segments;
 
@@ -81,7 +104,7 @@ export function targetForCompanion(
       return { unit: `contest/cf/${second}`, problem: fourth.toLowerCase() };
     }
     if (first === "problemset" && second === "problem" && third && fourth) {
-      return { unit: `contest/cf/${third}`, problem: fourth.toLowerCase() };
+      return questionTarget(url, name);
     }
   } else if (
     host === "atcoder.jp" &&
@@ -106,11 +129,28 @@ export function targetForCompanion(
     }
   }
 
-  const slug = slugify(name) || "problem";
-  return { unit: `questions/${slug}`, problem: "main" };
+  return questionTarget(url, name);
 }
 
-/** Writes `<unit>/samples/<problem>/<k>.in|.out` and a new `writeup.md` template if absent. */
+function readmeTemplate(title: string, url: string): string {
+  return [`# ${title}`, "", "<br>", `refs: "${url}"`, "", "", "<br>", "", "## Solução", ""].join(
+    "\n",
+  );
+}
+
+/** Writes `path` with `text` unless it exists; true when it was created. */
+function createIfAbsent(path: string, text: string): boolean {
+  if (existsSync(path)) return false;
+  writeFileSync(path, text);
+  return true;
+}
+
+/**
+ * Writes `<unit>/samples/<problem>/<k>.in|.out` and, only when absent, an empty
+ * `sketch.draw` plus a `writeup.md` (contest) or `README.md` (question) template.
+ * Throws CompanionConflictError, writing nothing, when the question folder's
+ * README links another problem.
+ */
 export function writeCompanionProblem(
   repo: string,
   payload: CompanionPayload,
@@ -118,6 +158,14 @@ export function writeCompanionProblem(
 ): CompanionSaved {
   const { unit, problem } = targetForCompanion(payload.url, payload.name, options);
   const unitDir = join(repo, unit);
+  const question = unit.startsWith("questions/");
+  const readmePath = join(unitDir, "README.md");
+  if (question && existsSync(readmePath)) {
+    const link = readmeLink(readFileSync(readmePath, "utf8"));
+    if (link !== null && link !== payload.url) {
+      throw new CompanionConflictError(`${unit} already holds ${link}`);
+    }
+  }
   const samplesDir = join(unitDir, "samples", problem);
   mkdirSync(samplesDir, { recursive: true });
   payload.tests.forEach((test, index) => {
@@ -125,19 +173,21 @@ export function writeCompanionProblem(
     writeFileSync(join(samplesDir, `${num}.in`), test.input);
     writeFileSync(join(samplesDir, `${num}.out`), test.output);
   });
-  const writeupPath = join(unitDir, "writeup.md");
-  let writeupCreated = false;
-  if (!existsSync(writeupPath)) {
-    writeFileSync(writeupPath, WRITEUP_TEMPLATE);
-    writeupCreated = true;
-  }
+  const writeupCreated = !question && createIfAbsent(join(unitDir, "writeup.md"), WRITEUP_TEMPLATE);
+  const readmeCreated =
+    question &&
+    createIfAbsent(
+      readmePath,
+      readmeTemplate(companionTitle(payload.url, payload.name), payload.url),
+    );
+  const sketchCreated = createIfAbsent(join(unitDir, "sketch.draw"), "");
   return {
     unit,
     problem,
     sampleCount: payload.tests.length,
     writeupCreated,
-    readmeCreated: false,
-    sketchCreated: false,
+    readmeCreated,
+    sketchCreated,
     ...(payload.batch === undefined ? {} : { batch: payload.batch }),
   };
 }
@@ -159,5 +209,10 @@ export function handleCompanionRequest(
     const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     return { ok: false, status: 400, error: issues.join("; ") };
   }
-  return { ok: true, status: 200, saved: writeCompanionProblem(repo, parsed.data, options) };
+  try {
+    return { ok: true, status: 200, saved: writeCompanionProblem(repo, parsed.data, options) };
+  } catch (error) {
+    if (!(error instanceof CompanionConflictError)) throw error;
+    return { ok: false, status: 400, error: error.message };
+  }
 }

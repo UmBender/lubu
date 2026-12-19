@@ -198,12 +198,18 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `attempt-stress`; não achar nada é um resultado normal, e `--force` tenta
   outras seeds. Sem `bwrap` falha antes de chamar o agente, e não combina com
   `--hint` nem `--no-verify`.
-- `lubu listen [--port <n>] [--path <dir>] [--once]` escuta o
-  **Competitive Companion** em `127.0.0.1` (porta padrão `10043`), cria a
-  pasta no layout `L8` (`contest/<site>/<contest>/`) ou `questions/<slug>/`,
-  salva os testes de exemplo em `samples/<problema>/<k>.in` e `<k>.out` e
-  cria um `writeup.md` com `video:` no cabeçalho se ainda não existir
-  (ADR-T18-1). Nunca sobrescreve arquivos de solução nem roda `git`.
+- `lubu listen [--port <n>] [--path <dir>] [--once] [--question]` escuta o
+  **Competitive Companion** em `127.0.0.1` (porta padrão `10043`). Um link
+  de contest (CF `contest`/`gym`, AtCoder, CodeChef) cria a pasta no layout
+  `L8` (`contest/<site>/<contest>/`), com os testes de exemplo em
+  `samples/<problema>/<k>.in` e `<k>.out` e um `writeup.md` com `video:` no
+  cabeçalho se ainda não existir (ADR-T18-1). O `/problemset/` do CF, os
+  outros judges e qualquer link com `--question` viram `questions/<slug>/`
+  (nome sem a letra), com `samples/main/` e um `README.md` com
+  `refs: "<url>"` se ainda não existir; um `README.md` com o link de outro
+  problema faz o listen recusar sem escrever nada (ADR-T21-1). Toda pasta
+  ganha um `sketch.draw` vazio se ainda não existir. Nunca sobrescreve
+  arquivos de solução nem roda `git`.
 - `lubu log [-n <n>] [--problem <id>]` lista as tentativas, da mais nova
   para a mais antiga, e o contest aberto.
 - `lubu fix list [--site <site>] [--method <método>]` (só lê) lista os
@@ -301,8 +307,9 @@ para corrigir ou apagar uma tentativa.
 - **O `~/comp` é só leitura**, com duas exceções explícitas:
   `lubu commit` (ADR-T11-1) pode fazer `git add -- <arquivos que listou>` e
   `git commit`, sempre com confirmação (ou `--yes`), nunca push, amend,
-  reset nem outra escrita; `lubu listen` (ADR-T18-1) pode criar
-  `samples/<problema>/*.in|.out` e um novo `writeup.md` (sem sobrescrever
+  reset nem outra escrita; `lubu listen` (ADR-T18-1, ADR-T21-1) pode criar
+  `samples/<problema>/*.in|.out` e um novo `writeup.md`, `README.md` ou
+  `sketch.draw` (sem sobrescrever
   arquivos existentes e sem rodar `git`). Nenhum outro comando escreve nele,
   e nenhum teste o toca.
 
