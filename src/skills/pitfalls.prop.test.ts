@@ -1,7 +1,14 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import type { Cause } from "../review/causes.ts";
+import { CAUSE_CODES } from "../store/schema.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
-import { scorePitfalls, type PitfallObservation } from "./pitfalls.ts";
+import {
+  applyCauses,
+  scorePitfalls,
+  type FailureCause,
+  type PitfallObservation,
+} from "./pitfalls.ts";
 
 const NOW = Date.UTC(2026, 11, 15, 12);
 const DAY_MS = 86_400_000;
@@ -26,6 +33,76 @@ const observationsArb: fc.Arbitrary<PitfallObservation[]> = fc
 
 const scoreOf = (observations: readonly PitfallObservation[], node: string): number =>
   scorePitfalls(observations, TAXONOMY, NOW).find((s) => s.nodeId === node)?.score ?? 0;
+
+const causeArb: fc.Arbitrary<Cause> = fc.oneof(
+  fc.constantFrom(...NODES).map((nodeId): Cause => ({ nodeId, code: null })),
+  fc.constantFrom(...CAUSE_CODES).map((code): Cause => ({ nodeId: null, code })),
+);
+
+/** At most one current cause per attempt, on attempts with and without evaluation. */
+const causesArb: fc.Arbitrary<FailureCause[]> = fc.uniqueArray(
+  fc.record({ attemptId: fc.integer({ min: 1, max: 12 }), cause: causeArb, date: dateArb }),
+  { selector: (c) => c.attemptId, maxLength: 12 },
+);
+
+/** A deterministic shuffle driven by the seed. */
+const shuffle = <T>(items: readonly T[], seed: number): T[] =>
+  items
+    .map((item, i) => ({ item, key: (i * 7919 + seed) % 1009 }))
+    .sort((a, b) => a.key - b.key)
+    .map((x) => x.item);
+
+describe("manual cause properties", () => {
+  it("applyCauses without causes leaves every score as before", () => {
+    fc.assert(
+      fc.property(observationsArb, (observations) => {
+        expect(scorePitfalls(applyCauses(observations, []), TAXONOMY, NOW)).toEqual(
+          scorePitfalls(observations, TAXONOMY, NOW),
+        );
+      }),
+    );
+  });
+
+  it("applyCauses counts each attempt at most once per pitfall", () => {
+    fc.assert(
+      fc.property(observationsArb, causesArb, (observations, causes) => {
+        // Arrange: the nodes each attempt stands for, one source per attempt
+        const expected = new Map<number, readonly string[]>(
+          observations.map((o) => [o.attemptId, o.nodeIds]),
+        );
+        for (const { attemptId, cause } of causes) {
+          if (cause.nodeId !== null) expected.set(attemptId, [cause.nodeId]);
+          else if (cause.code !== "unknown") expected.delete(attemptId);
+        }
+
+        // Act
+        const effective = applyCauses(observations, causes);
+        const stats = scorePitfalls(effective, TAXONOMY, NOW);
+
+        // Assert
+        expect(new Set(effective.map((o) => o.attemptId)).size).toBe(effective.length);
+        for (const node of NODES.filter((n) => TAXONOMY.nodes.has(n))) {
+          const attempts = [...expected.values()].filter((nodes) => nodes.includes(node)).length;
+          expect(stats.find((s) => s.nodeId === node)?.count ?? 0).toBe(attempts);
+        }
+      }),
+    );
+  });
+
+  it("applyCauses does not depend on the order of evaluations or causes", () => {
+    fc.assert(
+      fc.property(observationsArb, causesArb, fc.nat(), (observations, causes, seed) => {
+        expect(
+          scorePitfalls(
+            applyCauses(shuffle(observations, seed), shuffle(causes, seed)),
+            TAXONOMY,
+            NOW,
+          ),
+        ).toEqual(scorePitfalls(applyCauses(observations, causes), TAXONOMY, NOW));
+      }),
+    );
+  });
+});
 
 describe("pitfall score properties", () => {
   it("score one more occurrence never lowers any pitfall score", () => {

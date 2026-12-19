@@ -282,6 +282,18 @@ describe("lubu help", () => {
     expect(study.out).toContain("lubu skills --dimension pitfall");
   });
 
+  it("help skills, plan and study say that causes from lubu review count too", () => {
+    // Act
+    const skills = run(["help", "skills"]);
+    const plan = run(["help", "plan"]);
+    const study = run(["help", "study"]);
+
+    // Assert
+    expect(skills.out).toContain("lubu review");
+    expect(plan.out).toContain("lubu review");
+    expect(study.out).toContain("lubu review");
+  });
+
   it("help for standalone guides prints the workflow and exits zero", () => {
     // Act
     const question = run(["help", "question"]);
