@@ -27,6 +27,8 @@ import {
 } from "./committer.ts";
 import { loadImportRules } from "./config.ts";
 
+const TEMPLATE_WRITEUP = "---\nvideo:\n---\n\n## Experiência no contest\n\n## Soluções\n";
+
 const dirs: string[] = [];
 function repo(): string {
   const dir = mkdtempSync(join(tmpdir(), "lubu-commit-"));
@@ -208,6 +210,72 @@ describe("committer", () => {
     expect(changes.leftOut.map((f) => f.path)).not.toContain(
       "contest/codechef/START268B/notes.draw",
     );
+  });
+
+  it("pending changes given a template writeup and an empty draw leaves them out with warnings", () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("a"));
+    put(
+      dir,
+      "contest/cf/2297/writeup.md",
+      TEMPLATE_WRITEUP.replace("## Soluções", "## Soluções   ") + "\n\n",
+    );
+    put(dir, "contest/cf/2297/sketch.draw", "");
+    put(dir, "contest/cf/2297/blank.draw", "  \n");
+    put(dir, "contest/cf/2297/notes.draw", "diagram");
+
+    const changes = pendingChanges(dir, ENV, RULES);
+    const unit = changes.units.find((u) => u.unit === "contest/cf/2297");
+    const reason = (path: string) => changes.leftOut.find((f) => f.path === path)?.reason;
+
+    expect(unit?.files).toEqual(["contest/cf/2297/a.cpp", "contest/cf/2297/notes.draw"]);
+    expect(reason("contest/cf/2297/writeup.md")).toBe("default writeup: only the template");
+    expect(reason("contest/cf/2297/sketch.draw")).toBe("default draw: only the template");
+    expect(reason("contest/cf/2297/blank.draw")).toBe("default draw: only the template");
+    expect(unit?.warnings).toEqual([
+      "default draw left out: contest/cf/2297/blank.draw",
+      "default draw left out: contest/cf/2297/sketch.draw",
+      "default writeup left out: contest/cf/2297/writeup.md",
+    ]);
+  });
+
+  it("pending changes given a writeup without video keeps it and warns", () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("a"));
+    put(dir, "contest/cf/2297/writeup.md", TEMPLATE_WRITEUP + "\nGreedy on the prefix.\n");
+    put(dir, "contest/cf/2298/a.cpp", cpp("b"));
+    put(dir, "contest/cf/2298/writeup.md", "# Notas\nSem cabeçalho.\n");
+    put(dir, "contest/cf/2299/a.cpp", cpp("c"));
+    put(
+      dir,
+      "contest/cf/2299/writeup.md",
+      '---\nvideo: "https://example.org/v/1"\n---\n\nTexto.\n',
+    );
+
+    const changes = pendingChanges(dir, ENV, RULES);
+    const unit = (name: string) => changes.units.find((u) => u.unit === name);
+
+    expect(unit("contest/cf/2297")?.files).toContain("contest/cf/2297/writeup.md");
+    expect(unit("contest/cf/2297")?.warnings).toEqual([
+      "contest/cf/2297 has no video (video: is empty in writeup.md)",
+    ]);
+    expect(unit("contest/cf/2298")?.warnings).toEqual([
+      "contest/cf/2298 has no video (video: is empty in writeup.md)",
+    ]);
+    expect(unit("contest/cf/2299")?.files).toContain("contest/cf/2299/writeup.md");
+    expect(unit("contest/cf/2299")?.warnings).toEqual([]);
+  });
+
+  it("pending changes given a lone template writeup keeps the lone reason", () => {
+    const dir = repo();
+    put(dir, "contest/999/writeup.md", TEMPLATE_WRITEUP);
+    put(dir, "contest/999/sketch.draw", "");
+
+    const changes = pendingChanges(dir, ENV, RULES);
+    const reason = (path: string) => changes.leftOut.find((f) => f.path === path)?.reason;
+
+    expect(reason("contest/999/writeup.md")).toContain("no pending solution");
+    expect(reason("contest/999/sketch.draw")).toContain("no pending solution");
   });
 
   it("pending changes leaves lone writeup.md and draw files out", () => {
