@@ -149,7 +149,11 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   título de sempre e trailers git com os dados exatos (ADR-T11-2). Prepara
   só a fonte principal de cada problema, o `README.md`, o `writeup.md` e
   arquivos `*.draw` da unidade (ADR-T17-1); o resto aparece em `left out`,
-  com o motivo. No layout `L8` (`contest/<site>/<contest>/<problema>.<ext>`),
+  com o motivo. Um `writeup.md` só com o modelo do `lubu listen` e um
+  `*.draw` vazio ficam de fora com um aviso, e um `writeup.md` sem `video:`
+  avisa que a unidade está sem vídeo (ADR-T22-1); para escrever antes,
+  recuse a confirmação. Depois do commit, as notas padrão untracked que
+  ainda são só o modelo são apagadas (ADR-T24-1). No layout `L8` (`contest/<site>/<contest>/<problema>.<ext>`),
   infere site, contest e ids exatos direto do caminho. Pergunta o que falta
   e confirma cada commit
   (`--yes` não pergunta e falha se faltar algo); recusa se já houver algo
@@ -200,17 +204,67 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `attempt-stress`; não achar nada é um resultado normal, e `--force` tenta
   outras seeds. Sem `bwrap` falha antes de chamar o agente, e não combina com
   `--hint` nem `--no-verify`.
-- `lubu listen [--port <n>] [--path <dir>] [--once]` escuta o
-  **Competitive Companion** em `127.0.0.1` (porta padrão `10043`), cria a
-  pasta no layout `L8` (`contest/<site>/<contest>/`) ou `questions/<slug>/`,
-  salva os testes de exemplo em `samples/<problema>/<k>.in` e `<k>.out` e
-  cria um `writeup.md` com `video:` no cabeçalho se ainda não existir
-  (ADR-T18-1). Nunca sobrescreve arquivos de solução nem roda `git`.
+- `lubu listen [--port <n>] [--path <dir>] [--once] [--question]` escuta o
+  **Competitive Companion** em `127.0.0.1` (porta padrão `10043`). Um link
+  de contest (CF `contest`/`gym`, AtCoder, CodeChef) cria a pasta no layout
+  `L8` (`contest/<site>/<contest>/`), com os testes de exemplo em
+  `samples/<problema>/<k>.in` e `<k>.out` e um `writeup.md` com `video:` no
+  cabeçalho se ainda não existir (ADR-T18-1). O `/problemset/` do CF, os
+  outros judges e qualquer link com `--question` viram `questions/<slug>/`
+  (nome sem a letra), com `samples/main/` e um `README.md` com
+  `refs: "<url>"` se ainda não existir; um `README.md` com o link de outro
+  problema faz o listen recusar sem escrever nada (ADR-T21-1). Toda pasta
+  ganha um `sketch.draw` vazio se ainda não existir. Nunca sobrescreve
+  arquivos de solução nem roda `git`.
 - `lubu log [-n <n>] [--problem <id>]` lista as tentativas, da mais nova
   para a mais antiga, e o contest aberto.
+- `lubu fix list [--site <site>] [--method <método>]` (só lê) lista os
+  problemas provisórios `local:` que têm linha em `problem_lookup`, ou seja,
+  que ainda esperam identidade: id, site alvo, método da busca, nome do
+  contest, divisão, letra, nome e os `source_ref` das tentativas, ordenados
+  por site, método e id, com o total por site e método no fim. Um `local:`
+  sem a linha é local de verdade e não aparece. O banco não guarda por que o
+  `sync` não resolveu, então nenhum motivo é mostrado. É o grupo onde entram
+  os próximos reparos (T19e).
+- `lubu fix resolve <local-id> <alvo> [--dry-run] [--write-override
+  [--reason <texto>] [--overrides <arquivo>]]` liga um provisório
+  pendente ao problema real (ADR-T19c-1), só no banco, pelo mesmo caminho do
+  `sync judges`: move tentativas, rótulos e itens do plano, grava o alias com
+  fonte `lubu-fix`, sobe a confiança para `exact` e apaga o provisório e a
+  pendência, numa transação. O alvo é `<site>:<code>`, `2154B` ou a URL do
+  problema; se não existe no banco, é criado do `catalog_problem` ou com o
+  mínimo do id (nenhum contest é inventado). Recusa, sem alterar nada, um id
+  que não é `local:`, inexistente, já resolvido (diz em qual problema), sem
+  pendência ou um alvo `local:`. `--dry-run` mostra o que seria movido e não
+  grava. Não pede confirmação e não há como desfazer. Com `--write-override`
+  (ADR-T19e-1) acrescenta também a `data/comp-overrides.yaml` (ou ao
+  `--overrides`) uma entrada `path`/`problem`/`reason` por arquivo do comp
+  ligado ao provisório (`source_ref` relativo das tentativas `comp`, `commit`
+  e `submit`), para a identidade sobreviver a um banco recriado: edita o YAML
+  sem perder comentários, ordem nem entradas, não repete uma entrada igual,
+  recusa antes de mudar qualquer coisa um arquivo com outra identidade para o
+  mesmo caminho (ou sem nenhum arquivo do comp), e escreve o arquivo por
+  arquivo temporário e `rename` como último passo da transação, então uma
+  falha na escrita desfaz o banco. `--dry-run` lista as entradas; o arquivo
+  não é commitado.
+- `lubu fix label <problema> [<nó>…] [--secondary <nó>…] [--clear]` grava os
+  rótulos manuais de um problema (ADR-T19d-1), que vencem os de agente e de
+  judge (ADR-T03-3). Os nós posicionais são `primary` e os de `--secondary`
+  são `secondary`, com confiança 1; o comando declara o conjunto manual
+  inteiro, então substitui o anterior e só escreve a diferença, sem tocar nas
+  outras fontes. O id pode ser antigo (segue o `problem_alias`). Recusa, sem
+  gravar e nomeando o nó: nó inexistente, obsoleto, repetido, mais de 3
+  primárias numa dimensão, ou primária que é ancestral de outra primária.
+  Imprime os rótulos manuais antes e depois. Sem nós, só imprime os rótulos
+  por fonte; `--clear` apaga só os manuais.
 
 ## Como usar durante um contest
 
+0. Crie a pasta no layout `L8` (ADR-T17-1):
+   `contest/<site>/<contest>/<problema>.<ext>`, com o código do contest da
+   URL (`contest/cf/2297/a.cpp`, `contest/atcoder/abc488/a.cpp`), nunca o
+   número da rodada nem um número sequencial. `mkdir -p` ou `lubu listen`
+   (Competitive Companion, com os samples). Detalhes em `lubu help contest`.
 1. Antes de começar: `lubu contest start 2154` (ou a URL, ou
    `lubu contest start "treino de sabado"`; com `--virtual` se for
    virtual).
@@ -263,9 +317,11 @@ para corrigir ou apagar uma tentativa.
   banco nem nas fixtures; de um enunciado, guarda-se só o link e um resumo.
 - **O `~/comp` é só leitura**, com duas exceções explícitas:
   `lubu commit` (ADR-T11-1) pode fazer `git add -- <arquivos que listou>` e
-  `git commit`, sempre com confirmação (ou `--yes`), nunca push, amend,
-  reset nem outra escrita; `lubu listen` (ADR-T18-1) pode criar
-  `samples/<problema>/*.in|.out` e um novo `writeup.md` (sem sobrescrever
+  `git commit`, sempre com confirmação (ou `--yes`), e depois do commit
+  apagar as notas padrão untracked da unidade (ADR-T24-1), nunca push, amend,
+  reset nem outra escrita; `lubu listen` (ADR-T18-1, ADR-T21-1) pode criar
+  `samples/<problema>/*.in|.out` e um novo `writeup.md`, `README.md` ou
+  `sketch.draw` (sem sobrescrever
   arquivos existentes e sem rodar `git`). Nenhum outro comando escreve nele,
   e nenhum teste o toca.
 

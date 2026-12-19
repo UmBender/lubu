@@ -112,6 +112,10 @@ describe("lubu help", () => {
       ["skills"],
       ["plan"],
       ["estimate"],
+      ["fix"],
+      ["fix", "list"],
+      ["fix", "resolve"],
+      ["fix", "label"],
     ];
 
     // Act and Assert
@@ -123,6 +127,70 @@ describe("lubu help", () => {
       expect(viaHelp.out, path.join(" ")).toBe(viaFlag.out);
       expect(viaHelp.out, path.join(" ")).toContain("Examples:");
     }
+  });
+
+  it("help fix list shows its flags, the valid methods and that it only reads", () => {
+    // Act
+    const res = run(["help", "fix", "list"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("lubu fix list");
+    expect(res.out).toContain("lubu fix list --site cf");
+    expect(res.out).toContain("lubu fix list --method cses-name");
+    for (const word of ["--site", "--method", "cf-round", "problem_lookup", "only reads"]) {
+      expect(res.out).toContain(word);
+    }
+  });
+
+  it("help fix resolve shows its arguments, --dry-run and that there is no undo", () => {
+    // Act
+    const res = run(["help", "fix", "resolve"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("lubu fix resolve local:");
+    expect(res.out).toContain("--dry-run");
+    for (const word of ["<local-id>", "<target>", "lubu-fix", "no undo", "lubu fix list"]) {
+      expect(res.out).toContain(word);
+    }
+  });
+
+  it("help fix resolve shows --write-override, --reason and --overrides", () => {
+    // Act
+    const res = run(["help", "fix", "resolve"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain(
+      "lubu fix resolve local:cf-round-1065-div-3-a cf:2171A --write-override",
+    );
+    for (const word of ["--write-override", "--reason", "--overrides", "comp-overrides.yaml"]) {
+      expect(res.out).toContain(word);
+    }
+  });
+
+  it("help fix label shows its arguments, --secondary, --clear and the limits", () => {
+    // Act
+    const res = run(["help", "fix", "label"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("lubu fix label cf:2154B");
+    expect(res.out).toContain("--secondary");
+    expect(res.out).toContain("--clear");
+    for (const word of ["<problem-id>", "manual", "replaces", "3 primaries", "ancestor"]) {
+      expect(res.out).toContain(word);
+    }
+  });
+
+  it("help fix lists resolve and label among the repair tools", () => {
+    // Act
+    const res = run(["help", "fix"]);
+
+    // Assert
+    expect(res.out).toContain("lubu fix resolve");
+    expect(res.out).toContain("lubu fix label");
   });
 
   it("help contest explains live and virtual contest workflows", () => {
@@ -138,6 +206,66 @@ describe("lubu help", () => {
     expect(result.out).toContain("lubu contest stop");
     expect(result.out).toContain("lubu commit");
     expect(result.out).toContain("lubu sync judges");
+  });
+
+  it("help contest shows the L8 folder layout with a full example", () => {
+    // Act
+    const viaHelp = run(["help", "contest"]);
+    const viaCmd = run(["contest", "--help"]);
+
+    // Assert
+    expect(viaHelp.out).toContain("contest/<site>/<contest>/<problem>.<ext>");
+    expect(viaHelp.out).toContain("contest/cf/2297/a.cpp");
+    expect(viaHelp.out).toContain("d1.cpp");
+    expect(viaHelp.out).toContain("abc488");
+    expect(viaHelp.out).toContain("samples/a/1.in");
+    expect(viaHelp.out).toContain("writeup.md");
+    expect(viaHelp.out).toContain("notes.draw");
+    expect(viaHelp.out).toContain("brute.cpp");
+    expect(viaHelp.out).toContain("mkdir -p ~/comp/contest/cf/2297");
+    expect(viaHelp.out).toContain("lubu listen");
+    expect(viaHelp.out).toMatch(/^ {2}0\. /m);
+    expect(viaCmd.out).toContain("contest/<site>/<contest>/<problem>.<ext>");
+  });
+
+  it("help commit uses L8 paths in its contest examples", () => {
+    // Act
+    const result = run(["help", "commit"]);
+
+    // Assert
+    expect(result.out).toContain("lubu commit contest/cf/2154");
+    expect(result.out).toContain("lubu commit contest/atcoder/abc380");
+    expect(result.out).not.toMatch(/lubu commit (codeforces|atcoder)\//);
+  });
+
+  it("help listen shows the question flag", () => {
+    // Act
+    const result = run(["help", "listen"]);
+
+    // Assert
+    expect(result.out).toContain("--question");
+    expect(result.out).toContain("lubu listen --question");
+    expect(result.out).toContain("README.md");
+    expect(result.out).toContain("sketch.draw");
+  });
+
+  it("help commit explains default notes and the video warning", () => {
+    // Act
+    const result = run(["help", "commit"]);
+
+    // Assert
+    expect(result.out).toContain("only the template");
+    expect(result.out).toContain("empty *.draw");
+    expect(result.out).toContain("has no video");
+  });
+
+  it("help commit says default notes are deleted after the commit", () => {
+    // Act
+    const result = run(["help", "commit"]);
+
+    // Assert
+    expect(result.out).toContain("deleted after the commit");
+    expect(result.out).toContain("untracked");
   });
 
   it("help skills and the study guide show the pitfall dimension and the plan footer", () => {

@@ -126,6 +126,10 @@ const COMMAND_HELP: Readonly<Record<string, string>> = {
   "": renderGuidesFooter(),
 
   contest: `Workflow (live or virtual contest):
+  0. Create the contest folder in ~/comp (see "Folder layout" below):
+     mkdir -p ~/comp/contest/cf/2297
+     lubu listen        (or let Competitive Companion create it, with samples)
+
   1. Start the contest before submitting:
      lubu contest start 2154
      lubu contest start atcoder:abc380
@@ -144,6 +148,29 @@ const COMMAND_HELP: Readonly<Record<string, string>> = {
      lubu commit
      lubu sync judges
      lubu log
+
+Folder layout (L8): lubu reads site, contest and problem from the path alone
+  contest/<site>/<contest>/<problem>.<ext>
+
+  <site>     lowercase site id: cf, atcoder, codechef, gempro, cses, dmoj, ...
+  <contest>  the judge's contest code, as in its URL: 2297 (codeforces.com/
+             contest/2297), abc488 (AtCoder), START268B (CodeChef). Not the
+             round number (Round 1141) and not a sequential folder number.
+  <problem>  cf and atcoder: the problem letter in lowercase (a.cpp, d1.cpp);
+             other sites: the problem code (INCMEX.cpp)
+
+  Example: Codeforces Round 1141 (Div. 2), contest 2297
+    contest/cf/2297/a.cpp b.cpp c.cpp d1.cpp d2.cpp  one solution per problem
+    contest/cf/2297/samples/a/1.in, 1.out            samples (lubu listen)
+    contest/cf/2297/writeup.md, notes.draw           notes, committed with it
+    contest/cf/2297/gen.cpp, brute.cpp               helpers: not a letter,
+                                                     never committed
+  AtCoder ABC 488: contest/atcoder/abc488/a.cpp ... g.cpp
+
+  Then lubu commit needs no identity flags; only the title and date may need
+  them:
+    lubu commit contest/cf/2297 --name "codeforces round 1141 div.2"
+    lubu commit contest/cf/2297 --except writeup.md --date 2026-12-15
 
 Examples:
   lubu contest start 2154
@@ -189,18 +216,29 @@ Notes:
   commit: `Examples:
   lubu commit
   lubu commit --dry-run
-  lubu commit codeforces/2154 --site cf --contest 2154
-  lubu commit atcoder/abc380 --site atcoder --name "ABC 380" --virtual
+  lubu commit contest/cf/2297 --name "codeforces round 1141 div.2"
+  lubu commit contest/atcoder/abc380 --name "ABC 380" --virtual
+  lubu commit contest/cf/2154 --except writeup.md --date 2026-12-15
   lubu commit cses/two-knights --site cses --name "Two Knights" --link <url> --yes
   lubu commit gempro/lista1/a --site gempro --list "Lista 1" --name "A"
-  lubu commit codeforces/2154 --except debug.cpp --problem sol.cpp=cf:2154C
+  lubu commit contest/cf/2154 --problem sol.cpp=cf:2154C
 
 Notes:
   - Commits one unit at a time (contest, standalone question or list item) with
     standard subject and git trailers, staging the main sources, README.md,
     writeup.md and *.draw files.
   - In the L8 layout (contest/<site>/<contest>/<problem>.<ext>), infers site,
-    contest and exact problem ids directly from the path without flags.
+    contest and exact problem ids directly from the path without flags. See
+    "lubu help contest" for how to name the folder.
+  - A writeup.md with only the template of lubu listen and an empty *.draw
+    are left out with a warning ("default writeup left out: <path>"), also with
+    --yes. The untracked ones that still hold only the template are
+    deleted after the commit, so they do not pile up in git status (never on
+    --dry-run, a refused confirmation, a tracked file or a file named in
+    --except). To write them first, answer n to the confirmation, edit them
+    and run lubu commit again.
+  - A committed writeup.md with an empty video: in its header warns that the
+    unit has no video; it is committed anyway.
   - Refuses to run if there are already staged changes in ~/comp.
   - Records one AC attempt per committed problem without duplicating existing ACs.
   - Flags --name, --list, --contest, --virtual, --except, --problem and --link
@@ -352,16 +390,109 @@ Notes:
   - Supports agy (default: gemini-4-neon-high) and claude (default: opus, high;
     binary via LUBU_CLAUDE_BIN). Configure defaults in config.yaml under agents.eval.`,
 
+  fix: `Examples:
+  lubu fix list
+  lubu fix list --site cf
+  lubu fix resolve local:cf-round-1065-div-3-a cf:2171A
+  lubu fix label cf:2154B binary-search --secondary greedy
+
+Notes:
+  - Repair tools for what the import could not tell: lubu fix list shows the provisional
+    problems, lubu fix resolve ties one to its real problem, lubu fix label sets the
+    labels of a problem by hand.`,
+
+  "fix label": `Examples:
+  lubu fix label cf:2154B
+  lubu fix label cf:2154B binary-search idea-monotonicity
+  lubu fix label cf:2154B dp-classic --secondary greedy two-pointers
+  lubu fix label cf:2154B --secondary prefix-sums
+  lubu fix label cf:2154B --clear
+
+Notes:
+  - <problem-id> is <site>:<code>; an older id that has an alias (see lubu fix resolve)
+    works too. The nodes are ids of the taxonomy (lubu taxonomy), of any dimension:
+    subject, idea or pitfall. The ones listed first are primary, the ones after --secondary
+    are secondary. Both have confidence 1.
+  - You state the whole manual set of the problem: it replaces the manual labels it had
+    before, and writes only what changed. Labels from the agent and the judge tags are
+    never touched; the manual ones win over them when the skill model reads the labels.
+  - Refuses, changing nothing and naming the node: an unknown node, a deprecated one (the
+    message gives the replacement), a repeated one, more than 3 primaries in a dimension,
+    and a primary that is an ancestor of another primary. A secondary has no such limit.
+  - Prints the manual labels before and after, and how many rows were added and removed.
+  - Without nodes, prints the labels of the problem by source (manual, agent, judge-tag)
+    and writes nothing. --clear deletes only the manual labels, and takes no nodes.
+  - There is no way yet to deny a label of another source.`,
+
+  "fix resolve": `Examples:
+  lubu fix resolve local:cf-round-1065-div-3-a cf:2171A --dry-run
+  lubu fix resolve local:cf-round-1065-div-3-a cf:2171A
+  lubu fix resolve local:cf-round-1065-div-3-a cf:2171A --write-override --dry-run
+  lubu fix resolve local:cf-round-1065-div-3-a cf:2171A --write-override --reason "same statement"
+  lubu fix resolve local:cses-weird-algorithm cses:1068
+  lubu fix resolve local:round-189-b https://codeforces.com/contest/189/problem/B
+
+Notes:
+  - <local-id> is a provisional problem (see lubu fix list). <target> is the real one:
+    <site>:<code>, a number like 2171A, or the problem URL. Both go in full.
+  - Does what lubu sync judges does for a match it found: moves the attempts, labels and
+    plan items to the target, raises the identity to exact, records the alias with source
+    lubu-fix and deletes the provisional problem. Importing the comp again does not bring
+    it back.
+  - A target the database does not have is created: from catalog_problem when the catalog
+    has it, else with the data of its id (lubu sync judges fills the rest). No contest is
+    made up.
+  - Refuses, changing nothing, an id that is not local:, an unknown or already resolved
+    one, a local: problem without a lookup, and a local: target.
+  - --dry-run prints what would move and writes nothing.
+  - --write-override also appends to data/comp-overrides.yaml one entry (path, problem,
+    reason) for each comp file tied to the provisional problem (the relative source_ref
+    of its comp, commit and submit attempts), so the identity survives a database made
+    from scratch. Comments, order and the other entries stay as they are. The file is
+    written last, through a temporary file and a rename; if that fails, nothing changes
+    in the database. An equal entry is not repeated; an entry for the same file with
+    another identity refuses the command before anything changes; a problem with no comp
+    file is refused too. --reason <text> sets the reason (default: lubu fix resolve
+    <local-id>) and --overrides <file> picks another file. Both need --write-override.
+    The file is not committed.
+  - There is no undo. Without --write-override only the database changes.`,
+
+  "fix list": `Examples:
+  lubu fix list
+  lubu fix list --site cf
+  lubu fix list --method cses-name
+  lubu fix list --site cf --method cf-round
+
+Notes:
+  - Lists the provisional problems (local:<...>) that wait for an identity: the ones with
+    a problem_lookup row. A local: problem without it is really local and is not listed.
+  - Each line has the id, the site aimed at (- when unknown), the lookup method, the
+    contest name and division, the letter and the name; below it, the source_ref of
+    each attempt. The total per site and method comes last.
+  - --site takes cf, atcoder, cses, codechef, gempro, dmoj, spoj, kattis, qoj, uva,
+    usaco, vjudge or teamscode. --method takes cf-round, cses-name, codechef-contest,
+    problem-name, contest-name, gempro or manual. Another value fails with the list.
+  - The database does not keep why lubu sync judges left a problem unresolved, so no
+    reason is shown. The command only reads: it never changes a row.`,
+
   listen: `Examples:
   lubu listen
   lubu listen --once
   lubu listen --port 27121 --path ~/comp --once
+  lubu listen --question        (upsolve or practice: everything becomes a question)
 
 Notes:
   - Listens on 127.0.0.1 (default port 10043) for Competitive Companion POSTs.
-  - Creates the L8 folder (contest/<site>/<contest>/), saves samples under
-    samples/<problem>/<k>.in|.out and writes a writeup.md template (with video:)
-    if absent. Never overwrites existing solutions or runs git.`,
+  - Contest links (Codeforces contest/gym, AtCoder, CodeChef) create the L8
+    folder contest/<site>/<contest>/, with samples under samples/<problem>/
+    and a writeup.md template (with video:) if absent.
+  - Codeforces problemset links, other judges, and every link with --question
+    create questions/<slug>/ (name without the "C. " or "E - " letter), with
+    samples under samples/main/ and a README.md (title + refs: "<url>") if
+    absent, so lubu submit and lubu commit know the problem. A README.md that
+    already links another problem makes lubu listen refuse it, writing nothing.
+  - Every folder also gets an empty sketch.draw for the visual notes, if absent.
+  - Never creates or overwrites solution files and never runs git.`,
 };
 
 function findCommand(root: Command, path: readonly string[]): Command | null {

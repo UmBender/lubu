@@ -4,6 +4,7 @@
 export const COMPANION_URLS = {
   cfContest: "https://codeforces.com/contest/2293/problem/C1",
   cfProblemset: "https://codeforces.com/problemset/problem/2292/A",
+  cfContestA: "https://codeforces.com/contest/2292/problem/A",
   cfGym: "https://codeforces.com/gym/105000/problem/B",
   atcoderTask: "https://atcoder.jp/contests/abc488/tasks/abc488_e",
   atcoderOddTask: "https://atcoder.jp/contests/arc100/tasks/arc100_c",

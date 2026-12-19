@@ -47,6 +47,7 @@ import {
 } from "./capture.ts";
 import { commitCommand, compPath, type CommitOptions } from "./commit.ts";
 import { evalCommand, type EvalCliOptions } from "./eval.ts";
+import { registerFixCommands } from "./fix.ts";
 import {
   DEFAULT_LISTEN_PORT,
   listenCommand,
@@ -563,6 +564,7 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .option("--port <n>", `local port (default: ${DEFAULT_LISTEN_PORT})`)
     .option("-p, --path <dir>", "the comp repository (default: ~/comp)")
     .option("--once", "stop after the first problem or batch arrives")
+    .option("--question", "save every problem as a standalone question in questions/<slug>/")
     .action(async (options: ListenOptions, command: Command) => {
       try {
         await listenCommand(io, deps, options);
@@ -734,6 +736,8 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
         command.error((error as Error).message);
       }
     });
+
+  registerFixCommands(program, io, deps);
 
   registerHelpCommand(program, io);
   attachCommandHelp(program);

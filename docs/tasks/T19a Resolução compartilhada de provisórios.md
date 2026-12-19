@@ -1,7 +1,7 @@
 ---
 id: T19a
 title: Resolução compartilhada de provisórios
-status: review
+status: done
 wave: 1
 branch: task/T19a-shared-resolve
 depends_on: [T02, T04, T06]
@@ -107,3 +107,4 @@ Base: [[ADR-T02-2 Provisional problems for comp solutions]], [[ADR-T04-2 Resolvi
   `pnpm test:fuzz` verde. A propriedade nova fixa 50 casos, como a do
   `reconcile`, porque cria um banco por caso; o fuzz só troca a seed dela.
   Falta o dono conferir `lubu sync judges` no banco real.
+- 2026-12-17: integrada na `main` com `git merge --no-ff` e marcada como `done`.

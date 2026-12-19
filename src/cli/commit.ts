@@ -11,8 +11,10 @@ import {
 import {
   commitUnit,
   contestId,
+  deleteDefaultNotes,
   lastContestName,
   nextContestName,
+  noVideoWarning,
   pendingChanges,
   problemFor,
   StagedError,
@@ -104,7 +106,8 @@ async function field(context: Context, wanted: Field): Promise<string | null> {
 }
 
 type Planned =
-  { unit: string; plan: CommitPlan; files: string[] } | { unit: string; skipped: string };
+  | { unit: string; plan: CommitPlan; files: string[]; warnings: string[]; defaults: string[] }
+  | { unit: string; skipped: string };
 
 /** Without a needed field: `--yes` fails, a person skips the unit. */
 function missing(context: Context, unit: string, what: string): Planned {
@@ -130,11 +133,25 @@ function matching(flag: string, token: string, unit: PendingUnit, files: string[
 function selectFiles(
   unit: PendingUnit,
   options: CommitOptions,
-): { files: string[]; mains: PendingMain[]; ids: Map<string, string> } {
+): {
+  files: string[];
+  mains: PendingMain[];
+  ids: Map<string, string>;
+  warnings: string[];
+  defaults: string[];
+} {
+  // A default note is already left out, so --except on it is accepted (ADR-T22-1).
+  const excludable = [...unit.files, ...unit.defaults];
   const excluded = new Set(
-    (options.except ?? []).flatMap((token) => matching("--except", token, unit, unit.files)),
+    (options.except ?? []).flatMap((token) => matching("--except", token, unit, excludable)),
   );
   const files = unit.files.filter((path) => !excluded.has(path));
+  const keepsWriteup = files.some((path) => posix.basename(path) === "writeup.md");
+  const warnings = unit.warnings.filter((warning) =>
+    warning === noVideoWarning(unit.unit)
+      ? keepsWriteup
+      : ![...excluded].some((path) => warning.endsWith(`: ${path}`)),
+  );
   const mains = unit.mains.filter((m) => !excluded.has(m.layout.path));
   const paths = mains.map((m) => m.layout.path);
   const ids = new Map<string, string>();
@@ -147,7 +164,8 @@ function selectFiles(
     }
     for (const path of matching("--problem", pair.slice(0, equals), unit, paths)) ids.set(path, id);
   }
-  return { files, mains, ids };
+  const defaults = unit.defaults.filter((path) => !excluded.has(path));
+  return { files, mains, ids, warnings, defaults };
 }
 
 /** The contest every derived id agrees on, or null. */
@@ -176,7 +194,7 @@ async function knownId(
 /** Fills the plan of one unit from the path, the flags and the answers. */
 async function planUnit(context: Context, unit: PendingUnit): Promise<Planned> {
   const { options, repo, deps, solvedAt } = context;
-  const { files, mains, ids } = selectFiles(unit, options);
+  const { files, mains, ids, warnings, defaults } = selectFiles(unit, options);
   if (mains.length === 0) return { unit: unit.unit, skipped: "every solution is excluded" };
   const folder = posix.basename(unit.unit).replace(/_/g, " ");
 
@@ -251,7 +269,7 @@ async function planUnit(context: Context, unit: PendingUnit): Promise<Planned> {
     const issues = result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     throw new Error(`${unit.unit}: ${issues.join("; ")}`);
   }
-  return { unit: unit.unit, plan: result.data, files };
+  return { unit: unit.unit, plan: result.data, files, warnings, defaults };
 }
 
 const indent = (lines: readonly string[]): string =>
@@ -264,9 +282,10 @@ async function finish(io: Output, context: Context, planned: Planned): Promise<v
     io.out(`skipped ${planned.unit}: ${planned.skipped}\n`);
     return;
   }
-  const { unit, plan, files } = planned;
+  const { unit, plan, files, warnings, defaults } = planned;
   const message = buildCommitMessage(plan);
-  io.out(`\n${unit}\n${indent(files)}\n\n${indent(message.trimEnd().split("\n"))}\n\n`);
+  const warned = warnings.length === 0 ? "" : `${indent(warnings.map((w) => `warning: ${w}`))}\n`;
+  io.out(`\n${unit}\n${indent(files)}\n${warned}\n${indent(message.trimEnd().split("\n"))}\n\n`);
   if (options.dryRun === true) return;
   if (options.yes !== true && !YES.test(await ask(context, `commit ${unit}? [y/N] `))) {
     io.out(`skipped ${unit}: not confirmed\n`);
@@ -276,6 +295,9 @@ async function finish(io: Output, context: Context, planned: Planned): Promise<v
   const store = await context.store();
   const sha = commitUnit(repo, deps.env, files, message);
   io.out(`committed ${unit}\n`);
+  for (const { path, kind } of deleteDefaultNotes(repo, deps.env, defaults)) {
+    io.out(`deleted default ${kind}: ${path}\n`);
+  }
   try {
     const { added, present } = await recordCommit(
       { ...store, repo, env: deps.env, rules: context.rules, clock: deps.clock },

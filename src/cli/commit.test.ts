@@ -24,6 +24,8 @@ import { buildProgram, type ProgramDeps } from "./program.ts";
 const dirs: string[] = [];
 /** The temporary data folder of the test: `lubu commit` records attempts there. */
 let home = "";
+const TEMPLATE_WRITEUP = "---\nvideo:\n---\n\n## Experiência no contest\n\n## Soluções\n";
+
 function repo(): string {
   const dir = mkdtempSync(join(tmpdir(), "lubu-commit-cli-"));
   home = mkdtempSync(join(tmpdir(), "lubu-commit-data-"));
@@ -36,7 +38,13 @@ afterEach(() => {
 });
 
 /** Runs `lubu commit`; each question takes the next answer. */
-async function run(dir: string, args: string[], answers?: string[], cwd = dir) {
+async function run(
+  dir: string,
+  args: string[],
+  answers?: string[],
+  cwd = dir,
+  onAsk?: (question: string) => void,
+) {
   const io = { out: "", err: "" };
   const questions: string[] = [];
   const deps: ProgramDeps = {
@@ -51,6 +59,7 @@ async function run(dir: string, args: string[], answers?: string[], cwd = dir) {
       : {
           ask: (question: string) => {
             questions.push(question);
+            onAsk?.(question);
             return Promise.resolve(answers.shift() ?? "");
           },
         }),
@@ -525,6 +534,139 @@ describe("lubu commit", () => {
       "contest/codechef/START268B/notes.draw",
       "contest/codechef/START268B/writeup.md",
     ]);
+  });
+
+  it("commit given default notes warns before confirming and leaves them out", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
+    put(dir, "contest/cf/2297/writeup.md", TEMPLATE_WRITEUP);
+    put(dir, "contest/cf/2297/sketch.draw", "");
+
+    const dry = await run(dir, ["contest/cf/2297", "--dry-run", "--yes"]);
+    const refused = await run(dir, ["contest/cf/2297"], ["n"]);
+    const before = count(dir);
+    const done = await run(dir, ["contest/cf/2297", "--yes"]);
+
+    expect(dry.out).toContain("warning: default writeup left out: contest/cf/2297/writeup.md");
+    expect(dry.out).toContain("warning: default draw left out: contest/cf/2297/sketch.draw");
+    expect(refused.out.indexOf("warning: default writeup left out")).toBeGreaterThan(-1);
+    expect(refused.out.indexOf("warning: default writeup left out")).toBeLessThan(
+      refused.out.indexOf("skipped contest/cf/2297: not confirmed"),
+    );
+    expect(count(dir)).toBe(before + 1);
+    expect(done.code).toBe(0);
+    expect(done.out).toContain("warning: default draw left out: contest/cf/2297/sketch.draw");
+    const files = git(dir, "show", "--name-only", "--format=", "HEAD").trim().split("\n");
+    expect(files).toEqual(["contest/cf/2297/a.cpp"]);
+    expect(git(dir, "status", "--porcelain", "--untracked-files=all")).not.toContain(
+      "contest/cf/2297/sketch.draw",
+    );
+  });
+
+  it("commit given except on a default note or the writeup accepts it without warnings", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
+    put(dir, "contest/cf/2297/sketch.draw", "");
+    put(dir, "contest/cf/2298/a.cpp", cpp("cf-b"));
+    put(dir, "contest/cf/2298/writeup.md", "Greedy, no header.\n");
+
+    const draw = await run(dir, ["contest/cf/2297", "--except", "sketch.draw", "--yes"]);
+    const writeup = await run(dir, ["contest/cf/2298", "--except", "writeup.md", "--yes"]);
+
+    expect(draw.code).toBe(0);
+    expect(draw.out).not.toContain("warning:");
+    expect(writeup.code).toBe(0);
+    expect(writeup.out).not.toContain("warning:");
+    const files = git(dir, "show", "--name-only", "--format=", "HEAD").trim().split("\n");
+    expect(files).toEqual(["contest/cf/2298/a.cpp"]);
+  });
+
+  it("commit given default notes deletes them after committing", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
+    put(dir, "contest/cf/2297/writeup.md", TEMPLATE_WRITEUP);
+    put(dir, "contest/cf/2297/sketch.draw", "");
+    put(dir, "contest/cf/2297/notes.draw", "diagram");
+
+    const result = await run(dir, ["contest/cf/2297"], ["", "", "y"]);
+    expect(result.questions.at(-1)).toBe("commit contest/cf/2297? [y/N] ");
+
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("deleted default draw: contest/cf/2297/sketch.draw");
+    expect(result.out).toContain("deleted default writeup: contest/cf/2297/writeup.md");
+    expect(existsSync(join(dir, "contest/cf/2297/sketch.draw"))).toBe(false);
+    expect(existsSync(join(dir, "contest/cf/2297/writeup.md"))).toBe(false);
+    expect(existsSync(join(dir, "contest/cf/2297/notes.draw"))).toBe(true);
+    expect(git(dir, "status", "--porcelain", "--untracked-files=all")).not.toContain(
+      "contest/cf/2297",
+    );
+  });
+
+  it("commit given default notes and a dry run or a refusal keeps them", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
+    put(dir, "contest/cf/2297/writeup.md", TEMPLATE_WRITEUP);
+    put(dir, "contest/cf/2297/sketch.draw", "");
+
+    const dry = await run(dir, ["contest/cf/2297", "--dry-run", "--yes"]);
+    const refused = await run(dir, ["contest/cf/2297"], ["", "", "n"]);
+
+    expect(refused.out).toContain("skipped contest/cf/2297: not confirmed");
+    expect(dry.out).not.toContain("deleted default");
+    expect(refused.out).not.toContain("deleted default");
+    expect(existsSync(join(dir, "contest/cf/2297/sketch.draw"))).toBe(true);
+    expect(existsSync(join(dir, "contest/cf/2297/writeup.md"))).toBe(true);
+  });
+
+  it("commit given a tracked default writeup or an excepted draw keeps them", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
+    put(dir, "contest/cf/2297/writeup.md", "---\nvideo: https://example.org/v/1\n---\n");
+    await run(dir, ["contest/cf/2297", "--yes"]);
+    put(dir, "contest/cf/2297/b.cpp", cpp("cf-b"));
+    put(dir, "contest/cf/2297/writeup.md", TEMPLATE_WRITEUP);
+    put(dir, "contest/cf/2297/sketch.draw", "");
+
+    const result = await run(dir, ["contest/cf/2297", "--except", "sketch.draw", "--yes"]);
+
+    expect(result.code).toBe(0);
+    expect(result.out).not.toContain("deleted default");
+    expect(readFileSync(join(dir, "contest/cf/2297/writeup.md"), "utf8")).toBe(TEMPLATE_WRITEUP);
+    expect(existsSync(join(dir, "contest/cf/2297/sketch.draw"))).toBe(true);
+    expect(git(dir, "status", "--porcelain")).not.toContain(" D ");
+  });
+
+  it("commit given a default note edited before confirming keeps it", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
+    put(dir, "contest/cf/2297/sketch.draw", "");
+
+    const result = await run(dir, ["contest/cf/2297"], ["", "", "y"], dir, (question) => {
+      if (question.startsWith("commit "))
+        put(dir, "contest/cf/2297/sketch.draw", "drawn while waiting");
+    });
+
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("committed contest/cf/2297");
+    expect(result.out).not.toContain("deleted default");
+    expect(readFileSync(join(dir, "contest/cf/2297/sketch.draw"), "utf8")).toBe(
+      "drawn while waiting",
+    );
+  });
+
+  it("commit given a writeup without video warns and commits it", async () => {
+    const dir = repo();
+    put(dir, "contest/cf/2297/a.cpp", cpp("cf-a"));
+    put(dir, "contest/cf/2297/writeup.md", TEMPLATE_WRITEUP + "\nGreedy.\n");
+
+    const result = await run(dir, ["contest/cf/2297", "--yes"]);
+
+    expect(result.code).toBe(0);
+    expect(result.out).toContain(
+      "warning: contest/cf/2297 has no video (video: is empty in writeup.md)",
+    );
+    const files = git(dir, "show", "--name-only", "--format=", "HEAD").trim().split("\n");
+    expect(files).toEqual(["contest/cf/2297/a.cpp", "contest/cf/2297/writeup.md"]);
   });
 
   it("commit given L8 cf and atcoder contests infers exact ids and contest trailers", async () => {
