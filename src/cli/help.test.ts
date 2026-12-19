@@ -208,6 +208,17 @@ describe("lubu help", () => {
     expect(result.out).toContain("lubu sync judges");
   });
 
+  it("help listen shows the question flag", () => {
+    // Act
+    const result = run(["help", "listen"]);
+
+    // Assert
+    expect(result.out).toContain("--question");
+    expect(result.out).toContain("lubu listen --question");
+    expect(result.out).toContain("README.md");
+    expect(result.out).toContain("sketch.draw");
+  });
+
   it("help skills and the study guide show the pitfall dimension and the plan footer", () => {
     // Act
     const skills = run(["help", "skills"]);

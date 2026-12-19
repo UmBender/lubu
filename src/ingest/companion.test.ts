@@ -13,6 +13,7 @@ import {
   type CompanionPayload,
 } from "./companion.ts";
 import { loadImportRules } from "./config.ts";
+import { readmeLink } from "./identity.ts";
 
 const dirs: string[] = [];
 function tempDir(prefix: string): string {
@@ -123,6 +124,130 @@ describe("companion", () => {
       "https://example.org/my-video",
     );
     expect(readFileSync(join(unitDir, "c1.cpp"), "utf8")).toBe("// my solution\n");
+  });
+
+  it("companion target given a codeforces problemset link strips the letter from the slug", () => {
+    // Act
+    const got = targetForCompanion(COMPANION_URLS.cfProblemset, "C. Two Movies");
+
+    // Assert
+    expect(got).toEqual({ unit: "questions/two-movies", problem: "main" });
+  });
+
+  it("companion target in question mode sends every judge to a question folder", () => {
+    // Arrange
+    const q = { question: true };
+
+    // Act & Assert
+    expect(targetForCompanion(COMPANION_URLS.cfContest, "C1. Two Movies", q)).toEqual({
+      unit: "questions/two-movies",
+      problem: "main",
+    });
+    expect(targetForCompanion(COMPANION_URLS.cfGym, "B. Gym Thing", q)).toEqual({
+      unit: "questions/gym-thing",
+      problem: "main",
+    });
+    expect(targetForCompanion(COMPANION_URLS.atcoderTask, "E - Tree Walk", q)).toEqual({
+      unit: "questions/tree-walk",
+      problem: "main",
+    });
+    expect(targetForCompanion(COMPANION_URLS.codechefContest, "Inc Mex", q)).toEqual({
+      unit: "questions/inc-mex",
+      problem: "main",
+    });
+    expect(targetForCompanion(COMPANION_URLS.csesTask, "Advertisement", q)).toEqual({
+      unit: "questions/advertisement",
+      problem: "main",
+    });
+    expect(targetForCompanion(COMPANION_URLS.cfContest, "C1. Foo", { question: false })).toEqual({
+      unit: "contest/cf/2293",
+      problem: "c1",
+    });
+  });
+
+  it("companion writer in a question folder creates the readme once and no writeup", () => {
+    // Arrange
+    const repo = tempDir("lubu-comp-companion-question-");
+    const payload = samplePayload({ name: "C1. Two Movies" });
+
+    // Act
+    const first = writeCompanionProblem(repo, payload, { question: true });
+    const unitDir = join(repo, "questions/two-movies");
+    writeFileSync(
+      join(unitDir, "README.md"),
+      readFileSync(join(unitDir, "README.md"), "utf8") + "my notes\n",
+    );
+    const second = writeCompanionProblem(repo, payload, { question: true });
+    const contest = writeCompanionProblem(repo, samplePayload());
+
+    // Assert
+    expect(first.unit).toBe("questions/two-movies");
+    expect(first.readmeCreated).toBe(true);
+    expect(first.writeupCreated).toBe(false);
+    expect(second.readmeCreated).toBe(false);
+    const readme = readFileSync(join(unitDir, "README.md"), "utf8");
+    expect(readme.startsWith("# Two Movies\n")).toBe(true);
+    expect(readme).toContain(`refs: "${COMPANION_URLS.cfContest}"`);
+    expect(readme).toContain("## Solução");
+    expect(readme).toContain("my notes");
+    expect(readmeLink(readme)).toBe(COMPANION_URLS.cfContest);
+    expect(existsSync(join(unitDir, "writeup.md"))).toBe(false);
+    expect(readFileSync(join(unitDir, "samples/main/2.in"), "utf8")).toBe("1\n5\n");
+    expect(contest.readmeCreated).toBe(false);
+    expect(existsSync(join(repo, "contest/cf/2293/README.md"))).toBe(false);
+  });
+
+  it("companion request handler given a question folder of another problem rejects it untouched", () => {
+    // Arrange
+    const repo = tempDir("lubu-comp-companion-clash-");
+    const unitDir = join(repo, "questions/two-movies");
+    writeCompanionProblem(
+      repo,
+      samplePayload({ name: "C. Two Movies", url: COMPANION_URLS.cfProblemset }),
+    );
+    const body = JSON.stringify(
+      samplePayload({
+        name: "Two Movies",
+        url: COMPANION_URLS.csesTask,
+        tests: [{ input: "9\n", output: "9\n" }],
+      }),
+    );
+
+    // Act
+    const res = handleCompanionRequest(repo, body, { question: true });
+
+    // Assert
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.status).toBe(400);
+      expect(res.error).toContain("questions/two-movies");
+      expect(res.error).toContain(COMPANION_URLS.cfProblemset);
+    }
+    expect(readFileSync(join(unitDir, "samples/main/1.in"), "utf8")).toBe("2\n1 2\n");
+    expect(readFileSync(join(unitDir, "README.md"), "utf8")).toContain(COMPANION_URLS.cfProblemset);
+  });
+
+  it("companion writer creates an empty sketch.draw once in contest and question folders", () => {
+    // Arrange
+    const repo = tempDir("lubu-comp-companion-sketch-");
+    const contestDir = join(repo, "contest/cf/2293");
+
+    // Act
+    const contest = writeCompanionProblem(repo, samplePayload());
+    writeFileSync(join(contestDir, "sketch.draw"), '{"shapes":[1]}');
+    writeFileSync(join(contestDir, "notes.draw"), "old");
+    const again = writeCompanionProblem(repo, samplePayload());
+    const question = writeCompanionProblem(repo, samplePayload({ name: "A. Solo" }), {
+      question: true,
+    });
+
+    // Assert
+    expect(contest.sketchCreated).toBe(true);
+    expect(again.sketchCreated).toBe(false);
+    expect(readFileSync(join(contestDir, "sketch.draw"), "utf8")).toBe('{"shapes":[1]}');
+    expect(readFileSync(join(contestDir, "notes.draw"), "utf8")).toBe("old");
+    expect(question.sketchCreated).toBe(true);
+    expect(readFileSync(join(repo, "questions/solo/sketch.draw"), "utf8")).toBe("");
   });
 
   it("companion request handler rejects invalid JSON and schema violations with 400", () => {

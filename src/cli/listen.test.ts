@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CommanderError } from "commander";
@@ -137,5 +137,29 @@ describe("lubu listen", () => {
     expect(single.statuses).toEqual([200]);
     expect(continuous.code).toBe(0);
     expect(continuous.statuses).toEqual([200, 200]);
+  });
+
+  it("listen command with question saves a codeforces contest link as a question", async () => {
+    // Arrange
+    const repo = tempDir("lubu-listen-question-");
+    const body = JSON.stringify({
+      name: "C1. Two Movies",
+      group: "Codeforces",
+      url: COMPANION_URLS.cfContest,
+      tests: [{ input: "1\n", output: "2\n" }],
+    });
+
+    // Act
+    const res = await runListen(["--path", repo, "--question", "--once"], [body]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.statuses).toEqual([200]);
+    expect(res.out).toContain(
+      "saved questions/two-movies/samples/main (1 sample(s)) + README.md + sketch.draw",
+    );
+    expect(readFileSync(join(repo, "questions/two-movies/samples/main/1.in"), "utf8")).toBe("1\n");
+    expect(existsSync(join(repo, "questions/two-movies/README.md"))).toBe(true);
+    expect(existsSync(join(repo, "contest/cf/2293"))).toBe(false);
   });
 });
