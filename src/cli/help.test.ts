@@ -208,6 +208,36 @@ describe("lubu help", () => {
     expect(result.out).toContain("lubu sync judges");
   });
 
+  it("help contest shows the L8 folder layout with a full example", () => {
+    // Act
+    const viaHelp = run(["help", "contest"]);
+    const viaCmd = run(["contest", "--help"]);
+
+    // Assert
+    expect(viaHelp.out).toContain("contest/<site>/<contest>/<problem>.<ext>");
+    expect(viaHelp.out).toContain("contest/cf/2297/a.cpp");
+    expect(viaHelp.out).toContain("d1.cpp");
+    expect(viaHelp.out).toContain("abc488");
+    expect(viaHelp.out).toContain("samples/a/1.in");
+    expect(viaHelp.out).toContain("writeup.md");
+    expect(viaHelp.out).toContain("notes.draw");
+    expect(viaHelp.out).toContain("brute.cpp");
+    expect(viaHelp.out).toContain("mkdir -p ~/comp/contest/cf/2297");
+    expect(viaHelp.out).toContain("lubu listen");
+    expect(viaHelp.out).toMatch(/^ {2}0\. /m);
+    expect(viaCmd.out).toContain("contest/<site>/<contest>/<problem>.<ext>");
+  });
+
+  it("help commit uses L8 paths in its contest examples", () => {
+    // Act
+    const result = run(["help", "commit"]);
+
+    // Assert
+    expect(result.out).toContain("lubu commit contest/cf/2154");
+    expect(result.out).toContain("lubu commit contest/atcoder/abc380");
+    expect(result.out).not.toMatch(/lubu commit (codeforces|atcoder)\//);
+  });
+
   it("help skills and the study guide show the pitfall dimension and the plan footer", () => {
     // Act
     const skills = run(["help", "skills"]);
