@@ -1,7 +1,7 @@
 ---
 id: T12a
 title: Tabelas de causa e de releitura
-status: review
+status: done
 wave: 2
 branch: task/T12a-review-schema
 depends_on: [T19a]
@@ -102,3 +102,4 @@ Base: [[Captura local das tentativas]] (C4 e C5), [[ADR-T03-2 SQLite data model]
   `pnpm coverage` verde, sem limiar acusado, e `pnpm test:fuzz` verde. O
   passo de qualidade não teve commit próprio, porque o lint, o formato e os
   limiares já estavam em ordem desde o `chore(T12a)` de 2026-12-16.
+- 2026-12-19 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
