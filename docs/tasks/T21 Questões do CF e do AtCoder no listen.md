@@ -1,7 +1,7 @@
 ---
 id: T21
 title: Questões do CF e do AtCoder no listen
-status: review
+status: done
 wave: 0
 branch: task/T21-listen-questions
 depends_on: [T18]
@@ -108,3 +108,4 @@ Decisão: [[ADR-T21-1 Questions from Codeforces and AtCoder in lubu listen]].
   fora do escopo. Sem commit de qualidade (nada a refatorar). Gates:
   `pnpm check` verde (1089 testes), `pnpm coverage` verde sem mudança de
   limiar.
+- 2026-12-19 — Integrada na `main` com `git merge --no-ff` e marcada como `done` (conflito em `src/cli/help.test.ts` com a T20, resolvido mantendo os testes das duas).
