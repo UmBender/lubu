@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { fixedClock } from "../core/clock.ts";
 import { CF_SITE_URL } from "../judges/codeforces.ts";
 import { CSES_SITE_URL } from "../judges/cses.ts";
+import { recordRecall } from "../review/recalls.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadPendingPlan, reconcilePlanCompletions, saveNewPlan, skipPlanItem } from "./store.ts";
 import type { SelectedPlanItem } from "./types.ts";
@@ -152,10 +153,10 @@ describe("plan store", () => {
 
     const rows = await db.selectFrom("plan_item").selectAll().orderBy("id").execute();
     expect(rows.map((r) => [r.problem_id, r.status, r.generator_version])).toEqual([
-      ["cf:2000C", "expired", 2],
-      ["cses:1639", "expired", 2],
-      ["cf:2150D", "expired", 2],
-      ["cf:2150D", "pending", 2],
+      ["cf:2000C", "expired", 3],
+      ["cses:1639", "expired", 3],
+      ["cf:2150D", "expired", 3],
+      ["cf:2150D", "pending", 3],
     ]);
   });
 
@@ -268,6 +269,78 @@ describe("plan store", () => {
     expect(row.status).toBe("done");
     expect(row.completed_by_attempt_id).toBe(firstAc.id);
     expect(row.completed_at).toBe("2026-11-22T12:00:00.000Z");
+  });
+
+  it("reconcilePlanCompletions completes a pending review item on a new AC even when recalls exist", async () => {
+    // Arrange
+    const db = await freshDb();
+    await db
+      .insertInto("problem")
+      .values({
+        id: "cf:1600C",
+        site: "cf",
+        code: "1600C",
+        name: "Recall Target",
+        created_at: "2026-10-01T00:00:00.000Z",
+        updated_at: "2026-10-01T00:00:00.000Z",
+      })
+      .execute();
+    await recordRecall(
+      { db, clock: fixedClock(Date.parse("2026-10-15T10:00:00.000Z")) },
+      { problemId: "cf:1600C", planItemId: null, result: "remembered", note: null },
+    );
+    await saveNewPlan(
+      db,
+      [
+        {
+          candidate: {
+            kind: "review",
+            problemId: "cf:1600C",
+            nodeId: null,
+            name: "Recall Target",
+            url: null,
+            rating: 1900,
+            practiceEstimate: 1800,
+            failuresBeforeAc: 1,
+            slow: null,
+            stage: 1,
+            intervalDays: 21,
+            lastAcAt: "2026-10-15T10:00:00.000Z",
+            lastRecall: { result: "remembered", at: "2026-10-15T10:00:00.000Z" },
+            dueAt: "2026-11-05T10:00:00.000Z",
+            seed: null,
+          },
+          reason: "review reason",
+          priority: 1,
+          dueAt: "2026-11-05T10:00:00.000Z",
+        },
+      ],
+      fixedClock(Date.parse("2026-11-20T10:00:00.000Z")),
+    );
+    const newAc = await db
+      .insertInto("attempt")
+      .values({
+        problem_id: "cf:1600C",
+        origin: "cf-api",
+        verdict: "AC",
+        submitted_at: "2026-11-21T10:00:00.000Z",
+        submitted_at_precision: "exact",
+        created_at: "2026-11-21T10:00:00.000Z",
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+
+    // Act
+    const completed = await reconcilePlanCompletions(db);
+
+    // Assert
+    expect(completed).toHaveLength(1);
+    expect(completed[0]).toMatchObject({
+      kind: "review",
+      problemId: "cf:1600C",
+      attemptId: newAc.id,
+      completedAt: "2026-11-21T10:00:00.000Z",
+    });
   });
 
   it("skipPlanItem marks a pending item skipped and rejects unknown or non-pending ids", async () => {

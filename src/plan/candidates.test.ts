@@ -13,6 +13,7 @@ import {
   type ParticipationFact,
   type ReviewAttemptFact,
   type ReviewProblemFact,
+  type ReviewRecallFact,
 } from "./candidates.ts";
 
 const TAXONOMY = loadTaxonomy();
@@ -536,6 +537,222 @@ describe("review candidates", () => {
 
     // Assert
     expect(candidates.map((c) => [c.problemId, c.rating])).toEqual([["gempro:10", 1600]]);
+  });
+
+  it("review candidates advance on remembered, reset to 7d on forgot, and graduate after 180d remembered", () => {
+    // Arrange
+    const problem = (code: string): ReviewProblemFact => ({
+      id: `cf:${code}`,
+      site: "cf",
+      code,
+      name: `P ${code}`,
+      url: `${CF_SITE_URL}/contest/10/problem/${code}`,
+      difficulty: 2000,
+      difficultyScale: "cf-rating",
+    });
+    const problems = [
+      problem("10A"),
+      problem("10B"),
+      problem("10C"),
+      problem("10D"),
+      problem("10E"),
+      problem("10F"),
+    ];
+    const attempts: ReviewAttemptFact[] = [
+      { id: 1, problemId: "cf:10A", verdict: "WA", submittedAt: daysAgo(31), precision: "exact" },
+      { id: 2, problemId: "cf:10A", verdict: "AC", submittedAt: daysAgo(30), precision: "exact" },
+      { id: 3, problemId: "cf:10B", verdict: "WA", submittedAt: daysAgo(36), precision: "exact" },
+      { id: 4, problemId: "cf:10B", verdict: "AC", submittedAt: daysAgo(35), precision: "exact" },
+      { id: 5, problemId: "cf:10C", verdict: "WA", submittedAt: daysAgo(121), precision: "exact" },
+      { id: 6, problemId: "cf:10C", verdict: "AC", submittedAt: daysAgo(120), precision: "exact" },
+      { id: 7, problemId: "cf:10D", verdict: "WA", submittedAt: daysAgo(121), precision: "exact" },
+      { id: 8, problemId: "cf:10D", verdict: "AC", submittedAt: daysAgo(120), precision: "exact" },
+      { id: 9, problemId: "cf:10E", verdict: "WA", submittedAt: daysAgo(401), precision: "exact" },
+      { id: 10, problemId: "cf:10E", verdict: "AC", submittedAt: daysAgo(400), precision: "exact" },
+      { id: 11, problemId: "cf:10F", verdict: "WA", submittedAt: daysAgo(401), precision: "exact" },
+      { id: 12, problemId: "cf:10F", verdict: "AC", submittedAt: daysAgo(400), precision: "exact" },
+    ];
+    const recalls: ReviewRecallFact[] = [
+      // 10A: remembered 20d ago -> stage 1 (21d), not due yet.
+      { id: 1, problemId: "cf:10A", result: "remembered", createdAt: daysAgo(20) },
+      // 10B: remembered 22d ago -> stage 1 (21d), due 1d ago.
+      { id: 2, problemId: "cf:10B", result: "remembered", createdAt: daysAgo(22) },
+      // 10C: two remembered then forgot 10d ago -> reset to stage 0 (7d), due 3d ago.
+      { id: 3, problemId: "cf:10C", result: "remembered", createdAt: daysAgo(110) },
+      { id: 4, problemId: "cf:10C", result: "remembered", createdAt: daysAgo(85) },
+      { id: 5, problemId: "cf:10C", result: "forgot", createdAt: daysAgo(10) },
+      // 10D: remembered then forgot 5d ago -> reset to stage 0 (7d), not due yet.
+      { id: 6, problemId: "cf:10D", result: "remembered", createdAt: daysAgo(110) },
+      { id: 7, problemId: "cf:10D", result: "forgot", createdAt: daysAgo(5) },
+      // 10E: remembered through all 4 intervals (7, 21, 60, 180) + extra remembered -> graduated.
+      { id: 8, problemId: "cf:10E", result: "remembered", createdAt: daysAgo(390) },
+      { id: 9, problemId: "cf:10E", result: "remembered", createdAt: daysAgo(365) },
+      { id: 10, problemId: "cf:10E", result: "remembered", createdAt: daysAgo(300) },
+      { id: 11, problemId: "cf:10E", result: "remembered", createdAt: daysAgo(100) },
+      { id: 12, problemId: "cf:10E", result: "remembered", createdAt: daysAgo(50) },
+      // 10F: graduated on 4 remembered, then forgot 8d ago -> back at stage 0 (7d), due 1d ago.
+      { id: 13, problemId: "cf:10F", result: "remembered", createdAt: daysAgo(390) },
+      { id: 14, problemId: "cf:10F", result: "remembered", createdAt: daysAgo(365) },
+      { id: 15, problemId: "cf:10F", result: "remembered", createdAt: daysAgo(300) },
+      { id: 16, problemId: "cf:10F", result: "remembered", createdAt: daysAgo(100) },
+      { id: 17, problemId: "cf:10F", result: "forgot", createdAt: daysAgo(8) },
+    ];
+
+    // Act
+    const candidates = reviewCandidates({
+      problems,
+      attempts,
+      completedReviewAttemptIds: new Set(),
+      recalls,
+      csesRatings: new Map(),
+      agentEstimates: new Map(),
+      slowSolves: new Map(),
+      practiceEstimate: 1800,
+      nowMs: NOW,
+    });
+
+    // Assert: due order (most recent due first, ties by problemId): 10B (1d), 10F (1d), 10C (3d).
+    expect(candidates.map((c) => [c.problemId, c.stage, c.intervalDays])).toEqual([
+      ["cf:10B", 1, 21],
+      ["cf:10F", 0, 7],
+      ["cf:10C", 0, 7],
+    ]);
+    expect(candidates[0]?.lastAcAt).toBe(daysAgo(22));
+    expect(candidates[0]?.lastRecall).toEqual({ result: "remembered", at: daysAgo(22) });
+    expect(candidates[1]?.lastAcAt).toBe(daysAgo(8));
+    expect(candidates[1]?.lastRecall).toEqual({ result: "forgot", at: daysAgo(8) });
+    expect(candidates[2]?.lastAcAt).toBe(daysAgo(10));
+    expect(candidates[2]?.lastRecall).toEqual({ result: "forgot", at: daysAgo(10) });
+  });
+
+  it("review candidates merge ACs and recalls by time with AC before recall on ties, count early recalls, and ignore recalls before first AC", () => {
+    // Arrange
+    const problem = (code: string): ReviewProblemFact => ({
+      id: `cf:${code}`,
+      site: "cf",
+      code,
+      name: `P ${code}`,
+      url: `${CF_SITE_URL}/contest/20/problem/${code}`,
+      difficulty: 2000,
+      difficultyScale: "cf-rating",
+    });
+    const problems = [
+      problem("20A"),
+      problem("20B"),
+      problem("20C"),
+      problem("20D"),
+      problem("20E"),
+    ];
+    const attempts: ReviewAttemptFact[] = [
+      // 20A: recall 15d ago is before first AC 10d ago -> ignored, stays stage 0 (7d).
+      { id: 1, problemId: "cf:20A", verdict: "WA", submittedAt: daysAgo(20), precision: "exact" },
+      { id: 2, problemId: "cf:20A", verdict: "AC", submittedAt: daysAgo(10), precision: "exact" },
+      // 20B: early recall 2d after AC still counts -> stage 1 (21d), due 6d ago.
+      { id: 3, problemId: "cf:20B", verdict: "WA", submittedAt: daysAgo(30), precision: "exact" },
+      { id: 4, problemId: "cf:20B", verdict: "AC", submittedAt: daysAgo(29), precision: "exact" },
+      // 20C: tie at 90d ago between due AC and remembered recall -> AC first (stage 1), then recall (stage 2, 60d).
+      { id: 5, problemId: "cf:20C", verdict: "WA", submittedAt: daysAgo(100), precision: "exact" },
+      { id: 6, problemId: "cf:20C", verdict: "AC", submittedAt: daysAgo(99), precision: "exact" },
+      { id: 7, problemId: "cf:20C", verdict: "AC", submittedAt: daysAgo(90), precision: "exact" },
+      // 20D: remembered at 110d (stage 1, 21d), then due AC at 80d (stage 2, 60d) -> anchor is 80d, lastRecall stays 110d.
+      { id: 8, problemId: "cf:20D", verdict: "WA", submittedAt: daysAgo(120), precision: "exact" },
+      { id: 9, problemId: "cf:20D", verdict: "AC", submittedAt: daysAgo(119), precision: "exact" },
+      { id: 10, problemId: "cf:20D", verdict: "AC", submittedAt: daysAgo(80), precision: "exact" },
+      // 20E: two recalls at same timestamp 10d ago -> id 1 (remembered) before id 2 (forgot) => stage 0 (7d).
+      { id: 11, problemId: "cf:20E", verdict: "WA", submittedAt: daysAgo(50), precision: "exact" },
+      { id: 12, problemId: "cf:20E", verdict: "AC", submittedAt: daysAgo(49), precision: "exact" },
+    ];
+    const recalls: ReviewRecallFact[] = [
+      { id: 10, problemId: "cf:20A", result: "remembered", createdAt: daysAgo(15) },
+      { id: 11, problemId: "cf:20A", result: "remembered", createdAt: "not-a-date" },
+      { id: 12, problemId: "cf:20B", result: "remembered", createdAt: daysAgo(27) },
+      { id: 13, problemId: "cf:20C", result: "remembered", createdAt: daysAgo(90) },
+      { id: 14, problemId: "cf:20D", result: "remembered", createdAt: daysAgo(110) },
+      // Out of id order on purpose to verify id tie-break.
+      { id: 2, problemId: "cf:20E", result: "forgot", createdAt: daysAgo(10) },
+      { id: 1, problemId: "cf:20E", result: "remembered", createdAt: daysAgo(10) },
+    ];
+
+    // Act
+    const candidates = reviewCandidates({
+      problems,
+      attempts,
+      completedReviewAttemptIds: new Set(),
+      recalls,
+      csesRatings: new Map(),
+      agentEstimates: new Map(),
+      slowSolves: new Map(),
+      practiceEstimate: 1800,
+      nowMs: NOW,
+    });
+    const byId = new Map(candidates.map((c) => [c.problemId, c]));
+
+    // Assert
+    expect(byId.get("cf:20A")).toMatchObject({
+      stage: 0,
+      intervalDays: 7,
+      lastAcAt: daysAgo(10),
+      lastRecall: null,
+    });
+    expect(byId.get("cf:20B")).toMatchObject({
+      stage: 1,
+      intervalDays: 21,
+      lastAcAt: daysAgo(27),
+      lastRecall: { result: "remembered", at: daysAgo(27) },
+    });
+    expect(byId.get("cf:20C")).toMatchObject({
+      stage: 2,
+      intervalDays: 60,
+      lastAcAt: daysAgo(90),
+      lastRecall: { result: "remembered", at: daysAgo(90) },
+    });
+    expect(byId.get("cf:20D")).toMatchObject({
+      stage: 2,
+      intervalDays: 60,
+      lastAcAt: daysAgo(80),
+      lastRecall: { result: "remembered", at: daysAgo(110) },
+    });
+    expect(byId.get("cf:20E")).toMatchObject({
+      stage: 0,
+      intervalDays: 7,
+      lastAcAt: daysAgo(10),
+      lastRecall: { result: "forgot", at: daysAgo(10) },
+    });
+  });
+
+  it("review candidates with empty recalls match candidates without recalls", () => {
+    // Arrange
+    const base = {
+      problems: [
+        {
+          id: "cf:30A",
+          site: "cf",
+          code: "30A",
+          name: "Task A",
+          url: `${CF_SITE_URL}/contest/30/problem/A`,
+          difficulty: 1900,
+          difficultyScale: "cf-rating",
+        },
+      ],
+      attempts: [
+        { id: 1, problemId: "cf:30A", verdict: "WA", submittedAt: daysAgo(12), precision: "exact" },
+        { id: 2, problemId: "cf:30A", verdict: "AC", submittedAt: daysAgo(10), precision: "exact" },
+      ],
+      completedReviewAttemptIds: new Set<number>(),
+      csesRatings: new Map<string, number>(),
+      agentEstimates: new Map<string, number>(),
+      slowSolves: new Map(),
+      practiceEstimate: 1800,
+      nowMs: NOW,
+    };
+
+    // Act
+    const omitted = reviewCandidates(base);
+    const empty = reviewCandidates({ ...base, recalls: [] });
+
+    // Assert
+    expect(empty).toEqual(omitted);
+    expect(empty[0]?.lastRecall).toBeNull();
   });
 });
 

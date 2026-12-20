@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { fixedClock } from "../core/clock.ts";
+import { recordRecall } from "../review/recalls.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import { generatePlan } from "./plan.ts";
@@ -176,7 +177,7 @@ describe("generatePlan", () => {
     expect(first).toEqual(second);
     expect(first.items.map((i) => i.candidate.kind)).toContain("upsolve");
     expect(first.items.map((i) => i.candidate.kind)).toContain("review");
-    expect(first.generatorVersion).toBe(2);
+    expect(first.generatorVersion).toBe(3);
     expect(first.items.map((i) => i.candidate.kind)).toContain("new-problem");
     expect(
       await db.selectFrom("plan_item").selectAll().where("status", "=", "pending").execute(),
@@ -246,5 +247,59 @@ describe("generatePlan", () => {
     // Assert
     const review = plan.items.find((i) => i.candidate.problemId === "gempro:x");
     expect(review?.candidate).toMatchObject({ kind: "review", rating: 1500 });
+  });
+
+  it("generatePlan reads problem_recall entries and updates review schedule and reason", async () => {
+    // Arrange
+    const db = await seededDb();
+    await recordRecall(
+      { db, clock: fixedClock(Date.parse("2026-11-18T12:00:00.000Z")) },
+      { problemId: "cf:2000A", planItemId: null, result: "remembered", note: null },
+    );
+
+    // Act & Assert: 9d after remembered (< 21d) -> not due yet.
+    const notDue = await generatePlan({
+      db,
+      taxonomy: TAXONOMY,
+      clock: fixedClock(Date.parse("2026-11-27T12:00:00.000Z")),
+      settings: DEFAULT_PLAN_SETTINGS,
+    });
+    expect(notDue.items.find((i) => i.candidate.problemId === "cf:2000A")).toBeUndefined();
+
+    // 22d after remembered (>= 21d) -> due at stage 1 (21d) and reason cites the recall.
+    const afterRemembered = await generatePlan({
+      db,
+      taxonomy: TAXONOMY,
+      clock: fixedClock(Date.parse("2026-12-10T12:00:00.000Z")),
+      settings: DEFAULT_PLAN_SETTINGS,
+    });
+    const rev1 = afterRemembered.items.find((i) => i.candidate.problemId === "cf:2000A");
+    expect(rev1?.candidate).toMatchObject({
+      kind: "review",
+      stage: 1,
+      intervalDays: 21,
+      lastRecall: { result: "remembered", at: "2026-11-18T12:00:00.000Z" },
+    });
+    expect(rev1?.reason).toContain("last recall: remembered on 2026-11-18");
+
+    // Recording forgot resets to 7d from the forgot date.
+    await recordRecall(
+      { db, clock: fixedClock(Date.parse("2026-12-11T12:00:00.000Z")) },
+      { problemId: "cf:2000A", planItemId: null, result: "forgot", note: "blanked on dp state" },
+    );
+    const afterForgot = await generatePlan({
+      db,
+      taxonomy: TAXONOMY,
+      clock: fixedClock(Date.parse("2026-12-19T12:00:00.000Z")),
+      settings: DEFAULT_PLAN_SETTINGS,
+    });
+    const rev2 = afterForgot.items.find((i) => i.candidate.problemId === "cf:2000A");
+    expect(rev2?.candidate).toMatchObject({
+      kind: "review",
+      stage: 0,
+      intervalDays: 7,
+      lastRecall: { result: "forgot", at: "2026-12-11T12:00:00.000Z" },
+    });
+    expect(rev2?.reason).toContain("last recall: forgot on 2026-12-11");
   });
 });
