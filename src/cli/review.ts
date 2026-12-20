@@ -19,7 +19,7 @@ export interface ReviewOptions {
   note?: string;
 }
 
-/** `lubu review [target] [--list | --attempt <id> --cause <c> [--note <t>]]`. */
+/** `lubu review [target] [--list | --attempt <id> --cause|--fix <c> [--note <t>]]`. */
 export async function reviewCommand(
   io: Output,
   deps: ProgramDeps,
@@ -27,16 +27,27 @@ export async function reviewCommand(
   options: ReviewOptions,
 ): Promise<void> {
   const hasFlagMode =
-    options.attempt !== undefined || options.cause !== undefined || options.note !== undefined;
+    options.attempt !== undefined ||
+    options.cause !== undefined ||
+    options.fix !== undefined ||
+    options.note !== undefined;
   if (options.list === true && hasFlagMode) {
-    throw new Error("--list cannot be used with --attempt, --cause or --note");
+    throw new Error("--list cannot be used with --attempt, --cause, --fix or --note");
+  }
+  if (options.cause !== undefined && options.fix !== undefined) {
+    throw new Error("--cause and --fix cannot be used together");
   }
   if (hasFlagMode) {
     if (target !== undefined) {
-      throw new Error("a target cannot be used with --attempt, --cause or --note");
+      throw new Error("a target cannot be used with --attempt, --cause, --fix or --note");
     }
-    if (options.attempt === undefined || options.cause === undefined) {
-      throw new Error("--attempt, --cause and --note require both --attempt and --cause");
+    if (
+      options.attempt === undefined ||
+      (options.cause === undefined && options.fix === undefined)
+    ) {
+      throw new Error(
+        "--attempt, --cause, --fix and --note require --attempt with --cause or --fix",
+      );
     }
   }
   const ask = options.list === true || hasFlagMode ? undefined : deps.ask;
@@ -51,30 +62,36 @@ export async function reviewCommand(
   const db = openDatabase(dataPaths(dataDir).db);
   try {
     await migrateToLatest(db);
-    if (options.attempt !== undefined && options.cause !== undefined) {
+    const singleCause = options.cause ?? options.fix;
+    if (options.attempt !== undefined && singleCause !== undefined) {
+      const role = options.fix !== undefined ? "fix" : "failure";
       const row = await db
         .selectFrom("attempt")
         .select(["id", "verdict"])
         .where("id", "=", options.attempt)
         .executeTakeFirst();
       if (row === undefined) throw new Error(`unknown attempt #${options.attempt}`);
-      if (!FAILURES.has(row.verdict)) {
+      if (role === "failure" && !FAILURES.has(row.verdict)) {
         throw new Error(`attempt #${options.attempt} is not a failure (${row.verdict})`);
       }
+      if (role === "fix" && row.verdict !== "AC") {
+        throw new Error(`attempt #${options.attempt} is not an AC (${row.verdict})`);
+      }
       const taxonomy = loadTaxonomy();
-      const parsed = resolveCauseInput(options.cause, taxonomy);
+      const parsed = resolveCauseInput(singleCause, taxonomy);
       if (!parsed.ok) throw new Error(parsed.message);
       const noteRaw = options.note?.trim() ?? "";
       await recordCause(
         { db, taxonomy, clock: deps.clock },
         {
           attemptId: row.id,
-          role: "failure",
+          role,
           cause: parsed.id,
           note: noteRaw === "" ? null : noteRaw,
         },
       );
-      io.out(`saved ${parsed.id} for attempt #${row.id}\n`);
+      const prefix = role === "fix" ? "saved fix" : "saved";
+      io.out(`${prefix} ${parsed.id} for attempt #${row.id}\n`);
       return;
     }
 
