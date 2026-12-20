@@ -947,13 +947,12 @@ describe("lubu program", () => {
     const deps = { ...DEPS, env: { LUBU_HOME: home } };
     await runAsync(["sync", "judges", "--only", "codeforces,cses"], deps);
 
-    // Act
+    // Act & Assert
     const dry = await runAsync(["plan", "--dry-run"], deps);
-    const created = await runAsync(["plan", "--new"], deps);
-
-    // Assert
     expect(dry.code).toBe(0);
     expect(existsSync(join(vault, "Propostas"))).toBe(false);
+
+    const created = await runAsync(["plan", "--new"], deps);
     expect(created.code).toBe(0);
     const files = readdirSync(join(vault, "Propostas"));
     expect(files).toHaveLength(1);
