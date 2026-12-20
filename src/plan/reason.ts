@@ -34,7 +34,11 @@ export function formatReason(candidate: PlanCandidate): string {
         const { minutes, thresholdMinutes } = candidate.slow;
         causes.push(`slow solve (${r(minutes)} min, own p75 ${r(thresholdMinutes)} min)`);
       }
-      return `review (${candidate.intervalDays}d after ${candidate.lastAcAt.slice(0, 10)}): ${causes.join(", ")}; rating ${candidate.rating} vs practice ${r(candidate.practiceEstimate)}`;
+      const recallPart =
+        candidate.lastRecall !== undefined && candidate.lastRecall !== null
+          ? `; last recall: ${candidate.lastRecall.result} on ${candidate.lastRecall.at.slice(0, 10)}`
+          : "";
+      return `review (${candidate.intervalDays}d after ${candidate.lastAcAt.slice(0, 10)}): ${causes.join(", ")}${recallPart}; rating ${candidate.rating} vs practice ${r(candidate.practiceEstimate)}`;
     }
     case "new-problem": {
       const topic = candidate.nodeId === null ? "" : `, topic ${candidate.nodeId}`;

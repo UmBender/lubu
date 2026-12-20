@@ -154,6 +154,45 @@ describe("formatReason", () => {
     expect(formatReason(onlySlow)).toContain("slow solve (52 min, own p75 31 min)");
   });
 
+  it("reason for review cites last recall when present and stays unchanged when absent", () => {
+    // Arrange
+    const base: ReviewCandidate = {
+      kind: "review",
+      problemId: "cf:1500E",
+      nodeId: null,
+      name: "Hard Task",
+      url: `${CF_SITE_URL}/contest/1500/problem/E`,
+      rating: 1700,
+      practiceEstimate: 1900,
+      failuresBeforeAc: 1,
+      slow: null,
+      stage: 1,
+      intervalDays: 21,
+      lastAcAt: "2026-10-30T10:00:00.000Z",
+      dueAt: "2026-11-20T10:00:00.000Z",
+      seed: null,
+    };
+    const withoutRecall = formatReason(base);
+    const nullRecall = formatReason({ ...base, lastRecall: null });
+    const remembered = formatReason({
+      ...base,
+      lastRecall: { result: "remembered", at: "2026-10-30T10:00:00.000Z" },
+    });
+    const forgot = formatReason({
+      ...base,
+      stage: 0,
+      intervalDays: 7,
+      lastAcAt: "2026-11-12T08:00:00.000Z",
+      lastRecall: { result: "forgot", at: "2026-11-12T08:00:00.000Z" },
+    });
+
+    // Assert
+    expect(nullRecall).toBe(withoutRecall);
+    expect(withoutRecall).not.toContain("last recall");
+    expect(remembered).toContain("last recall: remembered on 2026-10-30");
+    expect(forgot).toContain("last recall: forgot on 2026-11-12");
+  });
+
   it("reason for new problem names rating practice estimate and topic when present", () => {
     // Arrange
     const withNode: NewProblemCandidate = {

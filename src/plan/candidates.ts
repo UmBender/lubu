@@ -11,6 +11,7 @@ import {
 } from "../skills/recommend.ts";
 import { mapTag } from "../taxonomy/taxonomy.ts";
 import type { Taxonomy } from "../taxonomy/types.ts";
+import type { RecallResult } from "../store/schema.ts";
 import type { SlowSolve } from "./slow.ts";
 import {
   REVIEW_INTERVALS_DAYS,
@@ -21,6 +22,7 @@ import {
   WEAK_TOPIC_MIN_SIGMA,
   type NewProblemCandidate,
   type ReviewCandidate,
+  type ReviewLastRecall,
   type UpsolveCandidate,
   type WeakTopicCandidate,
 } from "./types.ts";
@@ -80,10 +82,18 @@ export interface ReviewAttemptFact {
   precision: string | null;
 }
 
+export interface ReviewRecallFact {
+  id: number;
+  problemId: string;
+  result: RecallResult;
+  createdAt: string;
+}
+
 export interface ReviewInput {
   problems: readonly ReviewProblemFact[];
   attempts: readonly ReviewAttemptFact[];
   completedReviewAttemptIds: ReadonlySet<number>;
+  recalls?: readonly ReviewRecallFact[];
   csesRatings: ReadonlyMap<string, number>;
   /** Latest agent estimate per problem id (ADR-T13-1). */
   agentEstimates: ReadonlyMap<string, number>;
@@ -353,6 +363,16 @@ export function weakTopicCandidates(input: WeakTopicInput): WeakTopicCandidate[]
   return results;
 }
 
+type ReviewEvent =
+  | { kind: "ac"; id: number; at: string; ms: number }
+  | { kind: "recall"; id: number; at: string; ms: number; result: RecallResult };
+
+function pushReviewEvent(map: Map<string, ReviewEvent[]>, problemId: string, event: ReviewEvent) {
+  const list = map.get(problemId);
+  if (list === undefined) map.set(problemId, [event]);
+  else list.push(event);
+}
+
 export function reviewCandidates(input: ReviewInput): ReviewCandidate[] {
   const outcomes = problemOutcomes(
     input.attempts.map((a) => ({
@@ -363,18 +383,35 @@ export function reviewCandidates(input: ReviewInput): ReviewCandidate[] {
     })),
   );
   const outcomeById = new Map(outcomes.map((o) => [o.problemId, o]));
-  const acsByProblem = new Map<string, { id: number; submittedAt: string; ms: number }[]>();
+  const eventsByProblem = new Map<string, ReviewEvent[]>();
   for (const a of input.attempts) {
     if (a.verdict !== "AC") continue;
     const ms = parseIsoMs(a.submittedAt);
     if (ms === null || a.submittedAt === null) continue;
-    const list = acsByProblem.get(a.problemId);
-    const fact = { id: a.id, submittedAt: a.submittedAt, ms };
-    if (list === undefined) acsByProblem.set(a.problemId, [fact]);
-    else list.push(fact);
+    pushReviewEvent(eventsByProblem, a.problemId, {
+      kind: "ac",
+      id: a.id,
+      at: a.submittedAt,
+      ms,
+    });
   }
-  for (const list of acsByProblem.values()) {
-    list.sort((a, b) => (a.ms !== b.ms ? a.ms - b.ms : a.id - b.id));
+  for (const recall of input.recalls ?? []) {
+    const ms = parseIsoMs(recall.createdAt);
+    if (ms === null) continue;
+    pushReviewEvent(eventsByProblem, recall.problemId, {
+      kind: "recall",
+      id: recall.id,
+      at: recall.createdAt,
+      ms,
+      result: recall.result,
+    });
+  }
+  for (const list of eventsByProblem.values()) {
+    list.sort((a, b) => {
+      if (a.ms !== b.ms) return a.ms - b.ms;
+      if (a.kind !== b.kind) return a.kind === "ac" ? -1 : 1;
+      return a.id - b.id;
+    });
   }
 
   const results: { candidate: ReviewCandidate; dueMs: number }[] = [];
@@ -395,25 +432,46 @@ export function reviewCandidates(input: ReviewInput): ReviewCandidate[] {
     const slow = input.slowSolves.get(problem.id) ?? null;
     if (outcome.failures === 0 && slow === null) continue;
 
-    let lastAcMs = parseIsoMs(outcome.date);
-    if (lastAcMs === null) continue;
-    let lastAcAt = outcome.date;
+    const firstAcMs = parseIsoMs(outcome.date);
+    if (firstAcMs === null) continue;
+    let anchorMs = firstAcMs;
+    let anchorAt = outcome.date;
     let stage = 0;
+    let lastRecall: ReviewLastRecall | null = null;
 
-    for (const ac of acsByProblem.get(problem.id) ?? []) {
-      if (ac.ms <= lastAcMs) continue;
-      const interval = REVIEW_INTERVALS_DAYS[stage];
-      if (interval === undefined) break;
-      if (input.completedReviewAttemptIds.has(ac.id) || ac.ms >= lastAcMs + interval * DAY_MS) {
-        stage++;
-        lastAcMs = ac.ms;
-        lastAcAt = ac.submittedAt;
+    for (const event of eventsByProblem.get(problem.id) ?? []) {
+      if (event.kind === "ac") {
+        if (event.ms <= anchorMs) continue;
+        const interval = REVIEW_INTERVALS_DAYS[stage];
+        if (interval === undefined) continue;
+        if (
+          input.completedReviewAttemptIds.has(event.id) ||
+          event.ms >= anchorMs + interval * DAY_MS
+        ) {
+          stage++;
+          anchorMs = event.ms;
+          anchorAt = event.at;
+        }
+      } else {
+        if (event.ms < firstAcMs) continue;
+        if (event.result === "forgot") {
+          stage = 0;
+          anchorMs = event.ms;
+          anchorAt = event.at;
+          lastRecall = { result: "forgot", at: event.at };
+        } else {
+          if (REVIEW_INTERVALS_DAYS[stage] === undefined) continue;
+          stage++;
+          anchorMs = event.ms;
+          anchorAt = event.at;
+          lastRecall = { result: "remembered", at: event.at };
+        }
       }
     }
 
     const intervalDays = REVIEW_INTERVALS_DAYS[stage];
     if (intervalDays === undefined) continue;
-    const dueMs = lastAcMs + intervalDays * DAY_MS;
+    const dueMs = anchorMs + intervalDays * DAY_MS;
     if (input.nowMs < dueMs) continue;
 
     results.push({
@@ -429,7 +487,8 @@ export function reviewCandidates(input: ReviewInput): ReviewCandidate[] {
         slow,
         stage,
         intervalDays,
-        lastAcAt,
+        lastAcAt: anchorAt,
+        lastRecall,
         dueAt: new Date(dueMs).toISOString(),
         seed: null,
       },

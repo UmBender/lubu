@@ -893,7 +893,7 @@ describe("lubu program", () => {
     expect(before.code).toBe(0);
     expect(before.out).toContain("no pending plan items");
     expect(dry.code).toBe(0);
-    expect(dry.out).toContain("study plan v2");
+    expect(dry.out).toContain("study plan v3");
     expect(dry.out).toContain("candidates:");
     expect(dry.out).toContain("dry run: nothing was written");
     expect(created.code).toBe(0);

@@ -1,5 +1,6 @@
 import type { Kysely } from "kysely";
 import { isoNow, type Clock } from "../core/clock.ts";
+import { listRecalls } from "../review/recalls.ts";
 import { csesRatings, problemDifficulty, type CsesTaskStat } from "../skills/difficulty.ts";
 import { computeSkills } from "../skills/model.ts";
 import type { CatalogEntry } from "../skills/recommend.ts";
@@ -46,40 +47,49 @@ export async function generatePlan(options: GeneratePlanOptions): Promise<PlanGe
   const generatedAt = isoNow(clock);
   const skills = await computeSkills({ db, taxonomy, clock, dryRun: true });
 
-  const [contests, participations, problems, attempts, catalog, completedReviews, estimates] =
-    await Promise.all([
-      db.selectFrom("contest").select(["id", "name", "starts_at"]).execute(),
-      db.selectFrom("participation").select(["id", "contest_id", "mode", "started_at"]).execute(),
-      db
-        .selectFrom("problem")
-        .select(["id", "site", "code", "name", "url", "difficulty", "difficulty_scale"])
-        .execute(),
-      db
-        .selectFrom("attempt")
-        .select([
-          "id",
-          "problem_id",
-          "participation_id",
-          "verdict",
-          "submitted_at",
-          "submitted_at_precision",
-        ])
-        .execute(),
-      db.selectFrom("catalog_problem").selectAll().execute(),
-      db
-        .selectFrom("plan_item")
-        .select("completed_by_attempt_id")
-        .where("kind", "=", "review")
-        .where("status", "=", "done")
-        .where("completed_by_attempt_id", "is not", null)
-        .execute(),
-      db
-        .selectFrom("difficulty_estimate")
-        .select(["problem_id", "rating"])
-        .orderBy("created_at")
-        .orderBy("id")
-        .execute(),
-    ]);
+  const [
+    contests,
+    participations,
+    problems,
+    attempts,
+    catalog,
+    completedReviews,
+    estimates,
+    recalls,
+  ] = await Promise.all([
+    db.selectFrom("contest").select(["id", "name", "starts_at"]).execute(),
+    db.selectFrom("participation").select(["id", "contest_id", "mode", "started_at"]).execute(),
+    db
+      .selectFrom("problem")
+      .select(["id", "site", "code", "name", "url", "difficulty", "difficulty_scale"])
+      .execute(),
+    db
+      .selectFrom("attempt")
+      .select([
+        "id",
+        "problem_id",
+        "participation_id",
+        "verdict",
+        "submitted_at",
+        "submitted_at_precision",
+      ])
+      .execute(),
+    db.selectFrom("catalog_problem").selectAll().execute(),
+    db
+      .selectFrom("plan_item")
+      .select("completed_by_attempt_id")
+      .where("kind", "=", "review")
+      .where("status", "=", "done")
+      .where("completed_by_attempt_id", "is not", null)
+      .execute(),
+    db
+      .selectFrom("difficulty_estimate")
+      .select(["problem_id", "rating"])
+      .orderBy("created_at")
+      .orderBy("id")
+      .execute(),
+    listRecalls(db),
+  ]);
 
   const cfCatalog: CatalogEntry[] = [];
   const csesCatalog: CsesCatalogEntry[] = [];
@@ -203,6 +213,7 @@ export async function generatePlan(options: GeneratePlanOptions): Promise<PlanGe
       precision: a.submitted_at_precision,
     })),
     completedReviewAttemptIds,
+    recalls,
     csesRatings: csesRatingMap,
     agentEstimates,
     slowSolves: slow,
