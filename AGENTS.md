@@ -116,7 +116,12 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `lubu eval` apontou nas minhas tentativas (ADR-T07e-1): contagem de
   tentativas, pontuação com meia-vida de 6 meses pela data da tentativa
   (só a avaliação mais nova de cada uma) e a última data. Não é rating:
-  não grava snapshot, e `--min-evidence` filtra pela contagem.
+  não grava snapshot, e `--min-evidence` filtra pela contagem. A causa
+  `failure` mais nova que eu registrar numa tentativa (`attempt_cause`) vence
+  a avaliação dela (ADR-T12g-1): um nó `pit-*` substitui as armadilhas,
+  `misread`, `wrong-idea` e `implementation` não contam nada e `unknown`
+  mantém a avaliação; havendo causa manual, cada linha separa `manual` de
+  `eval`. O rodapé do `lubu plan` usa a mesma contagem.
 - `lubu plan [--new] [--skip <id>] [--dry-run] [--report]` gera e
   acompanha um plano de estudos determinístico em `plan_item` a partir do
   modelo de habilidade (ADR-T10-1, ADR-T10-2): por padrão 10 itens (4 upsolve com

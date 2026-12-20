@@ -11,8 +11,10 @@ import { fixedClock } from "../core/clock.ts";
 import { promptProblemIds } from "../agents/classify/prompt.ts";
 import { promptEstimateProblemIds } from "../agents/difficulty/prompt.ts";
 import type { AgentCall, AgentResult, AgentRunner } from "../agents/runner.ts";
+import { recordCause } from "../review/causes.ts";
 import { storeCode } from "../store/code-store.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
+import { loadTaxonomy } from "../taxonomy/load.ts";
 
 /** Answers every problem of a call with one valid labelling; remembers the models. */
 function labellingRunner(models: string[] = []): AgentRunner {
@@ -823,6 +825,48 @@ describe("lubu program", () => {
       expect(result.out).toContain(footer);
       expect(result.out).not.toContain("pit-precision");
     }
+  });
+
+  it("skills and plan count manual causes with the evaluations", async () => {
+    // Arrange: attempt 1 is corrected, attempt 3 stays unknown, attempt 4 was never evaluated
+    const home = tempDir();
+    await seedEvaluations(home);
+    const db = openDatabase(join(home, "lubu.db"));
+    const attempt = await db
+      .insertInto("attempt")
+      .values({
+        problem_id: "cf:1A",
+        origin: "cf-api",
+        verdict: "WA",
+        submitted_at: "2026-11-20T00:00:00.000Z",
+        submitted_at_precision: "exact",
+        created_at: "x",
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    const causeDeps = { db, taxonomy: loadTaxonomy(), clock: DEPS.clock };
+    for (const [attemptId, cause] of [
+      [1, "pit-precision"],
+      [3, "unknown"],
+      [attempt.id, "pit-precision"],
+    ] as const) {
+      await recordCause(causeDeps, { attemptId, role: "failure", cause, note: null });
+    }
+    await db.destroy();
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+
+    // Act
+    const skills = await runAsync(["skills", "--dimension", "pitfall"], deps);
+    const plan = await runAsync(["plan"], deps);
+
+    // Assert
+    expect(skills.err).toBe("");
+    expect(skills.out).toContain("(2 attempts: 2 manual, 0 eval, last 2026-11-20)");
+    expect(skills.out).toContain("(2 attempts: 0 manual, 2 eval, last 2026-11-10)");
+    expect(plan.out).toContain(
+      "recurring pitfalls: pit-precision ×2 (last 2026-11-20) · " +
+        "pit-fast-io ×2 (last 2026-11-10) · pit-overflow ×2 (last 2026-11-10)",
+    );
   });
 
   it("plan command without evaluations prints no pitfalls footer", async () => {

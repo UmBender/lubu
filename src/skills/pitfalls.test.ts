@@ -1,10 +1,12 @@
 import type { Kysely } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
 import { fixedClock } from "../core/clock.ts";
+import { recordCause } from "../review/causes.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
-import type { Database } from "../store/schema.ts";
+import type { CauseRole, Database } from "../store/schema.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import {
+  applyCauses,
   computePitfalls,
   parsePitfallNodes,
   recurringPitfalls,
@@ -108,6 +110,157 @@ const obs = (attemptId: number, nodeIds: string[], date: string | null) => ({
   date,
 });
 
+const addCause = (
+  db: Kysely<Database>,
+  attemptId: number,
+  cause: string,
+  options: { role?: CauseRole; daysAgo?: number } = {},
+) =>
+  recordCause(
+    { db, taxonomy: TAXONOMY, clock: fixedClock(NOW - (options.daysAgo ?? 0) * DAY_MS) },
+    { attemptId, role: options.role ?? "failure", cause, note: null },
+  );
+
+const compute = (db: Kysely<Database>) =>
+  computePitfalls({ db, taxonomy: TAXONOMY, clock: fixedClock(NOW) });
+
+describe("applyCauses", () => {
+  const evaluated = [obs(1, ["pit-overflow", "pit-precision"], ago(1))];
+
+  it("applyCauses given a pitfall cause replaces the evaluation pitfalls", () => {
+    // Act
+    const observations = applyCauses(evaluated, [
+      { attemptId: 1, cause: { nodeId: "pit-fast-io", code: null }, date: ago(1) },
+    ]);
+
+    // Assert
+    expect(observations).toEqual([{ ...obs(1, ["pit-fast-io"], ago(1)), manual: true }]);
+  });
+
+  it.each(["misread", "wrong-idea", "implementation"] as const)(
+    "applyCauses given a not-a-pitfall code drops the attempt (%s)",
+    (code) => {
+      // Act
+      const observations = applyCauses(evaluated, [
+        { attemptId: 1, cause: { nodeId: null, code }, date: ago(1) },
+      ]);
+
+      // Assert
+      expect(observations).toEqual([]);
+    },
+  );
+
+  it("applyCauses given an unknown cause keeps the evaluation", () => {
+    // Act: the second attempt has no evaluation to fall back on
+    const observations = applyCauses(evaluated, [
+      { attemptId: 1, cause: { nodeId: null, code: "unknown" }, date: ago(1) },
+      { attemptId: 2, cause: { nodeId: null, code: "unknown" }, date: ago(1) },
+    ]);
+
+    // Assert
+    expect(observations).toEqual(evaluated);
+  });
+});
+
+describe("computePitfalls with manual causes", () => {
+  it("computePitfalls lets the newest failure cause replace the evaluation", async () => {
+    // Arrange: the first attempt was corrected twice, the second ended in "unknown"
+    const db = await emptyDb();
+    const first = await addAttempt(db, ago(2), "WA");
+    const second = await addAttempt(db, ago(2), "WA");
+    await addEvaluation(db, first, result("pit-overflow"));
+    await addEvaluation(db, second, result("pit-edge-cases"));
+    await addCause(db, first, "pit-precision", { daysAgo: 1 });
+    await addCause(db, first, "pit-fast-io");
+    await addCause(db, second, "pit-off-by-one", { daysAgo: 1 });
+    await addCause(db, second, "unknown");
+
+    // Act
+    const report = await compute(db);
+
+    // Assert
+    expect(report.evaluated).toBe(2);
+    expect(report.stats.map((s) => [s.nodeId, s.count, s.manual])).toEqual([
+      ["pit-edge-cases", 1, undefined],
+      ["pit-fast-io", 1, 1],
+    ]);
+  });
+
+  it("computePitfalls counts a cause on an attempt without evaluation at the attempt date", async () => {
+    // Arrange: recorded today, about an attempt one half-life old
+    const db = await emptyDb();
+    const attempt = await addAttempt(db, ago(182.5), "WA");
+    await addCause(db, attempt, "pit-overflow");
+
+    // Act
+    const report = await compute(db);
+
+    // Assert
+    expect(report.evaluated).toBe(0);
+    expect(report.stats).toHaveLength(1);
+    expect(report.stats[0]).toMatchObject({ nodeId: "pit-overflow", count: 1, manual: 1 });
+    expect(report.stats[0]?.score).toBeCloseTo(0.5, 9);
+    expect(report.stats[0]?.lastAt).toBe(ago(182.5));
+  });
+
+  it("computePitfalls halves a cause on an undated attempt", async () => {
+    // Arrange
+    const db = await emptyDb();
+    const attempt = await addAttempt(db, null, "WA");
+    await addCause(db, attempt, "pit-overflow");
+
+    // Act
+    const report = await compute(db);
+
+    // Assert
+    expect(report.stats).toEqual([
+      { nodeId: "pit-overflow", count: 1, manual: 1, score: 0.5, lastAt: null },
+    ]);
+  });
+
+  it("computePitfalls ignores fix causes", async () => {
+    // Arrange
+    const db = await emptyDb();
+    const first = await addAttempt(db, ago(2), "WA");
+    const second = await addAttempt(db, ago(2), "WA");
+    await addEvaluation(db, first, result("pit-overflow"));
+    await addCause(db, first, "misread", { role: "fix" });
+    await addCause(db, second, "pit-precision", { role: "fix" });
+
+    // Act
+    const report = await compute(db);
+
+    // Assert
+    expect(report.stats).toEqual([
+      { nodeId: "pit-overflow", count: 1, score: expect.any(Number) as number, lastAt: ago(2) },
+    ]);
+  });
+
+  it("computePitfalls ignores a cause node that left the taxonomy", async () => {
+    // Arrange: written past `parseCause`, which refuses such a node
+    const db = await emptyDb();
+    const attempt = await addAttempt(db, ago(2), "WA");
+    await addEvaluation(db, attempt, result("pit-overflow"));
+    await db
+      .insertInto("attempt_cause")
+      .values({
+        attempt_id: attempt,
+        role: "failure",
+        node_id: "pit-gone",
+        code: null,
+        note: null,
+        created_at: STAMP,
+      })
+      .execute();
+
+    // Act
+    const report = await compute(db);
+
+    // Assert: the manual answer still replaces the evaluation
+    expect(report.stats).toEqual([]);
+  });
+});
+
 describe("parsePitfallNodes", () => {
   it("parsePitfallNodes given an evaluation result extracts unique node ids", () => {
     // Arrange
@@ -181,6 +334,26 @@ describe("scorePitfalls", () => {
       ["pit-off-by-one", 2, 1.5, ago(0)],
       ["pit-precision", 1, 0.5, null],
     ]);
+  });
+
+  it("scorePitfalls counts the attempts that came from a manual cause", () => {
+    // Arrange
+    const observations = [
+      { ...obs(1, ["pit-overflow"], ago(0)), manual: true },
+      obs(2, ["pit-overflow"], ago(0)),
+      { ...obs(3, ["pit-overflow"], ago(0)), manual: true },
+      obs(4, ["pit-precision"], ago(0)),
+    ];
+
+    // Act
+    const stats = scorePitfalls(observations, TAXONOMY, NOW);
+
+    // Assert: without a manual attempt the stat carries no manual count
+    expect(stats.map((s) => [s.nodeId, s.count, s.manual])).toEqual([
+      ["pit-overflow", 3, 2],
+      ["pit-precision", 1, undefined],
+    ]);
+    expect(Object.keys(stats[1] as PitfallStat)).not.toContain("manual");
   });
 });
 
@@ -326,6 +499,35 @@ describe("renderPitfalls", () => {
     // Assert
     expect(empty).toContain("no pitfalls yet: run lubu eval on some attempts first");
     expect(filtered).toContain("no pitfalls yet: run lubu eval on some attempts first");
+  });
+
+  it("renderPitfalls on no data also points to lubu review", () => {
+    // Act
+    const out = renderPitfalls({ ...report, evaluated: 0, stats: [] }, { minEvidence: 1 });
+
+    // Assert
+    expect(out).toContain("lubu review");
+  });
+
+  it("renderPitfalls splits manual and eval attempts when any line has a manual cause", () => {
+    // Arrange
+    const [overflow, precision] = stats as [PitfallStat, PitfallStat];
+
+    // Act
+    const out = renderPitfalls(
+      { ...report, stats: [{ ...overflow, manual: 1 }, precision] },
+      { minEvidence: 1 },
+    );
+
+    // Assert
+    expect(out).toBe(
+      [
+        "pitfalls · 2026-12-15 · 4 evaluated attempts",
+        "pit-overflow  2.35  (3 attempts: 1 manual, 2 eval, last 2026-11-02)",
+        "pit-precision  0.50  (1 attempt: 0 manual, 1 eval)",
+        "",
+      ].join("\n"),
+    );
   });
 
   it("renderPitfalls mentions skipped evaluations", () => {
