@@ -316,11 +316,9 @@ describe("lubu vault export", () => {
     expect(dry.code).toBe(0);
     expect(dry.err).toBe("");
     expect(dry.out).toBe(
-      [
-        "changed  Notas/Técnicas/Dijkstra.md",
-        "dry run: 1 would change, 0 unchanged",
-        "",
-      ].join("\n"),
+      ["changed  Notas/Técnicas/Dijkstra.md", "dry run: 1 would change, 0 unchanged", ""].join(
+        "\n",
+      ),
     );
     expect(readFileSync(note, "utf8")).toBe(original);
 
@@ -443,5 +441,30 @@ describe("lubu vault export", () => {
     expect(empty.out).toBe("no linked notes to update\n");
     expect(bad.code).not.toBe(0);
     expect(bad.err).toContain("--problem");
+  });
+
+  it("vault export notes deduplicates warnings with --analyses and reports multiple refused notes", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+    const vault = tempDir("lubu-vault-dir-");
+    mkdirSync(join(vault, "Notas"), { recursive: true });
+    writeFileSync(join(vault, "Notas/Warn.md"), "---\nlubu: [nope]\n---\n# W\n");
+    writeFileSync(
+      join(vault, "Notas/Bad1.md"),
+      "---\nlubu: [dijkstra]\n---\n<!-- lubu:start -->\n",
+    );
+    writeFileSync(join(vault, "Notas/Bad2.md"), "---\nlubu: [bfs]\n---\n<!-- lubu:end -->\n");
+    writeFileSync(configPath(home), `notes: ${vault}\n`);
+
+    // Act
+    const res = await run(["vault", "export", "--analyses", "--notes"], home);
+
+    // Assert: warning printed once, both refused notes reported, no "no linked notes" printed
+    expect(res.code).not.toBe(0);
+    expect(res.out).toBe("no evaluations to export\n");
+    expect(res.err.match(/unknown taxonomy id "nope"/g)).toHaveLength(1);
+    expect(res.err).toContain("refused: Notas/Bad1.md");
+    expect(res.err).toContain("refused: Notas/Bad2.md");
+    expect(res.err).toContain("refused 2 notes: Notas/Bad1.md, Notas/Bad2.md");
   });
 });

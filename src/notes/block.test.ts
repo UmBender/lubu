@@ -122,6 +122,13 @@ describe("spliceLubuBlock", () => {
     if (withInline.ok) {
       expect(withInline.text.startsWith(inline)).toBe(true);
     }
+    // Unclosed leading "---" is not frontmatter, so appending works normally.
+    const unclosedFm = "---\n# Just a horizontal rule\n";
+    const appendedUnclosed = spliceLubuBlock(unclosedFm, ["body"]);
+    expect(appendedUnclosed).toEqual({
+      ok: true,
+      text: `${unclosedFm}\n${BLOCK_START_MARKER}\nbody\n${BLOCK_END_MARKER}\n`,
+    });
   });
 
   it("spliceLubuBlock refuses duplicate, unmatched, reversed, frontmatter and fenced-code markers", () => {
@@ -145,16 +152,8 @@ describe("spliceLubuBlock", () => {
         `# Hi\n\`\`\`md\n${BLOCK_START_MARKER}\n${BLOCK_END_MARKER}\n\`\`\`\n`,
         /fenced code/i,
       ],
-      [
-        "inside tilde fence",
-        `# Hi\n~~~\n${BLOCK_START_MARKER}\n~~~\n`,
-        /fenced code/i,
-      ],
-      [
-        "inside frontmatter",
-        `---\nnote: |\n  ${BLOCK_START_MARKER}\n---\n# Hi\n`,
-        /frontmatter/i,
-      ],
+      ["inside tilde fence", `# Hi\n~~~\n${BLOCK_START_MARKER}\n~~~\n`, /fenced code/i],
+      ["inside frontmatter", `---\nnote: |\n  ${BLOCK_START_MARKER}\n---\n# Hi\n`, /frontmatter/i],
       [
         "unclosed fence when appending",
         `---\nlubu: [dijkstra]\n---\n\`\`\`cpp\nint x = 1;\n`,
@@ -685,6 +684,337 @@ describe("writeOwnerNote and exportNoteBlocks", () => {
       expect(readFileSync(analysisFile, "utf8")).toBe("---\nlubu: [dijkstra]\n---\n# Analysis\n");
       expect(readFileSync(proposalFile, "utf8")).toBe("---\nlubu: [dijkstra]\n---\n# Proposal\n");
       expect(readFileSync(outsideFile, "utf8")).toBe("---\nlubu: [dijkstra]\n---\n# Outside\n");
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it("writeOwnerNote rejects missing vault, file vault, directory target and symlink-dir escape", () => {
+    // Arrange
+    const parent = tempDir("lubu-owner-edge-parent-");
+    const vault = tempDir("lubu-owner-edge-vault-");
+    const outside = tempDir("lubu-owner-edge-outside-");
+    const fileVault = join(parent, "not-a-dir");
+    writeFileSync(fileVault, "x");
+    mkdirSync(join(vault, "Notas/dir.md"), { recursive: true });
+    writeFileSync(join(outside, "escaped.md"), "safe\n");
+    symlinkSync(outside, join(vault, "Notas/escape"));
+
+    // Act and Assert
+    expect(() => writeOwnerNote(join(parent, "missing"), "a.md", "x")).toThrow(/not found/i);
+    expect(() => writeOwnerNote(fileVault, "a.md", "x")).toThrow(/not a folder/i);
+    expect(() => writeOwnerNote(vault, "Notas/dir.md", "x")).toThrow(/non-regular/i);
+    expect(() => writeOwnerNote(vault, "Notas/escape/escaped.md", "boom\n")).toThrow(
+      /outside vault/i,
+    );
+    expect(readFileSync(join(outside, "escaped.md"), "utf8")).toBe("safe\n");
+
+    const roDir = join(vault, "RO");
+    mkdirSync(roDir, { recursive: true });
+    writeFileSync(join(roDir, "Note.md"), "before\n");
+    chmodSync(roDir, 0o555);
+    try {
+      if (process.getuid?.() !== 0) {
+        expect(() => writeOwnerNote(vault, "RO/Note.md", "after\n")).toThrow();
+        expect(readdirSync(roDir)).toEqual(["Note.md"]);
+      }
+    } finally {
+      chmodSync(roDir, 0o755);
+    }
+  });
+
+  it("loadNoteBlockData handles multiple ACs, equal/invalid dates, malformed evals, pitfall ties and unknown nodes", async () => {
+    // Arrange
+    const vault = tempDir("lubu-block-edge-vault-");
+    const db = openDatabase(":memory:");
+    await migrateToLatest(db);
+    try {
+      const now = "2026-12-10T00:00:00.000Z";
+      await db
+        .insertInto("skill_estimate")
+        .values({
+          node_id: "bfs",
+          model_version: 1,
+          computed_at: now,
+          value: 1300,
+          uncertainty: 90,
+          evidence_count: 2,
+          taxonomy_version: taxonomy.version,
+        })
+        .execute();
+      await db
+        .insertInto("problem")
+        .values([
+          { id: "cf:1A", site: "cf", code: "1A", name: "A", created_at: now, updated_at: now },
+          { id: "cf:2A", site: "cf", code: "2A", name: "B", created_at: now, updated_at: now },
+          { id: "cf:3A", site: "cf", code: "3A", name: "C", created_at: now, updated_at: now },
+          { id: "cf:4A", site: "cf", code: "4A", name: "D", created_at: now, updated_at: now },
+        ])
+        .execute();
+      await db
+        .insertInto("problem_label")
+        .values([
+          {
+            problem_id: "cf:1A",
+            node_id: "dijkstra",
+            role: "primary",
+            confidence: 1,
+            source: "manual",
+            taxonomy_version: taxonomy.version,
+            created_at: now,
+          },
+          {
+            problem_id: "cf:1A",
+            node_id: "bfs",
+            role: "secondary",
+            confidence: 1,
+            source: "manual",
+            taxonomy_version: taxonomy.version,
+            created_at: now,
+          },
+          {
+            problem_id: "cf:2A",
+            node_id: "dijkstra",
+            role: "primary",
+            confidence: 1,
+            source: "manual",
+            taxonomy_version: taxonomy.version,
+            created_at: now,
+          },
+          {
+            problem_id: "cf:3A",
+            node_id: "dijkstra",
+            role: "primary",
+            confidence: 1,
+            source: "manual",
+            taxonomy_version: taxonomy.version,
+            created_at: now,
+          },
+          {
+            problem_id: "cf:4A",
+            node_id: "dijkstra",
+            role: "primary",
+            confidence: 1,
+            source: "manual",
+            taxonomy_version: taxonomy.version,
+            created_at: now,
+          },
+        ])
+        .execute();
+
+      // Multiple ACs on cf:1A (newer and older), tied date on cf:2A, invalid dates on cf:3A and cf:4A
+      const a1 = await db
+        .insertInto("attempt")
+        .values({
+          problem_id: "cf:1A",
+          origin: "commit",
+          verdict: "AC",
+          submitted_at: "2026-12-05T00:00:00.000Z",
+          submitted_at_precision: "exact",
+          created_at: now,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      const a2 = await db
+        .insertInto("attempt")
+        .values({
+          problem_id: "cf:1A",
+          origin: "commit",
+          verdict: "AC",
+          submitted_at: "2026-12-08T00:00:00.000Z",
+          submitted_at_precision: "exact",
+          created_at: now,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      const a3 = await db
+        .insertInto("attempt")
+        .values({
+          problem_id: "cf:1A",
+          origin: "commit",
+          verdict: "AC",
+          submitted_at: "2026-12-01T00:00:00.000Z",
+          submitted_at_precision: "exact",
+          created_at: now,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      const a4 = await db
+        .insertInto("attempt")
+        .values({
+          problem_id: "cf:2A",
+          origin: "commit",
+          verdict: "AC",
+          submitted_at: "2026-12-08T00:00:00.000Z",
+          submitted_at_precision: "exact",
+          created_at: now,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      await db
+        .insertInto("attempt")
+        .values([
+          {
+            problem_id: "cf:3A",
+            origin: "commit",
+            verdict: "AC",
+            submitted_at: "not-a-date",
+            submitted_at_precision: "exact",
+            created_at: "not-a-date",
+          },
+          {
+            problem_id: "cf:4A",
+            origin: "commit",
+            verdict: "AC",
+            submitted_at: "also-not-a-date",
+            submitted_at_precision: "exact",
+            created_at: "also-not-a-date",
+          },
+        ])
+        .execute();
+
+      const run = await db
+        .insertInto("agent_run")
+        .values({
+          agent: "agy",
+          model: "m",
+          prompt_id: "attempt-eval",
+          prompt_version: 2,
+          input_sha256: createHash("sha256").update("multi").digest("hex"),
+          status: "ok",
+          output_json: "{}",
+          started_at: now,
+          finished_at: now,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+
+      await db
+        .insertInto("evaluation")
+        .values([
+          // Valid JSON missing pitfalls field -> skipped by parsePitfallNodes
+          {
+            attempt_id: a1.id,
+            agent_run_id: run.id,
+            schema_id: "attempt-eval",
+            schema_version: 1,
+            result_json: "{}",
+            created_at: now,
+          },
+          // Two pitfalls on a2, repeated pit-overflow on a3 and a4, plus tie between pit-precision and pit-off-by-one
+          {
+            attempt_id: a2.id,
+            agent_run_id: run.id,
+            schema_id: "attempt-eval",
+            schema_version: 1,
+            result_json: makeEval([
+              { node_id: "pit-overflow", evidence: "1" },
+              { node_id: "pit-precision", evidence: "1" },
+            ]),
+            created_at: now,
+          },
+          {
+            attempt_id: a3.id,
+            agent_run_id: run.id,
+            schema_id: "attempt-eval",
+            schema_version: 1,
+            result_json: makeEval([
+              { node_id: "pit-overflow", evidence: "2" },
+              { node_id: "pit-off-by-one", evidence: "1" },
+            ]),
+            created_at: now,
+          },
+          {
+            attempt_id: a4.id,
+            agent_run_id: run.id,
+            schema_id: "attempt-eval",
+            schema_version: 1,
+            result_json: makeEval([{ node_id: "pit-overflow", evidence: "3" }]),
+            created_at: now,
+          },
+        ])
+        .execute();
+
+      // Act
+      const map = await loadNoteBlockData({
+        db,
+        vault,
+        taxonomy,
+        nodeIds: ["dijkstra", "unknown-node"],
+        problemLimit: 10,
+      });
+
+      // Assert
+      expect(map.has("unknown-node")).toBe(false);
+      const d = map.get("dijkstra");
+      expect(d?.problems.map((p) => p.id)).toEqual(["cf:1A", "cf:2A", "cf:3A", "cf:4A"]);
+      expect(d?.pitfalls).toEqual([
+        { nodeId: "pit-overflow", count: 3 },
+        { nodeId: "pit-off-by-one", count: 1 },
+        { nodeId: "pit-precision", count: 1 },
+      ]);
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it("exportNoteBlocks resolves deprecated lubu ids, reports dry-run unchanged and validates vault folder", async () => {
+    // Arrange
+    const parent = tempDir("lubu-exp-edge-parent-");
+    const vault = tempDir("lubu-exp-edge-vault-");
+    const fileVault = join(parent, "file-vault");
+    writeFileSync(fileVault, "x");
+    const nodes = new Map(taxonomy.nodes);
+    nodes.set("old-dijkstra", {
+      id: "old-dijkstra",
+      name: "Old Dijkstra",
+      description: "Deprecated test node",
+      dimension: "subject",
+      level: "technique",
+      parent: "graphs",
+      deprecated: true,
+      replacedBy: "dijkstra",
+    });
+    nodes.set("dead-node", {
+      id: "dead-node",
+      name: "Dead",
+      description: "Deprecated test node without replacement",
+      dimension: "subject",
+      level: "technique",
+      parent: "graphs",
+      deprecated: true,
+      replacedBy: null,
+    });
+    const customTaxonomy = { ...taxonomy, nodes };
+    writeFileSync(
+      join(vault, "Note.md"),
+      "---\nlubu: [unknown-x, old-dijkstra, dijkstra, dead-node]\n---\n# N\n",
+    );
+
+    const db = openDatabase(":memory:");
+    await migrateToLatest(db);
+    try {
+      await expect(
+        exportNoteBlocks({ db, vault: join(parent, "missing"), taxonomy: customTaxonomy }),
+      ).rejects.toThrow(/not found/i);
+      await expect(
+        exportNoteBlocks({ db, vault: fileVault, taxonomy: customTaxonomy }),
+      ).rejects.toThrow(/not a folder/i);
+
+      // Act
+      const first = await exportNoteBlocks({ db, vault, taxonomy: customTaxonomy });
+      const dryUnchanged = await exportNoteBlocks({
+        db,
+        vault,
+        taxonomy: customTaxonomy,
+        dryRun: true,
+      });
+
+      // Assert: old-dijkstra resolved to dijkstra and deduplicated; dead-node and unknown-x ignored
+      expect(first.items).toEqual([{ path: "Note.md", status: "changed" }]);
+      expect(dryUnchanged.items).toEqual([{ path: "Note.md", status: "unchanged" }]);
+      const content = readFileSync(join(vault, "Note.md"), "utf8");
+      expect(content.match(/### Dijkstra/g)).toHaveLength(1);
     } finally {
       await db.destroy();
     }

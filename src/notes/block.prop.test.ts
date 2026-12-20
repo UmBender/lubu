@@ -28,11 +28,7 @@ const fencedBlockWithFakeMarkersArb = fc
       { minLength: 1, maxLength: 4 },
     ),
   })
-  .map(({ fence, info, body }) => [
-    `${fence}${info}`,
-    ...body,
-    fence,
-  ]);
+  .map(({ fence, info, body }) => [`${fence}${info}`, ...body, fence]);
 
 const blockLineArb = fc
   .string({ maxLength: 30 })
@@ -80,21 +76,17 @@ const arbitraryTextArb = fc
 describe("note block properties", () => {
   it("applying spliceLubuBlock twice produces identical bytes", () => {
     fc.assert(
-      fc.property(
-        arbitraryTextArb,
-        fc.array(blockLineArb, { maxLength: 6 }),
-        (text, body) => {
-          const first = spliceLubuBlock(text, body);
-          if (!first.ok) {
-            // Refused notes stay untouched, so re-running refuses identically.
-            const again = spliceLubuBlock(text, body);
-            expect(again).toEqual(first);
-            return;
-          }
-          const second = spliceLubuBlock(first.text, body);
-          expect(second).toEqual({ ok: true, text: first.text });
-        },
-      ),
+      fc.property(arbitraryTextArb, fc.array(blockLineArb, { maxLength: 6 }), (text, body) => {
+        const first = spliceLubuBlock(text, body);
+        if (!first.ok) {
+          // Refused notes stay untouched, so re-running refuses identically.
+          const again = spliceLubuBlock(text, body);
+          expect(again).toEqual(first);
+          return;
+        }
+        const second = spliceLubuBlock(first.text, body);
+        expect(second).toEqual({ ok: true, text: first.text });
+      }),
     );
   });
 
@@ -166,8 +158,7 @@ describe("note block properties", () => {
           }
 
           const allLines = [...prefixLines, ...afterLines];
-          const original =
-            bom + allLines.join(eol) + (trailing && allLines.length > 0 ? eol : "");
+          const original = bom + allLines.join(eol) + (trailing && allLines.length > 0 ? eol : "");
           const result = spliceLubuBlock(original, newInside);
           if (!result.ok) {
             expect(injectFencedFake).toBe(true);
