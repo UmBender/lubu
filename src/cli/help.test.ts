@@ -150,6 +150,33 @@ describe("lubu help", () => {
     }
   });
 
+  it("help review shows the interactive mode, --attempt and --cause", () => {
+    const res = run(["help", "review"]);
+
+    expect(res.code).toBe(0);
+    for (const word of [
+      "lubu review\n",
+      "lubu review --attempt 42 --cause",
+      "--cause",
+      "--note",
+      "pit-",
+      "Enter",
+      "?",
+    ]) {
+      expect(res.out).toContain(word);
+    }
+  });
+
+  it("help contest mentions lubu review after contest stop", () => {
+    const res = run(["help", "contest"]);
+    const stopIndex = res.out.indexOf("lubu contest stop");
+    const reviewIndex = res.out.indexOf("lubu review");
+
+    expect(res.code).toBe(0);
+    expect(stopIndex).toBeGreaterThan(-1);
+    expect(reviewIndex).toBeGreaterThan(stopIndex);
+  });
+
   it("help fix list shows its flags, the valid methods and that it only reads", () => {
     // Act
     const res = run(["help", "fix", "list"]);
