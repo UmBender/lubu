@@ -1,7 +1,7 @@
 ---
 id: T26
 title: Análises no vault
-status: in-progress
+status: review
 wave: 2
 branch: task/T26-vault-analyses
 depends_on: [T25]
@@ -58,8 +58,8 @@ Base: [[ADR-T07a-1 Static attempt evaluator with socratic feedback and claude ru
 - [x] tests
 - [x] models
 - [x] behaviour
-- [ ] quality
-- [ ] docs
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -70,3 +70,12 @@ Base: [[ADR-T07a-1 Static attempt evaluator with socratic feedback and claude ru
 ## Log
 
 - 2026-12-19: nota criada. Até hoje o banco tem 0 avaliações, então não há o que exportar de antes.
+- 2026-12-20: implementada na branch `task/T26-vault-analyses` (base `task/T25-notes-vault`, [[ADR-T26-1]]).
+  - `src/notes/write.ts`: `writeVaultFile` e `previewVaultFile` (temporário na mesma pasta + `rename`, confinados às pastas de `allowed`, NFC, `realpath` contra escape por link simbólico, sem tocar em arquivo igual).
+  - `src/notes/analyses.ts`: `analysisPath`, `renderProblemAnalysis`, `loadProblemAnalysis`, `exportProblemAnalysis` e `exportAllAnalyses` (alias, rótulos efetivos ADR-T03-3, tentativas mais novas primeiro, avaliações mais antigas primeiro com desempate independente da ordem de inserção, `attempt-eval`/`attempt-hint`/`attempt-stress`, wikilink para armadilhas via T25, cerca de código dinâmica, avaliações inválidas/desconhecidas sem derrubar a exportação).
+  - `src/cli/vault.ts`: `lubu vault export --analyses [--problem <id>] [--dry-run]`, registrado em `src/cli/program.ts` e documentado em `src/cli/help.ts`.
+  - `src/cli/eval.ts`: chamada final via `tryExportAnalysis` após gravar ou reusar do cache (estática, dica e stress); erro de escrita vira aviso no stderr sugerindo `lubu vault export --analyses`, sem desfazer a avaliação nem mudar o código de saída.
+  - Arquivos além do rascunho (permitidos pelo plano): `src/cli/notes.ts` (apenas exportação de `requireNotesDir` e `printNotesWarnings` para reuso) e `src/cli/eval.test.ts` (testes da escrita e do aviso em falha).
+  - Desvios: nenhum. No passo de qualidade, `parsePayload` unificou o parse inválido das 3 avaliações e `tryExportAnalysis` passou a chamar `exportAllAnalyses` para evitar ramo morto.
+  - Gates: `pnpm typecheck` ok, `pnpm build` ok, `eslint --max-warnings 0` ok nos arquivos tocados, `prettier --check .` ok, `pnpm coverage` ok (158 arquivos, 1216 testes, `src/notes/**` e `src/cli/**` em 100% nas quatro métricas).
+  - Checagem manual deixada para o dono: rodar `lubu eval` em uma tentativa real e abrir a nota gerada em `Análises/<site>/<código>.md` no Obsidian.
