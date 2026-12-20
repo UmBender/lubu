@@ -1,7 +1,7 @@
 ---
 id: T27
 title: Propostas no vault
-status: in-progress
+status: review
 wave: 2
 branch: task/T27-vault-proposals
 depends_on: [T25]
@@ -95,12 +95,12 @@ Base: [[ADR-T10-1 Deterministic study plan and recommendation rules]], [[ADR-T10
 
 ## Subtasks (one commit each)
 
-- [ ] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] spec
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -112,3 +112,6 @@ Base: [[ADR-T10-1 Deterministic study plan and recommendation rules]], [[ADR-T10
 
 - 2026-12-19: nota criada. Até hoje o banco tem 0 itens de plano.
 - 2026-12-20: spec detalhado e ADR-T27-1 escrito (branch `task/T27-vault-proposals`, base `task/T26-vault-analyses`). `src/notes/write.ts` já existe (T26). `UNATTENDED CHOICE:` armadilhas recorrentes da proposta usam `fixedClock(Date.parse(plan.createdAt))` para manter determinismo byte a byte (ADR-T27-1).
+- 2026-12-20: testes, modelos e implementação concluídos (`src/notes/proposals.ts`, `formatPitfallStat` exportado em `src/plan/render.ts`, `lubu vault export --proposals` em `src/cli/vault.ts`, sincronização em `lubu plan` / `--skip` / `--new` em `src/cli/program.ts`, ajuda e `AGENTS.md`).
+- 2026-12-20: gates verdes: `pnpm check` (typecheck, eslint `--max-warnings 0`, prettier, 160 arquivos / 1253 testes, build), `pnpm coverage` (`src/notes/**` e `src/cli/**` em 100% nas quatro métricas) e `pnpm test:fuzz` (43 arquivos / 95 testes de propriedade).
+- 2026-12-20: status movido para `review`. Conferência manual pendente para o dono: rodar `lubu plan --new`, abrir a nota em `Propostas/` no Obsidian e rodar `lubu plan` depois de um AC.
