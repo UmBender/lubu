@@ -117,7 +117,11 @@ export function registerReviewCommand(program: Command, io: Output, deps: Progra
     .description("list or record failure causes and notes for pending attempts")
     .argument("[target]", "a contest or a problem (default: my latest live or virtual contest)")
     .option("-l, --list", "list the pending attempts without asking or saving")
-    .option("--attempt <id>", "record a failure or fix cause for one attempt without asking", parseLimit)
+    .option(
+      "--attempt <id>",
+      "record a failure or fix cause for one attempt without asking",
+      parseLimit,
+    )
     .option("--cause <cause>", "fixed code, pit-* id, stripped id or unique prefix")
     .option("--fix <cause>", "fix cause for an AC attempt without asking")
     .option("--note <text>", "optional note saved with --attempt and --cause or --fix")

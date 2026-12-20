@@ -92,7 +92,9 @@ describe("review render", () => {
   });
 
   it("review render given a fix pending attempt prints the fix reason", () => {
-    const pending: PendingAttempt[] = [{ attempt: { ...attempt, verdict: "AC" }, reasons: ["fix"] }];
+    const pending: PendingAttempt[] = [
+      { attempt: { ...attempt, verdict: "AC" }, reasons: ["fix"] },
+    ];
 
     const text = renderReview(latest, pending);
 

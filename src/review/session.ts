@@ -68,10 +68,7 @@ async function askFailure(deps: ReviewSessionDeps, attemptId: number): Promise<S
   }
 }
 
-async function latestFailureCause(
-  db: Kysely<Database>,
-  problemId: string,
-): Promise<string | null> {
+async function latestFailureCause(db: Kysely<Database>, problemId: string): Promise<string | null> {
   const attempts = await db
     .selectFrom("attempt")
     .select("id")

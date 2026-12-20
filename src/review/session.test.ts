@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, memoryDb, seedAttempt, seedCause, SEED_STAMP } from "../../tests/fixtures/capture.ts";
+import {
+  cleanup,
+  memoryDb,
+  seedAttempt,
+  seedCause,
+  SEED_STAMP,
+} from "../../tests/fixtures/capture.ts";
 import { manualClock } from "../core/clock.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import { currentCauses } from "./causes.ts";
@@ -390,6 +396,52 @@ describe("runReviewSession", () => {
     expect((await currentCauses(db, "fix")).get(ac)?.cause).toEqual({
       nodeId: null,
       code: "implementation",
+    });
+  });
+
+  it("review session given corrected and differently dated failure causes offers the newest one", async () => {
+    const db = await memoryDb();
+    const fail1 = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "WA",
+      at: "2026-12-01T10:00:00.000Z",
+    });
+    const fail2 = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "TLE",
+      at: "2026-12-01T10:02:00.000Z",
+    });
+    const fail3 = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "RE",
+      at: "2026-12-01T10:03:00.000Z",
+    });
+    const ac = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+    // fail3 gets an older timestamp; fail1 is inserted first, fail2 second at T2,
+    // and fail1 is corrected at T2 with a higher id.
+    await seedCause(db, fail3, { code: "unknown", at: "2026-12-01T09:00:00.000Z" });
+    await seedCause(db, fail1, { code: "misread", at: "2026-12-01T10:00:00.000Z" });
+    await seedCause(db, fail2, { code: "wrong-idea", at: "2026-12-01T12:00:00.000Z" });
+    await seedCause(db, fail1, { node: "pit-overflow", at: "2026-12-01T12:00:00.000Z" });
+
+    const scope = await reviewScope(db, "cf:2154B");
+    if (scope === null) throw new Error("scope missing");
+    const pending = await pendingInScope(db, scope);
+    const { ask, prompts } = scriptedAsk(["=", ""]);
+
+    await runReviewSession(
+      { db, taxonomy: TAXONOMY, clock: manualClock(NOW), ask, out: () => {} },
+      pending,
+    );
+
+    expect(prompts[0]).toContain("pit-overflow");
+    expect((await currentCauses(db, "fix")).get(ac)?.cause).toEqual({
+      nodeId: "pit-overflow",
+      code: null,
     });
   });
 
