@@ -184,7 +184,7 @@ describe("problem recalls", () => {
         .values({
           kind: values.kind,
           problem_id: values.problem_id,
-          node_id: null,
+          node_id: values.problem_id === null ? "greedy" : null,
           reason: "test",
           priority: 1,
           due_at: null,
