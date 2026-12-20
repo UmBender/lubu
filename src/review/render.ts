@@ -2,7 +2,7 @@ import { localDate } from "../core/clock.ts";
 import { renderAttemptLine } from "../ingest/attempt-log.ts";
 import type { PendingAttempt, PendingReason, ReviewScope } from "./pending.ts";
 
-const REASONS: Record<PendingReason, string> = {
+export const REASONS: Record<PendingReason, string> = {
   failure: "failure without cause",
   uncaptured: "not captured",
   diverged: "verdict differs",
