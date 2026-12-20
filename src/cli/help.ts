@@ -356,6 +356,28 @@ Notes:
   - With notes set, lubu skills and the weak-topic items of lubu plan show each node's
     note on an extra line.`,
 
+  vault: `Examples:
+  lubu vault export --analyses
+  lubu vault export --analyses --problem cf:2293B
+  lubu vault export --analyses --dry-run
+
+Notes:
+  - Regenerates the notes owned by lubu inside the vault configured by notes: in
+    <data-dir>/config.yaml. Writes are atomic and never run git in the vault.`,
+
+  "vault export": `Examples:
+  lubu vault export --analyses
+  lubu vault export --analyses --problem cf:2293B
+  lubu vault export --analyses --dry-run
+
+Notes:
+  - --analyses regenerates Análises/<site>/<code>.md from every evaluation stored in
+    the database (attempt-eval, attempt-hint and attempt-stress).
+  - --problem <id> exports a single problem (follows problem aliases).
+  - --dry-run reports created, changed and unchanged notes without writing anything.
+  - Writes stay inside Análises/, are atomic (temporary file + rename) and never run
+    git. Without notes: configured, the command exits non-zero.`,
+
   estimate: `Examples:
   lubu estimate
   lubu estimate --only gempro,local --limit 10
