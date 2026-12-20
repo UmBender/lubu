@@ -58,7 +58,8 @@ const STUDY_GUIDE = `Guide: updating your skill model and study plan
 5. View or generate a deterministic study plan:
    lubu plan
    lubu plan --new --report
-   lubu plan --skip 3`;
+   lubu plan --skip 3
+   lubu review --recall 7   (answer a pending review item: remembered or forgot)`;
 
 const VIM_GUIDE = `Guide: using :Submit in Vim
 
@@ -263,6 +264,9 @@ Notes:
   lubu review 2154B --list
   lubu review --attempt 42 --cause ov --note "forgot long long"
   lubu review --attempt 43 --fix ov --note "used long long"
+  lubu review --recall 7
+  lubu review --recall 7 --remembered
+  lubu review --recall 7 --forgot --note "missed the DP state"
 
 Notes:
   - A target is <site>:<code>, a URL, a contest number or name, or a problem like 2154B.
@@ -284,6 +288,11 @@ Notes:
     Non-failure pending items without fix ask only for a note and keep uncaptured = 1.
   - Without a terminal, pass --attempt <id> --cause <cause> [--note <text>] for a failure,
     --attempt <id> --fix <cause> [--note <text>] for an AC, or --list to inspect.
+  - --recall <id> answers a pending review item printed by lubu plan, recording a row in
+    problem_recall and completing the item in one transaction without an attempt. With a
+    terminal it accepts y/s (remembered), n (forgot) or Enter to cancel, plus an optional
+    note; without one pass --remembered or --forgot (with optional --note). --recall
+    cannot be combined with a target, --list, --attempt, --cause or --fix.
   - --list only reads: nothing is asked or saved.`,
 
   sync: `Examples:

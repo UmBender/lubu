@@ -3,6 +3,7 @@ import type { Command } from "commander";
 import { resolveCauseInput } from "../review/cause-input.ts";
 import { recordCause } from "../review/causes.ts";
 import { pendingInScope, reviewScope } from "../review/pending.ts";
+import { answerReviewRecall, loadReviewPlanItem, promptReviewRecall } from "../review/recalls.ts";
 import { renderReview } from "../review/render.ts";
 import { renderSessionSummary, runReviewSession } from "../review/session.ts";
 import { FAILURES } from "../skills/outcomes.ts";
@@ -22,18 +23,69 @@ export interface ReviewOptions {
   forgot?: boolean;
 }
 
-/** `lubu review [target] [--list | --attempt <id> --cause|--fix <c> [--note <t>]]`. */
+/** `lubu review [target] [--list | --attempt <id> --cause|--fix <c> [--note <t>] | --recall <id> [--remembered|--forgot [--note <t>]]]`. */
 export async function reviewCommand(
   io: Output,
   deps: ProgramDeps,
   target: string | undefined,
   options: ReviewOptions,
 ): Promise<void> {
-  const hasFlagMode =
-    options.attempt !== undefined ||
-    options.cause !== undefined ||
-    options.fix !== undefined ||
-    options.note !== undefined;
+  const hasRecallFlags =
+    options.recall !== undefined || options.remembered === true || options.forgot === true;
+  const hasAttemptFlags =
+    options.attempt !== undefined || options.cause !== undefined || options.fix !== undefined;
+  const hasFlagMode = hasAttemptFlags || options.note !== undefined;
+
+  if (hasRecallFlags) {
+    if (target !== undefined || options.list === true || hasAttemptFlags) {
+      throw new Error(
+        "--recall cannot be used with a target, --list, --attempt, --cause or --fix",
+      );
+    }
+    if (options.recall === undefined) {
+      throw new Error("--remembered and --forgot require --recall <id>");
+    }
+    if (options.remembered === true && options.forgot === true) {
+      throw new Error("--remembered and --forgot cannot be used together");
+    }
+    if (options.remembered !== true && options.forgot !== true) {
+      if (options.note !== undefined) {
+        throw new Error("--note with --recall requires --remembered or --forgot");
+      }
+      if (deps.ask === undefined) {
+        throw new Error(
+          "no terminal to ask interactively: pass --remembered or --forgot with --recall",
+        );
+      }
+    }
+
+    const dataDir = resolveDataDir(deps.env, deps.cwd);
+    mkdirSync(dataDir, { recursive: true });
+    const db = openDatabase(dataPaths(dataDir).db);
+    try {
+      await migrateToLatest(db);
+      const item = await loadReviewPlanItem(db, options.recall);
+      const directResult =
+        options.remembered === true ? "remembered" : options.forgot === true ? "forgot" : null;
+      const answer =
+        directResult !== null
+          ? { result: directResult, note: options.note?.trim() || null }
+          : await promptReviewRecall({ ask: deps.ask!, out: (t) => io.out(t) }, item);
+      if (answer === null) {
+        io.out("cancelled\n");
+        return;
+      }
+      const saved = await answerReviewRecall(
+        { db, clock: deps.clock },
+        { planItemId: item.id, result: answer.result, note: answer.note },
+      );
+      io.out(`saved recall ${answer.result} for #${item.id} (${saved.problemId})\n`);
+      return;
+    } finally {
+      await db.destroy();
+    }
+  }
+
   if (options.list === true && hasFlagMode) {
     throw new Error("--list cannot be used with --attempt, --cause, --fix or --note");
   }

@@ -29,6 +29,12 @@ function countsLine(counts: CandidateCounts): string {
   return `candidates: upsolve ${counts.upsolve} · weak-topic ${counts["weak-topic"]} · review ${counts.review} · new-problem ${counts["new-problem"]}`;
 }
 
+/** Teaches the recall command only when at least one saved review item is pending (ADR-T12f-1). */
+function reviewRecallHintLines(items: readonly { kind: string }[]): string[] {
+  if (!items.some((item) => item.kind === "review")) return [];
+  return ["to answer a review item: lubu review --recall <id>"];
+}
+
 /** The footer line of recurring pitfalls, or no lines at all (ADR-T07e-1). */
 function pitfallLines(pitfalls: readonly PitfallStat[] | undefined): string[] {
   if (pitfalls === undefined || pitfalls.length === 0) return [];
@@ -79,6 +85,7 @@ export function renderPendingPlan(input: RenderPendingInput): string {
         ),
       );
     }
+    lines.push(...reviewRecallHintLines(input.pending));
   }
   lines.push(...pitfallLines(input.pitfalls));
   if (input.counts !== undefined) lines.push(countsLine(input.counts));
@@ -116,6 +123,7 @@ export function renderGeneratedPlan(input: RenderGeneratedInput): string {
         ),
       );
     }
+    lines.push(...reviewRecallHintLines(rows));
   } else {
     if (generation.items.length === 0) {
       lines.push("no candidates available: run lubu sync judges and lubu classify first");
