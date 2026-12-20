@@ -97,8 +97,11 @@ export function notesDir(config: UserConfig, env: Env, dataDir: string): string 
   return resolve(home, folder.slice(2));
 }
 
-export function resolveNotesBlockConfig(_config: UserConfig): ResolvedNotesBlockConfig {
-  throw new Error("todo");
+export function resolveNotesBlockConfig(config: UserConfig): ResolvedNotesBlockConfig {
+  return {
+    problems: config.notes_block?.problems ?? DEFAULT_NOTES_BLOCK_PROBLEMS,
+    auto: config.notes_block?.auto ?? false,
+  };
 }
 
 export function configPath(dataDir: string): string {

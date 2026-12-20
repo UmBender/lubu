@@ -323,7 +323,9 @@ Notes:
     unless --dry-run is given.
   - --dimension pitfall lists the pitfalls that lubu eval found in my attempts, by a
     recency-weighted count (6-month half-life, once per attempt). It is not a
-    rating: nothing is saved, and --min-evidence filters by attempts. Run lubu eval first.`,
+    rating: nothing is saved, and --min-evidence filters by attempts. Run lubu eval first.
+  - When notes: is set and notes_block.auto is true in config.yaml, lubu skills without
+    --dry-run also updates the generated block in linked vault notes (default: false).`,
 
   plan: `Examples:
   lubu plan
@@ -360,23 +362,36 @@ Notes:
   lubu vault export --analyses
   lubu vault export --analyses --problem cf:2293B
   lubu vault export --analyses --dry-run
+  lubu vault export --notes
+  lubu vault export --notes --dry-run
 
 Notes:
   - Regenerates the notes owned by lubu inside the vault configured by notes: in
-    <data-dir>/config.yaml. Writes are atomic and never run git in the vault.`,
+    <data-dir>/config.yaml, and updates the generated block in linked technique notes.
+    Writes are atomic and never run git in the vault.`,
 
   "vault export": `Examples:
   lubu vault export --analyses
   lubu vault export --analyses --problem cf:2293B
   lubu vault export --analyses --dry-run
+  lubu vault export --notes
+  lubu vault export --notes --dry-run
+  lubu vault export --analyses --notes
 
 Notes:
   - --analyses regenerates Análises/<site>/<code>.md from every evaluation stored in
     the database (attempt-eval, attempt-hint and attempt-stress).
-  - --problem <id> exports a single problem (follows problem aliases).
+  - --notes updates the block between <!-- lubu:start --> and <!-- lubu:end --> in
+    every note with lubu: in its frontmatter (appending a blank line and the block
+    when absent). Everything outside the markers stays byte-identical; hand edits
+    inside the markers are overwritten without warning. Malformed, duplicated or
+    fenced-code markers refuse the whole note without writing.
+  - Configure problem count and automatic update on lubu skills in config.yaml via
+    notes_block: {problems: 10, auto: false}.
+  - --problem <id> exports a single problem with --analyses (follows problem aliases).
   - --dry-run reports created, changed and unchanged notes without writing anything.
-  - Writes stay inside Análises/, are atomic (temporary file + rename) and never run
-    git. Without notes: configured, the command exits non-zero.`,
+  - Writes are atomic (temporary file + rename) and never run git. Without notes:
+    configured, the command exits non-zero.`,
 
   estimate: `Examples:
   lubu estimate

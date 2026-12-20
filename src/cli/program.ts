@@ -57,7 +57,8 @@ import {
 import { attachCommandHelp, registerHelpCommand } from "./help.ts";
 import { notesCommand, notesForReport, type NotesOptions } from "./notes.ts";
 import { registerVaultCommands } from "./vault.ts";
-import { loadUserConfig } from "../store/config.ts";
+import { exportNoteBlocks } from "../notes/block.ts";
+import { loadUserConfig, notesDir, resolveNotesBlockConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
@@ -304,7 +305,8 @@ export async function skillsCommand(
       return;
     }
     const dryRun = options.dryRun === true;
-    const notes = notesForReport(io, deps, loadUserConfig(dataDir), dataDir, taxonomy);
+    const config = loadUserConfig(dataDir);
+    const notes = notesForReport(io, deps, config, dataDir, taxonomy);
     const report = await computeSkills({ db, taxonomy, clock: deps.clock, dryRun });
     io.out(
       renderSkills(report, taxonomy, {
@@ -317,6 +319,25 @@ export async function skillsCommand(
     io.out(
       dryRun ? "dry run: nothing was written\n" : `snapshot: ${report.saved} estimates saved\n`,
     );
+    const blockConfig = resolveNotesBlockConfig(config);
+    if (!dryRun && notes !== undefined && blockConfig.auto) {
+      const vault = notesDir(config, deps.env, dataDir) as string;
+      try {
+        const result = await exportNoteBlocks({
+          db,
+          vault,
+          taxonomy,
+          problemLimit: blockConfig.problems,
+        });
+        for (const r of result.refused) {
+          io.err(`warning: notes: refused ${r.path}: ${r.reason}\n`);
+        }
+      } catch (error) {
+        io.err(
+          `warning: could not update vault notes: ${(error as Error).message}; run lubu vault export --notes\n`,
+        );
+      }
+    }
   } finally {
     await db.destroy();
   }

@@ -1,15 +1,16 @@
 import { mkdirSync } from "node:fs";
 import type { Command } from "commander";
-import { exportAllAnalyses } from "../notes/analyses.ts";
-import { formatNotesWarning } from "../notes/vault.ts";
-import { loadUserConfig } from "../store/config.ts";
+import { exportAllAnalyses, type ExportAnalysisItem } from "../notes/analyses.ts";
+import { exportNoteBlocks, type NoteBlockItem } from "../notes/block.ts";
+import { formatNotesWarning, type NotesWarning } from "../notes/vault.ts";
+import { loadUserConfig, resolveNotesBlockConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import { requireNotesDir } from "./notes.ts";
 import type { Output, ProgramDeps } from "./program.ts";
 
-// `lubu vault` commands: regenerating notes owned by lubu (ADR-T26-1).
+// `lubu vault` commands: regenerating notes owned by lubu (ADR-T26-1, ADR-T28-1).
 
 export interface VaultExportOptions {
   analyses?: boolean;
@@ -18,54 +19,125 @@ export interface VaultExportOptions {
   dryRun?: boolean;
 }
 
-/** `lubu vault export --analyses [--problem <id>] [--dry-run]`. */
+function printAnalysesResult(
+  io: Output,
+  items: readonly ExportAnalysisItem[],
+  problem: string | undefined,
+  dryRun: boolean,
+): void {
+  if (items.length === 0) {
+    io.out(
+      problem === undefined ? "no evaluations to export\n" : `no evaluations for ${problem}\n`,
+    );
+    return;
+  }
+  let created = 0;
+  let changed = 0;
+  let unchanged = 0;
+  const lines: string[] = [];
+  for (const item of items) {
+    lines.push(`${item.status}  ${item.path}`);
+    if (item.status === "created") created++;
+    else if (item.status === "changed") changed++;
+    else unchanged++;
+  }
+  lines.push(
+    dryRun
+      ? `dry run: ${created} would create, ${changed} would change, ${unchanged} unchanged`
+      : `analyses: ${created} created, ${changed} changed, ${unchanged} unchanged`,
+  );
+  io.out(`${lines.join("\n")}\n`);
+}
+
+function printNotesResult(
+  io: Output,
+  items: readonly NoteBlockItem[],
+  refusedCount: number,
+  dryRun: boolean,
+): void {
+  if (items.length === 0) {
+    if (refusedCount === 0) io.out("no linked notes to update\n");
+    return;
+  }
+  let changed = 0;
+  let unchanged = 0;
+  const lines: string[] = [];
+  for (const item of items) {
+    lines.push(`${item.status}  ${item.path}`);
+    if (item.status === "changed") changed++;
+    else unchanged++;
+  }
+  lines.push(
+    dryRun
+      ? `dry run: ${changed} would change, ${unchanged} unchanged`
+      : `notes: ${changed} changed, ${unchanged} unchanged`,
+  );
+  io.out(`${lines.join("\n")}\n`);
+}
+
+/** `lubu vault export [--analyses [--problem <id>]] [--notes] [--dry-run]`. */
 export async function vaultExportCommand(
   io: Output,
   deps: ProgramDeps,
   options: VaultExportOptions,
 ): Promise<void> {
-  if (options.analyses !== true) {
-    throw new Error("specify --analyses to choose what to export");
+  const doAnalyses = options.analyses === true;
+  const doNotes = options.notes === true;
+  if (!doAnalyses && !doNotes) {
+    throw new Error("specify --analyses or --notes to choose what to export");
+  }
+  if (options.problem !== undefined && !doAnalyses) {
+    throw new Error("--problem can only be used with --analyses");
   }
   const dataDir = resolveDataDir(deps.env, deps.cwd);
-  const vault = requireNotesDir(loadUserConfig(dataDir), deps.env, dataDir);
+  const config = loadUserConfig(dataDir);
+  const vault = requireNotesDir(config, deps.env, dataDir);
   const taxonomy = loadTaxonomy();
+  const dryRun = options.dryRun === true;
   mkdirSync(dataDir, { recursive: true });
   const db = openDatabase(dataPaths(dataDir).db);
   try {
     await migrateToLatest(db);
-    const result = await exportAllAnalyses({
-      db,
-      vault,
-      taxonomy,
-      ...(options.problem === undefined ? {} : { problemId: options.problem }),
-      dryRun: options.dryRun === true,
-    });
-    for (const warning of result.warnings) io.err(`${formatNotesWarning(warning)}\n`);
-    if (result.items.length === 0) {
-      io.out(
-        options.problem === undefined
-          ? "no evaluations to export\n"
-          : `no evaluations for ${options.problem}\n`,
-      );
-      return;
+    const seenWarnings = new Set<string>();
+    const emitWarnings = (warnings: readonly NotesWarning[]) => {
+      for (const warning of warnings) {
+        const line = formatNotesWarning(warning);
+        if (seenWarnings.has(line)) continue;
+        seenWarnings.add(line);
+        io.err(`${line}\n`);
+      }
+    };
+    if (doAnalyses) {
+      const result = await exportAllAnalyses({
+        db,
+        vault,
+        taxonomy,
+        ...(options.problem === undefined ? {} : { problemId: options.problem }),
+        dryRun,
+      });
+      emitWarnings(result.warnings);
+      printAnalysesResult(io, result.items, options.problem, dryRun);
     }
-    let created = 0;
-    let changed = 0;
-    let unchanged = 0;
-    const lines: string[] = [];
-    for (const item of result.items) {
-      lines.push(`${item.status}  ${item.path}`);
-      if (item.status === "created") created++;
-      else if (item.status === "changed") changed++;
-      else unchanged++;
+    if (doNotes) {
+      const result = await exportNoteBlocks({
+        db,
+        vault,
+        taxonomy,
+        problemLimit: resolveNotesBlockConfig(config).problems,
+        dryRun,
+      });
+      emitWarnings(result.warnings);
+      printNotesResult(io, result.items, result.refused.length, dryRun);
+      if (result.refused.length > 0) {
+        for (const r of result.refused) {
+          io.err(`refused: ${r.path}: ${r.reason}\n`);
+        }
+        const noun = result.refused.length === 1 ? "note" : "notes";
+        throw new Error(
+          `refused ${result.refused.length} ${noun}: ${result.refused.map((r) => r.path).join(", ")}`,
+        );
+      }
     }
-    lines.push(
-      options.dryRun === true
-        ? `dry run: ${created} would create, ${changed} would change, ${unchanged} unchanged`
-        : `analyses: ${created} created, ${changed} changed, ${unchanged} unchanged`,
-    );
-    io.out(`${lines.join("\n")}\n`);
   } finally {
     await db.destroy();
   }
