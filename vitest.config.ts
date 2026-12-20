@@ -29,7 +29,7 @@ export default defineConfig({
         "src/judges/**": { lines: 99, statements: 98, functions: 100, branches: 86 },
         // Below 100: defensive guards for undated/malformed records and rare
         // tiebreak fallbacks; see the T10 and T12e Logs.
-        "src/plan/**": { lines: 99, statements: 97, functions: 100, branches: 87 },
+        "src/plan/**": { lines: 99, statements: 97, functions: 100, branches: 88 },
         "src/review/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
         // Below 100: `?? 0` fallbacks forced by noUncheckedIndexedAccess and
         // ties the data never produce; see the T09 Log.

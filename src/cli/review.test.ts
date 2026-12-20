@@ -3,6 +3,7 @@ import { CommanderError } from "commander";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, seedAttempt, SEED_STAMP, tempDir } from "../../tests/fixtures/capture.ts";
 import { fixedClock } from "../core/clock.ts";
+import { CF_SITE_URL } from "../judges/codeforces.ts";
 import { currentCauses } from "../review/causes.ts";
 import { listRecalls } from "../review/recalls.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -394,7 +395,7 @@ describe("lubu review --recall", () => {
         site: "cf",
         code: "1000A",
         name: "Recall Problem",
-        url: "https://codeforces.com/contest/1000/problem/A",
+        url: `${CF_SITE_URL}/contest/1000/problem/A`,
         difficulty: 1500,
         difficulty_scale: "cf-rating",
         metadata_source: "codeforces",
@@ -438,7 +439,7 @@ describe("lubu review --recall", () => {
 
     expect(result.code).toBe(0);
     expect(result.out).toContain(`#${reviewId} [review] cf:1000A — Recall Problem`);
-    expect(result.out).toContain("https://codeforces.com/contest/1000/problem/A");
+    expect(result.out).toContain(`${CF_SITE_URL}/contest/1000/problem/A`);
     expect(result.out).toContain("review after 7d");
     expect(result.out).toContain("please answer y, s or n");
     expect(result.out).toContain(`saved recall remembered for #${reviewId} (cf:1000A)`);
@@ -453,16 +454,15 @@ describe("lubu review --recall", () => {
       .executeTakeFirstOrThrow();
     await db.destroy();
 
-    expect(recalls).toEqual([
-      {
-        id: expect.any(Number),
-        problemId: "cf:1000A",
-        planItemId: reviewId,
-        result: "remembered",
-        note: "kept invariant",
-        createdAt: SEED_STAMP,
-      },
-    ]);
+    expect(recalls).toHaveLength(1);
+    expect(recalls[0]?.id).toBeGreaterThan(0);
+    expect(recalls[0]).toMatchObject({
+      problemId: "cf:1000A",
+      planItemId: reviewId,
+      result: "remembered",
+      note: "kept invariant",
+      createdAt: SEED_STAMP,
+    });
     expect(item).toEqual({
       status: "done",
       completed_at: SEED_STAMP,
@@ -597,7 +597,7 @@ describe("lubu review --recall", () => {
         site: "cf",
         code: "1000A",
         name: "Spaced Problem",
-        url: "https://codeforces.com/contest/1000/problem/A",
+        url: `${CF_SITE_URL}/contest/1000/problem/A`,
         difficulty: 1500,
         difficulty_scale: "cf-rating",
         metadata_source: "codeforces",

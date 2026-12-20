@@ -9,6 +9,7 @@ import {
   seedRecall,
 } from "../../tests/fixtures/capture.ts";
 import { fixedClock } from "../core/clock.ts";
+import { CF_SITE_URL } from "../judges/codeforces.ts";
 import {
   answerReviewRecall,
   formatReviewItem,
@@ -98,7 +99,7 @@ describe("problem recalls", () => {
       kind: "review",
       problemId: "cf:2000A",
       name: "Solved A",
-      url: "https://codeforces.com/contest/2000/problem/A",
+      url: `${CF_SITE_URL}/contest/2000/problem/A`,
       reason: "review interval 7d",
       status: "pending",
     };
@@ -113,7 +114,7 @@ describe("problem recalls", () => {
     };
 
     expect(formatReviewItem(full)).toBe(
-      "#7 [review] cf:2000A — Solved A\n  https://codeforces.com/contest/2000/problem/A\n  review interval 7d\n",
+      `#7 [review] cf:2000A — Solved A\n  ${CF_SITE_URL}/contest/2000/problem/A\n  review interval 7d\n`,
     );
     expect(formatReviewItem(minimal)).toBe("#8 [review] cf:2000B\n  review interval 21d\n");
   });
@@ -143,10 +144,7 @@ describe("problem recalls", () => {
 
     let output = "";
     const accepted = askSeq(["maybe", "s", "  key dp state  "]);
-    const ans1 = await promptReviewRecall(
-      { ask: accepted.ask, out: (t) => (output += t) },
-      item,
-    );
+    const ans1 = await promptReviewRecall({ ask: accepted.ask, out: (t) => (output += t) }, item);
     expect(ans1).toEqual({ result: "remembered", note: "key dp state" });
     expect(accepted.questions).toHaveLength(3);
     expect(output).toContain("#7 [review] cf:2000A — Solved A");
@@ -154,18 +152,12 @@ describe("problem recalls", () => {
 
     let noNoteOut = "";
     const forgot = askSeq(["n", ""]);
-    const ans2 = await promptReviewRecall(
-      { ask: forgot.ask, out: (t) => (noNoteOut += t) },
-      item,
-    );
+    const ans2 = await promptReviewRecall({ ask: forgot.ask, out: (t) => (noNoteOut += t) }, item);
     expect(ans2).toEqual({ result: "forgot", note: null });
 
     let cancelOut = "";
     const cancel = askSeq([""]);
-    const ans3 = await promptReviewRecall(
-      { ask: cancel.ask, out: (t) => (cancelOut += t) },
-      item,
-    );
+    const ans3 = await promptReviewRecall({ ask: cancel.ask, out: (t) => (cancelOut += t) }, item);
     expect(ans3).toBeNull();
     expect(cancel.questions).toHaveLength(1);
   });
@@ -254,11 +246,9 @@ describe("problem recalls", () => {
     );
 
     const expectedNow = "2026-12-16T12:00:00.000Z";
-    expect(saved).toEqual({
-      recallId: expect.any(Number),
-      problemId: "cf:1A",
-      completedAt: expectedNow,
-    });
+    expect(saved.recallId).toBeGreaterThan(0);
+    expect(saved.problemId).toBe("cf:1A");
+    expect(saved.completedAt).toBe(expectedNow);
     expect(await listRecalls(db)).toEqual([
       {
         id: saved.recallId,

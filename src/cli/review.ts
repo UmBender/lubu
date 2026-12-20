@@ -38,9 +38,7 @@ export async function reviewCommand(
 
   if (hasRecallFlags) {
     if (target !== undefined || options.list === true || hasAttemptFlags) {
-      throw new Error(
-        "--recall cannot be used with a target, --list, --attempt, --cause or --fix",
-      );
+      throw new Error("--recall cannot be used with a target, --list, --attempt, --cause or --fix");
     }
     if (options.recall === undefined) {
       throw new Error("--remembered and --forgot require --recall <id>");
@@ -66,7 +64,11 @@ export async function reviewCommand(
       await migrateToLatest(db);
       const item = await loadReviewPlanItem(db, options.recall);
       const directResult =
-        options.remembered === true ? "remembered" : options.forgot === true ? "forgot" : null;
+        options.remembered === true
+          ? ("remembered" as const)
+          : options.forgot === true
+            ? ("forgot" as const)
+            : null;
       const answer =
         directResult !== null
           ? { result: directResult, note: options.note?.trim() || null }
