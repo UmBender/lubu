@@ -262,6 +262,7 @@ Notes:
   lubu review cf:2154B --list      (all my attempts of a problem)
   lubu review 2154B --list
   lubu review --attempt 42 --cause ov --note "forgot long long"
+  lubu review --attempt 43 --fix ov --note "used long long"
 
 Notes:
   - A target is <site>:<code>, a URL, a contest number or name, or a problem like 2154B.
@@ -272,14 +273,17 @@ Notes:
   - Pending, while there is no failure cause recorded (unknown counts as one): a WA, TLE,
     MLE, RE or PE (failure without cause); a submission the judge has and I never
     recorded, without a note (not captured); a verdict other than the one I gave, without
-    a note (verdict differs). Oldest first, each attempt once, as in lubu log.
+    a note (verdict differs). For a problem with a failure before its first AC, that AC
+    is also pending until it has a fix cause (AC without fix). Oldest first, each attempt
+    once, as in lubu log.
   - With a terminal, walks through pending attempts one by one and saves each answer right
     away: Enter skips, ? lists causes, q stops keeping earlier answers. Causes accept a
     fixed code (misread, wrong-idea, implementation, unknown), a pit-* id, the id without
-    pit-, or a unique prefix. Non-failure pending items ask only for a note and keep
-    uncaptured = 1.
-  - Without a terminal, pass --attempt <id> --cause <cause> [--note <text>] to record one
-    failure cause, or --list to inspect.
+    pit-, or a unique prefix. After a problem's failures, the AC asks what fixed it,
+    offering the last failure cause recorded for that problem as default (= accepts it).
+    Non-failure pending items without fix ask only for a note and keep uncaptured = 1.
+  - Without a terminal, pass --attempt <id> --cause <cause> [--note <text>] for a failure,
+    --attempt <id> --fix <cause> [--note <text>] for an AC, or --list to inspect.
   - --list only reads: nothing is asked or saved.`,
 
   sync: `Examples:

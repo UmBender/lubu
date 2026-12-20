@@ -100,8 +100,10 @@ describe("lubu review --list", () => {
     expect(result.out).toContain("latest contest cf:2154 (live, 2026-12-03)");
     expect(result.out).toContain("#2  ");
     expect(result.out).toContain("[pending: failure without cause]");
+    expect(result.out).toContain("#3  ");
+    expect(result.out).toContain("[pending: AC without fix]");
     expect(result.out).not.toContain("cf:4A");
-    expect(result.out).toContain("1 attempt to review");
+    expect(result.out).toContain("2 attempts to review");
   });
 
   it("review list given a contest or a problem lists its pending attempts", async () => {
@@ -167,16 +169,19 @@ describe("lubu review --list", () => {
   it("review without --list asks for each pending item and prints a summary", async () => {
     const home = await seeded();
 
-    const result = await lubu(home, ["review"], { answers: ["ov", "forgot ll"] });
+    const result = await lubu(home, ["review"], { answers: ["ov", "forgot ll", "=", ""] });
 
     expect(result.code).toBe(0);
-    expect(result.questions).toHaveLength(2);
-    expect(result.out).toContain("review summary: 1 saved, 0 skipped, 0 remaining");
+    expect(result.questions).toHaveLength(4);
+    expect(result.out).toContain("review summary: 2 saved, 0 skipped, 0 remaining");
     const db = await open(home);
     const causes = await currentCauses(db, "failure");
+    const fixes = await currentCauses(db, "fix");
     await db.destroy();
     expect(causes.get(2)?.cause).toEqual({ nodeId: "pit-overflow", code: null });
     expect(causes.get(2)?.note).toBe("forgot ll");
+    expect(fixes.get(3)?.cause).toEqual({ nodeId: "pit-overflow", code: null });
+    expect(fixes.get(3)?.note).toBeNull();
   });
 
   it("review without --list given no pending items asks nothing", async () => {
@@ -188,6 +193,7 @@ describe("lubu review --list", () => {
 
     const home = await seeded();
     await lubu(home, ["review", "--attempt", "2", "--cause", "misread"]);
+    await lubu(home, ["review", "--attempt", "3", "--fix", "misread"]);
     const done = await lubu(home, ["review"]);
 
     expect(done.code).toBe(0);
@@ -271,6 +277,100 @@ describe("lubu review --list", () => {
     ]);
 
     for (const res of [onlyAttempt, onlyCause, onlyNote, withList, withTarget]) {
+      expect(res.code).not.toBe(0);
+      expect(res.out).toBe("");
+    }
+  });
+
+  it("review given --attempt and --fix records a fix cause without asking", async () => {
+    const home = await seeded();
+
+    const result = await lubu(home, [
+      "review",
+      "--attempt",
+      "3",
+      "--fix",
+      "wrong-idea",
+      "--note",
+      "greedy failed",
+    ]);
+
+    expect(result.code).toBe(0);
+    expect(result.questions).toEqual([]);
+    expect(result.out).toContain("#3");
+    expect(result.out).toContain("wrong-idea");
+    const db = await open(home);
+    const fixes = await currentCauses(db, "fix");
+    await db.destroy();
+    expect(fixes.get(3)?.cause).toEqual({ nodeId: null, code: "wrong-idea" });
+    expect(fixes.get(3)?.note).toBe("greedy failed");
+  });
+
+  it("review given --attempt and --fix with a prefix saves the canonical fix cause", async () => {
+    const home = await seeded();
+
+    const result = await lubu(home, ["review", "--attempt", "3", "--fix", "ov"], {
+      tty: false,
+    });
+
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("pit-overflow");
+    const db = await open(home);
+    const fixes = await currentCauses(db, "fix");
+    await db.destroy();
+    expect(fixes.get(3)?.cause).toEqual({ nodeId: "pit-overflow", code: null });
+  });
+
+  it("review given --attempt with --fix on a failure or --cause on an AC fails", async () => {
+    const home = await seeded();
+
+    const fixOnFailure = await lubu(home, ["review", "--attempt", "2", "--fix", "misread"]);
+    const fixMissing = await lubu(home, ["review", "--attempt", "999", "--fix", "misread"]);
+    const fixBadCause = await lubu(home, ["review", "--attempt", "3", "--fix", "o"]);
+    const causeOnAc = await lubu(home, ["review", "--attempt", "3", "--cause", "misread"]);
+
+    expect(fixOnFailure.code).not.toBe(0);
+    expect(fixOnFailure.err).toContain("#2");
+    expect(fixOnFailure.err).toContain("not an AC");
+    expect(fixMissing.code).not.toBe(0);
+    expect(fixMissing.err).toContain("#999");
+    expect(fixBadCause.code).not.toBe(0);
+    expect(fixBadCause.err).toContain('ambiguous cause "o"');
+    expect(causeOnAc.code).not.toBe(0);
+    expect(causeOnAc.err).toContain("#3");
+
+    const db = await open(home);
+    const causes = await currentCauses(db, "failure");
+    const fixes = await currentCauses(db, "fix");
+    await db.destroy();
+    expect(causes).toEqual(new Map());
+    expect(fixes).toEqual(new Map());
+  });
+
+  it("review given conflicting or incomplete fix flags fails", async () => {
+    const home = await seeded();
+
+    const onlyFix = await lubu(home, ["review", "--fix", "misread"]);
+    const both = await lubu(home, [
+      "review",
+      "--attempt",
+      "3",
+      "--cause",
+      "misread",
+      "--fix",
+      "misread",
+    ]);
+    const withList = await lubu(home, ["review", "--list", "--attempt", "3", "--fix", "misread"]);
+    const withTarget = await lubu(home, [
+      "review",
+      "cf:2154",
+      "--attempt",
+      "3",
+      "--fix",
+      "misread",
+    ]);
+
+    for (const res of [onlyFix, both, withList, withTarget]) {
       expect(res.code).not.toBe(0);
       expect(res.out).toBe("");
     }

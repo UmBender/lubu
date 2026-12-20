@@ -13,6 +13,7 @@ import {
 import type { LoggedAttempt } from "../ingest/attempt-log.ts";
 import type { Database } from "../store/schema.ts";
 import {
+  findFixTargets,
   pendingAttempts,
   pendingInScope,
   pendingReasons,
@@ -313,5 +314,216 @@ describe("pending in scope", () => {
     const result = await pendingInScope(db, { kind: "problem", problemId: "cf:2154B" });
 
     expect(result.map((p) => p.attempt.id)).toEqual([attempt]);
+  });
+
+  it("pending in scope given a problem with failure before first AC lists the AC as fix", async () => {
+    const db = await memoryDb();
+    const fail = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "WA",
+      at: "2026-12-01T10:00:00.000Z",
+    });
+    const ac1 = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+    await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-01T10:10:00.000Z",
+    });
+    await seedAttempt(db, {
+      problem: "cf:2154A",
+      verdict: "CE",
+      at: "2026-12-01T10:00:00.000Z",
+    });
+    await seedAttempt(db, {
+      problem: "cf:2154A",
+      verdict: "AC",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+
+    const b = await pendingInScope(db, { kind: "problem", problemId: "cf:2154B" });
+    const a = await pendingInScope(db, { kind: "problem", problemId: "cf:2154A" });
+
+    expect(b.map((p) => [p.attempt.id, p.reasons])).toEqual([
+      [fail, ["failure"]],
+      [ac1, ["fix"]],
+    ]);
+    expect(a).toEqual([]);
+  });
+
+  it("pending in scope given a fix cause drops the fix reason", async () => {
+    const db = await memoryDb();
+    const fail = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "WA",
+      at: "2026-12-01T10:00:00.000Z",
+    });
+    const ac = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+    await seedCause(db, fail, { code: "misread" });
+    await seedCause(db, ac, { role: "fix", code: "misread" });
+
+    const result = await pendingInScope(db, { kind: "problem", problemId: "cf:2154B" });
+
+    expect(result).toEqual([]);
+  });
+
+  it("pending in scope given a contest includes a later upsolve AC of a failed problem", async () => {
+    const db = await memoryDb();
+    const part = await participation(db, "cf:2154", { startedAt: "2026-12-01T10:00:00.000Z" });
+    const fail = await inside(db, part, {
+      problem: "cf:2154B",
+      verdict: "WA",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+    const upsolveAc = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-02T10:00:00.000Z",
+    });
+
+    const scope = await reviewScope(db, "cf:2154");
+    if (scope === null) throw new Error("no scope");
+    const result = await pendingInScope(db, scope);
+
+    expect(result.map((p) => [p.attempt.id, p.reasons])).toEqual([
+      [fail, ["failure"]],
+      [upsolveAc, ["fix"]],
+    ]);
+
+    // Once the upsolve has a fix cause, it disappears from the contest scope.
+    await seedCause(db, upsolveAc, { role: "fix", code: "wrong-idea" });
+    const after = await pendingInScope(db, scope);
+    expect(after.map((p) => [p.attempt.id, p.reasons])).toEqual([[fail, ["failure"]]]);
+  });
+
+  it("pending in scope given a contest excludes an AC in another participation and keeps upsolve reasons scoped", async () => {
+    const db = await memoryDb();
+    const first = await participation(db, "cf:2154", { startedAt: "2026-12-01T10:00:00.000Z" });
+    const second = await participation(db, "cf:2154", { startedAt: "2026-12-02T10:00:00.000Z" });
+    const other = await participation(db, "cf:9999", { startedAt: "2026-12-03T10:00:00.000Z" });
+    const failInFirst = await inside(db, first, {
+      problem: "cf:2154A",
+      verdict: "WA",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+    await inside(db, other, {
+      problem: "cf:2154A",
+      verdict: "AC",
+      at: "2026-12-03T10:05:00.000Z",
+    });
+    const failInSecond = await inside(db, second, {
+      problem: "cf:2154B",
+      verdict: "RE",
+      at: "2026-12-02T10:05:00.000Z",
+    });
+    const uncapturedUpsolve = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-04T10:00:00.000Z",
+      uncaptured: true,
+    });
+
+    const latest = await pendingInScope(db, {
+      kind: "latest",
+      contestId: "cf:2154",
+      mode: "live",
+      startedAt: "2026-12-01T10:00:00.000Z",
+      participationId: first,
+    });
+    expect(latest.map((p) => [p.attempt.id, p.reasons])).toEqual([[failInFirst, ["failure"]]]);
+
+    const secondScope = await pendingInScope(db, {
+      kind: "latest",
+      contestId: "cf:2154",
+      mode: "live",
+      startedAt: "2026-12-02T10:00:00.000Z",
+      participationId: second,
+    });
+    // The upsolve AC enters only with the `fix` reason (not `uncaptured`).
+    expect(secondScope.map((p) => [p.attempt.id, p.reasons])).toEqual([
+      [failInSecond, ["failure"]],
+      [uncapturedUpsolve, ["fix"]],
+    ]);
+  });
+
+  it("pending in scope given a problem with an earlier AC before contest failure does not mark the upsolve", async () => {
+    const db = await memoryDb();
+    await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-11-30T10:00:00.000Z",
+    });
+    const part = await participation(db, "cf:2154", { startedAt: "2026-12-01T10:00:00.000Z" });
+    const fail = await inside(db, part, {
+      problem: "cf:2154B",
+      verdict: "WA",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+    await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-02T10:00:00.000Z",
+    });
+
+    const scope = await reviewScope(db, "cf:2154");
+    if (scope === null) throw new Error("no scope");
+    const result = await pendingInScope(db, scope);
+
+    expect(result.map((p) => [p.attempt.id, p.reasons])).toEqual([[fail, ["failure"]]]);
+  });
+
+  it("pending in scope given a contest includes an AC with a failure before it in earlier history", async () => {
+    const db = await memoryDb();
+    await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "WA",
+      at: "2026-11-30T10:00:00.000Z",
+    });
+    const part = await participation(db, "cf:2154", { startedAt: "2026-12-01T10:00:00.000Z" });
+    const acInContest = await inside(db, part, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+
+    const scope = await reviewScope(db, "cf:2154");
+    if (scope === null) throw new Error("no scope");
+    const result = await pendingInScope(db, scope);
+
+    expect(result.map((p) => [p.attempt.id, p.reasons])).toEqual([[acInContest, ["fix"]]]);
+  });
+});
+
+describe("findFixTargets", () => {
+  it("find fix targets given attempts marks only the first AC after a failure", () => {
+    const list = [
+      // Problem A: WA then AC1 then AC2 -> only AC1
+      logged({ id: 2, problemId: "cf:1A", verdict: "AC", at: "2026-12-01T10:05:00.000Z" }),
+      logged({ id: 1, problemId: "cf:1A", verdict: "WA", at: "2026-12-01T10:00:00.000Z" }),
+      logged({ id: 3, problemId: "cf:1A", verdict: "AC", at: "2026-12-01T10:10:00.000Z" }),
+      // Problem B: AC only -> none
+      logged({ id: 4, problemId: "cf:1B", verdict: "AC", at: "2026-12-01T10:00:00.000Z" }),
+      // Problem C: CE and UNKNOWN then AC -> none
+      logged({ id: 5, problemId: "cf:1C", verdict: "CE", at: "2026-12-01T10:00:00.000Z" }),
+      logged({ id: 6, problemId: "cf:1C", verdict: "UNKNOWN", at: "2026-12-01T10:01:00.000Z" }),
+      logged({ id: 7, problemId: "cf:1C", verdict: "AC", at: "2026-12-01T10:02:00.000Z" }),
+      // Problem D: AC then WA then AC -> none (no failure before first AC)
+      logged({ id: 8, problemId: "cf:1D", verdict: "AC", at: "2026-12-01T10:00:00.000Z" }),
+      logged({ id: 9, problemId: "cf:1D", verdict: "WA", at: "2026-12-01T10:01:00.000Z" }),
+      logged({ id: 10, problemId: "cf:1D", verdict: "AC", at: "2026-12-01T10:02:00.000Z" }),
+      // Problem E: same timestamp, WA has lower id than AC -> AC
+      logged({ id: 11, problemId: "cf:1E", verdict: "TLE", at: "2026-12-01T10:00:00.000Z" }),
+      logged({ id: 12, problemId: "cf:1E", verdict: "AC", at: "2026-12-01T10:00:00.000Z" }),
+    ];
+
+    expect(findFixTargets(list)).toEqual(new Set([2, 12]));
+    expect(pendingReasons(logged({ id: 2, verdict: "AC" }), false, true)).toEqual(["fix"]);
   });
 });

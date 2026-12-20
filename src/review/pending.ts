@@ -21,7 +21,7 @@ export type ReviewScope =
   | { kind: "contest"; contestId: string; participationIds: number[] }
   | { kind: "problem"; problemId: string };
 
-export type PendingReason = "failure" | "uncaptured" | "diverged";
+export type PendingReason = "failure" | "uncaptured" | "diverged" | "fix";
 
 export interface PendingAttempt {
   attempt: LoggedAttempt;
@@ -139,8 +139,38 @@ export async function scopeAttempts(
   return (await recentAttempts(db, { limit })).filter((attempt) => wanted.has(attempt.id));
 }
 
+const byTimeThenId = (a: LoggedAttempt, b: LoggedAttempt): number =>
+  Date.parse(a.at) - Date.parse(b.at) || a.id - b.id;
+
+/** First AC per problem that has a failure strictly before it. */
+export function findFixTargets(attempts: readonly LoggedAttempt[]): Set<number> {
+  const byProblem = new Map<string, LoggedAttempt[]>();
+  for (const attempt of attempts) {
+    const group = byProblem.get(attempt.problemId);
+    if (group === undefined) byProblem.set(attempt.problemId, [attempt]);
+    else group.push(attempt);
+  }
+  const targets = new Set<number>();
+  for (const group of byProblem.values()) {
+    group.sort(byTimeThenId);
+    let failed = false;
+    for (const attempt of group) {
+      if (attempt.verdict === "AC") {
+        if (failed) targets.add(attempt.id);
+        break;
+      }
+      if (FAILURES.has(attempt.verdict)) failed = true;
+    }
+  }
+  return targets;
+}
+
 /** Why an attempt is still to be reviewed; `caused` when it has a failure cause. */
-export function pendingReasons(attempt: LoggedAttempt, caused: boolean): PendingReason[] {
+export function pendingReasons(
+  attempt: LoggedAttempt,
+  caused: boolean,
+  needsFix = false,
+): PendingReason[] {
   if (caused) return [];
   const { verdict, claimedVerdict, uncaptured, note } = attempt;
   const reasons: PendingReason[] = [];
@@ -149,6 +179,7 @@ export function pendingReasons(attempt: LoggedAttempt, caused: boolean): Pending
   if (claimedVerdict !== null && claimedVerdict !== verdict && note === null) {
     reasons.push("diverged");
   }
+  if (needsFix) reasons.push("fix");
   return reasons;
 }
 
@@ -156,19 +187,58 @@ export function pendingReasons(attempt: LoggedAttempt, caused: boolean): Pending
 export function pendingAttempts(
   attempts: readonly LoggedAttempt[],
   caused: ReadonlySet<number>,
+  fixTargets: ReadonlySet<number> = new Set(),
+  fixed: ReadonlySet<number> = new Set(),
 ): PendingAttempt[] {
   return attempts
-    .map((attempt) => ({ attempt, reasons: pendingReasons(attempt, caused.has(attempt.id)) }))
+    .map((attempt) => ({
+      attempt,
+      reasons: pendingReasons(
+        attempt,
+        caused.has(attempt.id),
+        fixTargets.has(attempt.id) && !fixed.has(attempt.id),
+      ),
+    }))
     .filter((pending) => pending.reasons.length > 0)
-    .sort(
-      (a, b) => Date.parse(a.attempt.at) - Date.parse(b.attempt.at) || a.attempt.id - b.attempt.id,
-    );
+    .sort((a, b) => byTimeThenId(a.attempt, b.attempt));
 }
 
 export async function pendingInScope(
   db: Kysely<Database>,
   scope: ReviewScope,
 ): Promise<PendingAttempt[]> {
-  const causes = await currentCauses(db, "failure");
-  return pendingAttempts(await scopeAttempts(db, scope), new Set(causes.keys()));
+  const inScope = await scopeAttempts(db, scope);
+  const failureCauses = await currentCauses(db, "failure");
+  const fixCauses = await currentCauses(db, "fix");
+  const caused = new Set(failureCauses.keys());
+  const fixed = new Set(fixCauses.keys());
+  if (scope.kind === "problem") {
+    return pendingAttempts(inScope, caused, findFixTargets(inScope), fixed);
+  }
+  const scopeProblems = new Set(inScope.map((attempt) => attempt.problemId));
+  const failedInScope = new Set(
+    inScope.filter((attempt) => FAILURES.has(attempt.verdict)).map((attempt) => attempt.problemId),
+  );
+  const inScopeIds = new Set(inScope.map((attempt) => attempt.id));
+  const history = (await recentAttempts(db, { limit: Number.MAX_SAFE_INTEGER })).filter((attempt) =>
+    scopeProblems.has(attempt.problemId),
+  );
+  const rawTargets = findFixTargets(history);
+  const fixTargets = new Set<number>();
+  const upsolveFixes: PendingAttempt[] = [];
+  for (const attempt of history) {
+    if (!rawTargets.has(attempt.id)) continue;
+    if (inScopeIds.has(attempt.id)) {
+      fixTargets.add(attempt.id);
+    } else if (
+      attempt.contestId === null &&
+      failedInScope.has(attempt.problemId) &&
+      !fixed.has(attempt.id)
+    ) {
+      upsolveFixes.push({ attempt, reasons: ["fix"] });
+    }
+  }
+  return [...pendingAttempts(inScope, caused, fixTargets, fixed), ...upsolveFixes].sort((a, b) =>
+    byTimeThenId(a.attempt, b.attempt),
+  );
 }

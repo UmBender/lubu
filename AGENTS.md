@@ -235,22 +235,27 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   arquivos de solução nem roda `git`.
 - `lubu log [-n <n>] [--problem <id>]` lista as tentativas, da mais nova
   para a mais antiga, e o contest aberto.
-- `lubu review [contest|problema] [--list | --attempt <id> --cause <causa>
-  [--note <texto>]]` percorre as pendências (ADR-T12b-1, ADR-T12c-1) e grava
-  causas e notas. Sem alvo, olha a participação `live` ou `virtual` mais
-  recente; com um contest, todas as minhas participações nele; com um
-  problema, todas as tentativas dele. É pendência, enquanto não houver causa
-  de falha gravada (`unknown` conta): falha (WA, TLE, MLE, RE, PE),
+- `lubu review [contest|problema] [--list | --attempt <id> --cause|--fix
+  <causa> [--note <texto>]]` percorre as pendências (ADR-T12b-1, ADR-T12c-1,
+  ADR-T12d-1) e grava causas e notas. Sem alvo, olha a participação `live` ou
+  `virtual` mais recente; com um contest, todas as minhas participações nele;
+  com um problema, todas as tentativas dele. É pendência, enquanto não houver
+  causa de falha gravada (`unknown` conta): falha (WA, TLE, MLE, RE, PE),
   tentativa não capturada sem nota, ou veredicto diferente do que eu disse
-  sem nota. Com `--list` só lê e mostra cada linha do `lubu log` mais os
-  motivos, da mais antiga para a mais nova. Com terminal, pergunta uma por
-  vez e grava cada resposta na hora: `Enter` pula, `?` lista as causas, `q`
-  encerra mantendo o que já foi gravado; a causa aceita código fixo,
-  `pit-*`, id sem `pit-` ou prefixo único. Pendência que não é falha pede
-  só a nota em `attempt.note` (sem apagar a que existe e mantendo
-  `uncaptured = 1`). Sem terminal, `--attempt <id> --cause <causa> [--note
-  <texto>]` grava uma causa de falha sem perguntar; sem flags, recusa e
-  sugere `--list`.
+  sem nota. Para um problema com falha antes do primeiro `AC`, esse `AC`
+  também fica pendente (`AC without fix`) até receber uma linha `fix` (no
+  escopo de participação, entram o AC da participação e um upsolve posterior
+  de um problema que falhou nela). Com `--list` só lê e mostra cada linha do
+  `lubu log` mais os motivos, da mais antiga para a mais nova. Com terminal,
+  pergunta uma por vez e grava cada resposta na hora: `Enter` pula, `?` lista
+  as causas, `q` encerra mantendo o que já foi gravado; a causa aceita código
+  fixo, `pit-*`, id sem `pit-` ou prefixo único. No `fix` do AC, oferece a
+  última causa de falha gravada para o problema como padrão (`=` aceita).
+  Pendência que não é falha nem `fix` pede só a nota em `attempt.note` (sem
+  apagar a que existe e mantendo `uncaptured = 1`). Sem terminal, `--attempt
+  <id> --cause <causa> [--note <texto>]` grava uma causa de falha, `--attempt
+  <id> --fix <causa> [--note <texto>]` grava o `fix` de um AC; sem flags,
+  recusa e sugere `--list`.
 - `lubu fix list [--site <site>] [--method <método>]` (só lê) lista os
   problemas provisórios `local:` que têm linha em `problem_lookup`, ou seja,
   que ainda esperam identidade: id, site alvo, método da busca, nome do

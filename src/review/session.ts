@@ -4,7 +4,7 @@ import { renderAttemptLine } from "../ingest/attempt-log.ts";
 import type { Database } from "../store/schema.ts";
 import type { Taxonomy } from "../taxonomy/types.ts";
 import { listCauseOptions, resolveCauseInput } from "./cause-input.ts";
-import { recordCause } from "./causes.ts";
+import { currentCauses, recordCause } from "./causes.ts";
 import type { PendingAttempt } from "./pending.ts";
 import { REASONS } from "./render.ts";
 
@@ -68,6 +68,70 @@ async function askFailure(deps: ReviewSessionDeps, attemptId: number): Promise<S
   }
 }
 
+async function latestFailureCause(db: Kysely<Database>, problemId: string): Promise<string | null> {
+  const attempts = await db
+    .selectFrom("attempt")
+    .select("id")
+    .where("problem_id", "=", problemId)
+    .execute();
+  const ids = new Set(attempts.map((row) => row.id));
+  const causes = await currentCauses(db, "failure");
+  let latest: { id: number; at: number; causeId: string } | null = null;
+  for (const record of causes.values()) {
+    if (!ids.has(record.attemptId)) continue;
+    const at = Date.parse(record.createdAt);
+    if (latest === null || at > latest.at || (at === latest.at && record.id > latest.id)) {
+      latest = { id: record.id, at, causeId: record.cause.nodeId ?? record.cause.code };
+    }
+  }
+  return latest === null ? null : latest.causeId;
+}
+
+async function askFix(
+  deps: ReviewSessionDeps,
+  attemptId: number,
+  problemId: string,
+): Promise<StepOutcome> {
+  const fallback = await latestFailureCause(deps.db, problemId);
+  const prompt =
+    fallback === null
+      ? "  fix (? list, Enter skip, q quit): "
+      : `  fix (default ${fallback}, = accept, ? list, Enter skip, q quit): `;
+  for (;;) {
+    const raw = (await deps.ask(prompt)).trim();
+    if (raw === "") return "skipped";
+    if (raw === "q") return "stopped";
+    if (raw === "?") {
+      deps.out(`  causes: ${listCauseOptions(deps.taxonomy).join(", ")}\n`);
+      continue;
+    }
+    let causeId: string;
+    if (raw === "=") {
+      if (fallback === null) {
+        deps.out("  no default cause yet; enter a cause\n");
+        continue;
+      }
+      causeId = fallback;
+    } else {
+      const parsed = resolveCauseInput(raw, deps.taxonomy);
+      if (!parsed.ok) {
+        deps.out(`  ${parsed.message}\n`);
+        continue;
+      }
+      causeId = parsed.id;
+    }
+    const noteRaw = (await deps.ask("  note (Enter for none): ")).trim();
+    await recordCause(deps, {
+      attemptId,
+      role: "fix",
+      cause: causeId,
+      note: noteRaw === "" ? null : noteRaw,
+    });
+    deps.out(`  saved fix ${causeId}\n`);
+    return "saved";
+  }
+}
+
 async function askNote(deps: ReviewSessionDeps, attemptId: number): Promise<StepOutcome> {
   const raw = (await deps.ask("  note (Enter skip, q quit): ")).trim();
   if (raw === "") return "skipped";
@@ -91,7 +155,9 @@ export async function runReviewSession(
     deps.out(`${renderAttemptLine(item.attempt)}  [pending: ${why}]\n`);
     const outcome = item.reasons.includes("failure")
       ? await askFailure(deps, item.attempt.id)
-      : await askNote(deps, item.attempt.id);
+      : item.reasons.includes("fix")
+        ? await askFix(deps, item.attempt.id, item.attempt.problemId)
+        : await askNote(deps, item.attempt.id);
     if (outcome === "saved") saved++;
     else if (outcome === "skipped") skipped++;
     else {

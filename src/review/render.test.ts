@@ -90,4 +90,14 @@ describe("review render", () => {
     expect(text).toContain("lubu review cf:2154 --list");
     expect(text).toContain("lubu review cf:2154B --list");
   });
+
+  it("review render given a fix pending attempt prints the fix reason", () => {
+    const pending: PendingAttempt[] = [
+      { attempt: { ...attempt, verdict: "AC" }, reasons: ["fix"] },
+    ];
+
+    const text = renderReview(latest, pending);
+
+    expect(text).toContain("[pending: AC without fix]");
+  });
 });

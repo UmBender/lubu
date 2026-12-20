@@ -230,6 +230,15 @@ describe("lubu help", () => {
     }
   });
 
+  it("help review shows --fix, AC without fix and default acceptance", () => {
+    const res = run(["help", "review"]);
+
+    expect(res.code).toBe(0);
+    for (const word of ["lubu review --attempt 43 --fix", "--fix", "AC without fix", "="]) {
+      expect(res.out).toContain(word);
+    }
+  });
+
   it("help contest mentions lubu review after contest stop", () => {
     const res = run(["help", "contest"]);
     const stopIndex = res.out.indexOf("lubu contest stop");
