@@ -166,8 +166,9 @@ describe("note block properties", () => {
           }
           // Appending preserves the entire original note byte-for-byte as prefix.
           expect(result.text.startsWith(original)).toBe(true);
-          if (allLines.length > 0) {
-            expect(result.text.endsWith(eol)).toBe(trailing);
+          expect(result.text.endsWith("\n")).toBe(original.endsWith("\n"));
+          if (original.includes(eol)) {
+            expect(result.text.endsWith(eol)).toBe(original.endsWith(eol));
           }
         },
       ),
