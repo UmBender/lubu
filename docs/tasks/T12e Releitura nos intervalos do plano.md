@@ -1,7 +1,7 @@
 ---
 id: T12e
 title: Releitura nos intervalos do plano
-status: in-progress
+status: review
 wave: 6
 branch: task/T12e-plan-recall
 depends_on: [T12d]
@@ -44,7 +44,7 @@ Base: [[ADR-T10-1 Deterministic study plan and recommendation rules]],
   - Testes:
     - `src/plan/reason.test.ts`: `reason for review cites last recall when present and stays unchanged when absent`
     - `src/plan/plan.test.ts`: `dry run generates the same plan twice without writing to the database` (`generatorVersion === 3`) e `generatePlan reads problem_recall entries and updates review schedule and reason`
-    - `src/plan/store.test.ts`: `saveNewPlan expires pending rows, materializes catalog problems once, and saves new items` (`generator_version === 3`)
+    - `src/plan/store.test.ts`: `saveNewPlan expires pending items creates missing catalog problems and saves new pending items` (`generator_version === 3`)
     - `src/cli/program.test.ts` e `tests/plan.test.ts` (`study plan v3`)
 - **AC-4** — Um novo AC continua concluindo o item `review` pendente, como hoje.
   - Testes:
@@ -65,16 +65,17 @@ Base: [[ADR-T10-1 Deterministic study plan and recommendation rules]],
 - `src/plan/**`
 - `src/cli/program.test.ts` (ampliado no batch: apenas a asserção de `study plan v3`)
 - `tests/plan.test.ts` (ampliado no batch: apenas a asserção de `study plan v3`)
+- `vitest.config.ts` (ampliado no batch: subir limiares de cobertura de `src/plan/**` para 99/97/100/87)
 - `docs/tasks/T12e Releitura nos intervalos do plano.md` e os ADRs `ADR-T12e-*`
 
 ## Subtasks (one commit each)
 
 - [x] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -86,3 +87,8 @@ Base: [[ADR-T10-1 Deterministic study plan and recommendation rules]],
 
 - 2026-12-16: nota criada ao dividir a T12 em tasks menores.
 - 2026-12-20 — spec: ADR-T12e-1 escrito, AC-1..AC-5 detalhados com nomes de testes e *Files owned* ampliado para `src/cli/program.test.ts` e `tests/plan.test.ts` somente para atualizar a expectativa da versão do gerador (`v2` → `v3`).
+- 2026-12-20 — tests: adicionados testes unitários, de propriedade (`src/plan/candidates.prop.test.ts`) e de integração cobrindo AC-1..AC-5; atualizada apenas a versão do gerador (`2` → `3`) nos testes existentes. Confirmados vermelhos pelo motivo certo antes da implementação.
+- 2026-12-20 — models: adicionados `ReviewLastRecall` / `lastRecall?` em `ReviewCandidate` e `ReviewRecallFact` / `recalls?` em `ReviewInput` (`pnpm typecheck` verde).
+- 2026-12-20 — behaviour: implementado o percurso cronológico de ACs e releituras em `reviewCandidates`, leitura via `listRecalls` em `generatePlan`, menção da última releitura em `formatReason` e `GENERATOR_VERSION = 3`.
+- 2026-12-20 — quality: formatados `src/plan/candidates.prop.test.ts` e `src/plan/plan.ts`, e limiares de cobertura de `src/plan/**` elevados em `vitest.config.ts` de 98/96/100/85 para 99/97/100/87 (cobertura medida: 99,06% linhas, 97,28% declarações, 100% funções, 87,96% ramos).
+- 2026-12-20 — gates: `pnpm check` verde (158 arquivos, 1223 testes, typecheck, lint, format e build) e `pnpm coverage` verde. Sem desvios do spec; status movido para `review`.
