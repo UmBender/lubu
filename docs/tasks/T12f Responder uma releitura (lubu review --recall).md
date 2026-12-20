@@ -1,7 +1,7 @@
 ---
 id: T12f
 title: Responder uma releitura (lubu review --recall)
-status: in-progress
+status: review
 wave: 7
 branch: task/T12f-review-recall
 depends_on: [T12e]
@@ -47,16 +47,17 @@ Base: [[ADR-T10-1 Deterministic study plan and recommendation rules]].
 - `src/cli/review.ts` e testes
 - `src/cli/program.ts` (só o registro do comando), `src/cli/help.ts`, `src/cli/help.test.ts`
 - `AGENTS.md` (só o parágrafo do comando)
+- `vitest.config.ts` (ratchet de branches em `src/plan/**`: 87 → 88)
 - `docs/tasks/T12f Responder uma releitura (lubu review --recall).md` e os ADRs `ADR-T12f-*`
 
 ## Subtasks (one commit each)
 
-- [ ] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] spec
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -67,3 +68,11 @@ Base: [[ADR-T10-1 Deterministic study plan and recommendation rules]].
 ## Log
 
 - 2026-12-16: nota criada ao dividir a T12 em tasks menores.
+- 2026-12-20: spec detalhada com testes e `ADR-T12f-1` criado (`0caac45`); branch criada a partir de `task/T12e-plan-recall`.
+- 2026-12-20: testes vermelhos adicionados em `src/review/recalls.test.ts`, `src/plan/render.test.ts`, `src/cli/review.test.ts` e `src/cli/help.test.ts` (`80626da`).
+- 2026-12-20: fixture `ReviewCandidate` em `src/plan/render.test.ts` alinhada a `src/plan/types.ts` (`a58270a`); fixture sem `problem_id` em `src/review/recalls.test.ts` ajustada com `node_id: "greedy"` para passar o `CHECK` do SQLite (`1818aa8`).
+- 2026-12-20: modelos e stubs em `src/review/recalls.ts` e opções `--recall`/`--remembered`/`--forgot` em `src/cli/review.ts` (`49ac893`). `src/cli/program.ts` não precisou de alteração porque `registerReviewCommand` já é registrado ali.
+- 2026-12-20: comportamento implementado em `src/review/recalls.ts`, `src/plan/render.ts`, `src/cli/review.ts` e `src/cli/help.ts` (`fd15ca3`). `answerReviewRecall` valida e conclui o item na mesma transação com `fixedClock` para manter `problem_recall.created_at === plan_item.completed_at`.
+- 2026-12-20: qualidade (`d6dd8c9`): `directResult` tipado como literal em `src/cli/review.ts`, `expect.any(Number)` e URLs literais de Codeforces substituídas por asserções estritas e `CF_SITE_URL`, prettier aplicado, e `vitest.config.ts` elevado em `src/plan/**` branches (87 → 88). Gates verdes: `pnpm check` (158 arquivos, 1240 testes, typecheck, lint, format:check, build) e `pnpm coverage` (exit 0; `src/review/**` e `src/cli/**` 100% nas quatro métricas, `src/plan/**` 99.07% lines / 97.31% statements / 100% functions / 88.31% branches).
+- 2026-12-20: `UNATTENDED CHOICE:` `--note` com `--recall` exige `--remembered` ou `--forgot` (consistente com `--attempt`/`--cause`/`--fix`), e a dica de `lubu plan` só aparece quando há item `review` salvo (`renderPendingPlan` e `renderGeneratedPlan` com `savedItems`, não em `--dry-run`).
+- 2026-12-20: checagem manual pendente para o dono: responder um item `review` real com `lubu review --recall <id>`.
