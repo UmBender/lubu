@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, memoryDb, seedAttempt, SEED_STAMP } from "../../tests/fixtures/capture.ts";
+import { cleanup, memoryDb, seedAttempt, seedCause, SEED_STAMP } from "../../tests/fixtures/capture.ts";
 import { manualClock } from "../core/clock.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import { currentCauses } from "./causes.ts";
@@ -203,6 +203,227 @@ describe("runReviewSession", () => {
       .where("id", "=", uncaptured)
       .executeTakeFirstOrThrow();
     expect(row).toEqual({ note: null, uncaptured: 1 });
+  });
+
+  it("review session given a failure and AC asks for fix with the failure cause as default", async () => {
+    const db = await memoryDb();
+    const fail = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "WA",
+      at: "2026-12-01T10:00:00.000Z",
+    });
+    const ac = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+    const scope = await reviewScope(db, "cf:2154B");
+    if (scope === null) throw new Error("scope missing");
+    const pending = await pendingInScope(db, scope);
+    const out: string[] = [];
+    const { ask, prompts } = scriptedAsk(["ov", "i * i", "wrong-idea", "rethought"]);
+
+    const summary = await runReviewSession(
+      { db, taxonomy: TAXONOMY, clock: manualClock(NOW), ask, out: (t) => out.push(t) },
+      pending,
+    );
+
+    expect(summary).toEqual({ saved: 2, skipped: 0, remaining: 0, stopped: false });
+    expect(prompts[0]).toContain("cause");
+    expect(prompts[2]).toContain("fix");
+    expect(prompts[2]).toContain("pit-overflow");
+    expect(prompts[2]).toContain("=");
+    expect((await currentCauses(db, "failure")).get(fail)?.cause).toEqual({
+      nodeId: "pit-overflow",
+      code: null,
+    });
+    expect((await currentCauses(db, "fix")).get(ac)?.cause).toEqual({
+      nodeId: null,
+      code: "wrong-idea",
+    });
+    expect((await currentCauses(db, "fix")).get(ac)?.note).toBe("rethought");
+  });
+
+  it("review session given equals accepts the default fix cause", async () => {
+    const db = await memoryDb();
+    await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "WA",
+      at: "2026-12-01T10:00:00.000Z",
+    });
+    const ac = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+    const scope = await reviewScope(db, "cf:2154B");
+    if (scope === null) throw new Error("scope missing");
+    const pending = await pendingInScope(db, scope);
+    const { ask } = scriptedAsk(["misread", "", "=", "re-read constraints"]);
+
+    const summary = await runReviewSession(
+      { db, taxonomy: TAXONOMY, clock: manualClock(NOW), ask, out: () => {} },
+      pending,
+    );
+
+    expect(summary).toEqual({ saved: 2, skipped: 0, remaining: 0, stopped: false });
+    expect((await currentCauses(db, "fix")).get(ac)?.cause).toEqual({
+      nodeId: null,
+      code: "misread",
+    });
+    expect((await currentCauses(db, "fix")).get(ac)?.note).toBe("re-read constraints");
+  });
+
+  it("review session given equals with no prior failure cause explains and asks again", async () => {
+    const db = await memoryDb();
+    await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "WA",
+      at: "2026-12-01T10:00:00.000Z",
+    });
+    const ac = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+    const scope = await reviewScope(db, "cf:2154B");
+    if (scope === null) throw new Error("scope missing");
+    const pending = await pendingInScope(db, scope);
+    const out: string[] = [];
+    const { ask, prompts } = scriptedAsk(["", "=", "ov", ""]);
+
+    const summary = await runReviewSession(
+      { db, taxonomy: TAXONOMY, clock: manualClock(NOW), ask, out: (t) => out.push(t) },
+      pending,
+    );
+
+    expect(summary).toEqual({ saved: 1, skipped: 1, remaining: 1, stopped: false });
+    expect(prompts[1]).not.toContain("=");
+    expect(out.join("")).toContain("no default cause");
+    expect((await currentCauses(db, "fix")).get(ac)?.cause).toEqual({
+      nodeId: "pit-overflow",
+      code: null,
+    });
+    expect((await currentCauses(db, "fix")).get(ac)?.note).toBeNull();
+  });
+
+  it("review session given enter question mark invalid or q on fix follows T12c rules", async () => {
+    const db = await memoryDb();
+    await seedAttempt(db, {
+      problem: "cf:2154A",
+      verdict: "WA",
+      at: "2026-12-01T10:00:00.000Z",
+    });
+    await seedAttempt(db, {
+      problem: "cf:2154A",
+      verdict: "AC",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+    await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "WA",
+      at: "2026-12-01T10:06:00.000Z",
+    });
+    await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-01T10:07:00.000Z",
+    });
+    const scopeA = await reviewScope(db, "cf:2154A");
+    const scopeB = await reviewScope(db, "cf:2154B");
+    if (scopeA === null || scopeB === null) throw new Error("scope missing");
+    const pending = [...(await pendingInScope(db, scopeA)), ...(await pendingInScope(db, scopeB))];
+    const out: string[] = [];
+    // Skip A WA, on A AC ask ?, bad, skip; on B WA skip, on B AC quit.
+    const { ask } = scriptedAsk(["", "?", "nope", "", "", "q"]);
+
+    const summary = await runReviewSession(
+      { db, taxonomy: TAXONOMY, clock: manualClock(NOW), ask, out: (t) => out.push(t) },
+      pending,
+    );
+
+    expect(summary).toEqual({ saved: 0, skipped: 3, remaining: 4, stopped: true });
+    expect(out.join("")).toContain("causes:");
+    expect(out.join("")).toContain('unknown cause "nope"');
+    expect(await currentCauses(db, "fix")).toEqual(new Map());
+  });
+
+  it("review session given a failure cause recorded earlier offers it as default for the AC", async () => {
+    const db = await memoryDb();
+    const fail1 = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "WA",
+      at: "2026-12-01T10:00:00.000Z",
+    });
+    const fail2 = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "TLE",
+      at: "2026-12-01T10:02:00.000Z",
+    });
+    const ac = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-01T10:05:00.000Z",
+    });
+    await seedCause(db, fail1, { code: "misread" });
+    await seedCause(db, fail2, { code: "implementation" });
+    // An unrelated problem's newer failure cause must not become the default for cf:2154B.
+    const other = await seedAttempt(db, {
+      problem: "cf:2154A",
+      verdict: "WA",
+      at: "2026-12-01T10:03:00.000Z",
+    });
+    await seedCause(db, other, { code: "wrong-idea" });
+
+    const scope = await reviewScope(db, "cf:2154B");
+    if (scope === null) throw new Error("scope missing");
+    const pending = await pendingInScope(db, scope);
+    const { ask, prompts } = scriptedAsk(["=", ""]);
+
+    const summary = await runReviewSession(
+      { db, taxonomy: TAXONOMY, clock: manualClock(NOW), ask, out: () => {} },
+      pending,
+    );
+
+    expect(summary).toEqual({ saved: 1, skipped: 0, remaining: 0, stopped: false });
+    expect(prompts[0]).toContain("implementation");
+    expect((await currentCauses(db, "fix")).get(ac)?.cause).toEqual({
+      nodeId: null,
+      code: "implementation",
+    });
+  });
+
+  it("review session given an uncaptured AC with fix asks for fix first", async () => {
+    const db = await memoryDb();
+    const fail = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "WA",
+      at: "2026-12-01T10:00:00.000Z",
+    });
+    const ac = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      at: "2026-12-01T10:05:00.000Z",
+      uncaptured: true,
+    });
+    await seedCause(db, fail, { code: "unknown" });
+
+    const scope = await reviewScope(db, "cf:2154B");
+    if (scope === null) throw new Error("scope missing");
+    const pending = await pendingInScope(db, scope);
+    const { ask, prompts } = scriptedAsk(["=", ""]);
+
+    const summary = await runReviewSession(
+      { db, taxonomy: TAXONOMY, clock: manualClock(NOW), ask, out: () => {} },
+      pending,
+    );
+
+    expect(summary).toEqual({ saved: 1, skipped: 0, remaining: 0, stopped: false });
+    expect(prompts[0]).toContain("fix");
+    expect((await currentCauses(db, "fix")).get(ac)?.cause).toEqual({
+      nodeId: null,
+      code: "unknown",
+    });
   });
 });
 
