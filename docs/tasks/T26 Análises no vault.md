@@ -55,7 +55,7 @@ Base: [[ADR-T07a-1 Static attempt evaluator with socratic feedback and claude ru
 ## Subtasks (one commit each)
 
 - [x] spec
-- [ ] tests
+- [x] tests
 - [ ] models
 - [ ] behaviour
 - [ ] quality

@@ -113,6 +113,8 @@ describe("lubu help", () => {
       ["plan"],
       ["estimate"],
       ["notes"],
+      ["vault"],
+      ["vault", "export"],
       ["fix"],
       ["fix", "list"],
       ["fix", "resolve"],
@@ -142,6 +144,21 @@ describe("lubu help", () => {
     expect(result.out).toContain("notes: ~/");
     expect(result.out).toContain("lubu:");
     expect(result.out).toContain("only reads");
+  });
+
+  it("help vault and help vault export show examples and flags", () => {
+    // Act
+    const vault = run(["help", "vault"]);
+    const exp = run(["help", "vault", "export"]);
+
+    // Assert
+    expect(vault.code).toBe(0);
+    expect(vault.out).toContain("lubu vault export --analyses");
+    expect(exp.code).toBe(0);
+    expect(exp.out).toContain("lubu vault export --analyses");
+    expect(exp.out).toContain("--problem");
+    expect(exp.out).toContain("--dry-run");
+    expect(exp.out).toContain("Análises/");
   });
 
   it("help fix list shows its flags, the valid methods and that it only reads", () => {
