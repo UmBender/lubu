@@ -154,11 +154,24 @@ describe("lubu help", () => {
     // Assert
     expect(vault.code).toBe(0);
     expect(vault.out).toContain("lubu vault export --analyses");
+    expect(vault.out).toContain("lubu vault export --proposals");
     expect(exp.code).toBe(0);
     expect(exp.out).toContain("lubu vault export --analyses");
+    expect(exp.out).toContain("lubu vault export --proposals");
     expect(exp.out).toContain("--problem");
     expect(exp.out).toContain("--dry-run");
     expect(exp.out).toContain("Análises/");
+    expect(exp.out).toContain("Propostas/");
+  });
+
+  it("help plan mentions proposal notes in the vault", () => {
+    // Act
+    const plan = run(["help", "plan"]);
+
+    // Assert
+    expect(plan.code).toBe(0);
+    expect(plan.out).toContain("Propostas/");
+    expect(plan.out).toContain("lubu vault export --proposals");
   });
 
   it("help fix list shows its flags, the valid methods and that it only reads", () => {

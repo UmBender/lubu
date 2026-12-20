@@ -300,4 +300,208 @@ describe("lubu vault export", () => {
     expect(one.code).toBe(0);
     expect(one.out).toBe("no evaluations for cf:999Z\n");
   });
+
+  it("vault export proposals creates, leaves unchanged and updates notes", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+    const vault = tempDir("lubu-vault-dir-");
+    writeFileSync(configPath(home), `notes: ${vault}\n`);
+    const db = openDatabase(join(home, "lubu.db"));
+    await migrateToLatest(db);
+    await db
+      .insertInto("problem")
+      .values({
+        id: "cf:100A",
+        site: "cf",
+        code: "100A",
+        name: "Problem A",
+        url: "https://example.invalid/cf/100A",
+        created_at: "2026-12-10T00:00:00.000Z",
+        updated_at: "2026-12-10T00:00:00.000Z",
+      })
+      .execute();
+    await db
+      .insertInto("plan_item")
+      .values({
+        kind: "upsolve",
+        problem_id: "cf:100A",
+        node_id: null,
+        reason: "upsolve it",
+        priority: 1,
+        due_at: null,
+        status: "pending",
+        generator_version: 2,
+        created_at: "2026-12-20T10:00:00.000Z",
+        completed_at: null,
+        completed_by_attempt_id: null,
+      })
+      .execute();
+    await db.destroy();
+
+    // Act: first export
+    const first = await run(["vault", "export", "--proposals"], home);
+    expect(first.code).toBe(0);
+    expect(first.out).toBe(
+      ["created  Propostas/2026-12-20.md", "proposals: 1 created, 0 changed, 0 unchanged", ""].join(
+        "\n",
+      ),
+    );
+
+    // Act: second export (idempotent)
+    const second = await run(["vault", "export", "--proposals"], home);
+    expect(second.code).toBe(0);
+    expect(second.out).toBe(
+      [
+        "unchanged  Propostas/2026-12-20.md",
+        "proposals: 0 created, 0 changed, 1 unchanged",
+        "",
+      ].join("\n"),
+    );
+
+    // Arrange: hand-tick checkbox and add invalid lubu: id warning
+    const notePath = join(vault, "Propostas/2026-12-20.md");
+    writeFileSync(notePath, readFileSync(notePath, "utf8").replace("- [ ]", "- [x]"));
+    mkdirSync(join(vault, "Notas"), { recursive: true });
+    writeFileSync(join(vault, "Notas/Bad.md"), "---\nlubu: [nope]\n---\n");
+
+    // Act: third export
+    const third = await run(["vault", "export", "--proposals"], home);
+    expect(third.code).toBe(0);
+    expect(third.err).toContain('unknown taxonomy id "nope"');
+    expect(third.out).toBe(
+      ["changed  Propostas/2026-12-20.md", "proposals: 0 created, 1 changed, 0 unchanged", ""].join(
+        "\n",
+      ),
+    );
+  });
+
+  it("vault export proposals dry-run reports changes without writing", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+    const vault = tempDir("lubu-vault-dir-");
+    writeFileSync(configPath(home), `notes: ${vault}\n`);
+    const db = openDatabase(join(home, "lubu.db"));
+    await migrateToLatest(db);
+    await db
+      .insertInto("problem")
+      .values({
+        id: "cf:100A",
+        site: "cf",
+        code: "100A",
+        name: "Problem A",
+        created_at: "2026-12-10T00:00:00.000Z",
+        updated_at: "2026-12-10T00:00:00.000Z",
+      })
+      .execute();
+    await db
+      .insertInto("plan_item")
+      .values({
+        kind: "upsolve",
+        problem_id: "cf:100A",
+        node_id: null,
+        reason: "upsolve it",
+        priority: 1,
+        due_at: null,
+        status: "pending",
+        generator_version: 2,
+        created_at: "2026-12-20T10:00:00.000Z",
+        completed_at: null,
+        completed_by_attempt_id: null,
+      })
+      .execute();
+    await db.destroy();
+
+    // Act
+    const res = await run(["vault", "export", "--proposals", "--dry-run"], home);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toBe(
+      [
+        "created  Propostas/2026-12-20.md",
+        "dry run: 1 would create, 0 would change, 0 unchanged",
+        "",
+      ].join("\n"),
+    );
+    expect(existsSync(join(vault, "Propostas"))).toBe(false);
+  });
+
+  it("vault export proposals without notes configured exits non-zero", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+
+    // Act
+    const res = await run(["vault", "export", "--proposals"], home);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("notes: <folder>");
+  });
+
+  it("vault export proposals with no plan items prints a short message", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+    const vault = tempDir("lubu-vault-dir-");
+    writeFileSync(configPath(home), `notes: ${vault}\n`);
+
+    // Act
+    const res = await run(["vault", "export", "--proposals"], home);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toBe("no plan items to export\n");
+  });
+
+  it("vault export proposals rejects --problem flag", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+    const vault = tempDir("lubu-vault-dir-");
+    writeFileSync(configPath(home), `notes: ${vault}\n`);
+
+    // Act
+    const res = await run(["vault", "export", "--proposals", "--problem", "cf:100A"], home);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("--problem");
+  });
+
+  it("vault export analyses and proposals exports both in one run", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+    const vault = tempDir("lubu-vault-dir-");
+    writeFileSync(configPath(home), `notes: ${vault}\n`);
+    mkdirSync(join(vault, "Notas"), { recursive: true });
+    writeFileSync(join(vault, "Notas/Bad.md"), "---\nlubu: [nope]\n---\n");
+    await seedEvaluatedProblem(home, "cf:100A", "cf", "100A", "Summary.");
+    const db = openDatabase(join(home, "lubu.db"));
+    await db
+      .insertInto("plan_item")
+      .values({
+        kind: "upsolve",
+        problem_id: "cf:100A",
+        node_id: null,
+        reason: "upsolve it",
+        priority: 1,
+        due_at: null,
+        status: "pending",
+        generator_version: 2,
+        created_at: "2026-12-20T10:00:00.000Z",
+        completed_at: null,
+        completed_by_attempt_id: null,
+      })
+      .execute();
+    await db.destroy();
+
+    // Act
+    const res = await run(["vault", "export", "--analyses", "--proposals"], home);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.err.match(/unknown taxonomy id "nope"/g)).toHaveLength(1);
+    expect(res.out).toContain("created  Análises/cf/100A.md");
+    expect(res.out).toContain("analyses: 1 created, 0 changed, 0 unchanged");
+    expect(res.out).toContain("created  Propostas/2026-12-20.md");
+    expect(res.out).toContain("proposals: 1 created, 0 changed, 0 unchanged");
+  });
 });

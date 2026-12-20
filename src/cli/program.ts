@@ -57,7 +57,10 @@ import {
 import { attachCommandHelp, registerHelpCommand } from "./help.ts";
 import { notesCommand, notesForReport, type NotesOptions } from "./notes.ts";
 import { registerVaultCommands } from "./vault.ts";
-import { loadUserConfig } from "../store/config.ts";
+import { exportNewProposal, syncExistingProposals } from "../notes/proposals.ts";
+import { formatNotesWarning } from "../notes/vault.ts";
+import { loadUserConfig, notesDir, type UserConfig } from "../store/config.ts";
+import type { Taxonomy } from "../taxonomy/types.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
@@ -329,6 +332,31 @@ export interface PlanCommandOptions {
   report?: boolean;
 }
 
+/** Syncs proposal notes in the vault; a write failure warns without failing the command. */
+async function syncPlanProposals(
+  io: Output,
+  deps: ProgramDeps,
+  config: UserConfig,
+  dataDir: string,
+  db: ReturnType<typeof openDatabase>,
+  taxonomy: Taxonomy,
+  newItemIds?: readonly number[],
+): Promise<void> {
+  const dir = notesDir(config, deps.env, dataDir);
+  if (dir === null) return;
+  try {
+    const result =
+      newItemIds === undefined
+        ? await syncExistingProposals({ db, vault: dir, taxonomy })
+        : await exportNewProposal({ db, vault: dir, taxonomy, itemIds: newItemIds });
+    for (const warning of result.warnings) io.err(`${formatNotesWarning(warning)}\n`);
+  } catch (error) {
+    io.err(
+      `warning: could not write proposal notes (${(error as Error).message}); run lubu vault export --proposals\n`,
+    );
+  }
+}
+
 /** `lubu plan`: deterministic study plan from the skill model (ADR-T10-1). */
 export async function planCommand(
   io: Output,
@@ -352,6 +380,7 @@ export async function planCommand(
     if (options.skip !== undefined) {
       await reconcilePlanCompletions(db);
       const skipped = await skipPlanItem(db, options.skip);
+      await syncPlanProposals(io, deps, config, dataDir, db, taxonomy);
       io.out(renderSkippedItem(skipped));
       return;
     }
@@ -374,6 +403,15 @@ export async function planCommand(
       const completed = await reconcilePlanCompletions(db);
       const generation = await generatePlan({ db, taxonomy, clock: deps.clock, settings });
       const saved = await saveNewPlan(db, generation.items, deps.clock);
+      await syncPlanProposals(
+        io,
+        deps,
+        config,
+        dataDir,
+        db,
+        taxonomy,
+        saved.items.map((item) => item.id),
+      );
       io.out(
         renderGeneratedPlan({
           generation,
@@ -389,6 +427,7 @@ export async function planCommand(
       return;
     }
     const completed = await reconcilePlanCompletions(db);
+    await syncPlanProposals(io, deps, config, dataDir, db, taxonomy);
     const pending = await loadPendingPlan(db);
     const counts =
       options.report === true
