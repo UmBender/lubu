@@ -1,7 +1,7 @@
 ---
 id: T12c
 title: Registrar a causa das falhas (lubu review)
-status: in-progress
+status: review
 wave: 4
 branch: task/T12c-review-causes
 depends_on: [T12b]
@@ -84,6 +84,7 @@ Decisões: [[ADR-T12c-1 Interactive review and cause input]].
 ## Files owned
 
 - `src/review/cause-input.ts`, `src/review/session.ts` e testes
+- `src/review/render.ts` (só exportar `REASONS`, para reaproveitar os rótulos dos motivos)
 - `src/cli/review.ts` e testes
 - `src/cli/program.ts` (só o registro do comando), `src/cli/help.ts`, `src/cli/help.test.ts`
 - `AGENTS.md` (só o parágrafo do comando)
@@ -91,12 +92,12 @@ Decisões: [[ADR-T12c-1 Interactive review and cause input]].
 
 ## Subtasks (one commit each)
 
-- [ ] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] spec
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -107,3 +108,25 @@ Decisões: [[ADR-T12c-1 Interactive review and cause input]].
 ## Log
 
 - 2026-12-16: nota criada ao dividir a T12 em tasks menores.
+- 2026-12-20: implementada no batch, a partir de `task/T12b-review-list`.
+  Leitura de causas, sessão interativa e flags em
+  [[ADR-T12c-1 Interactive review and cause input]].
+- 2026-12-20: `UNATTENDED CHOICE:` o modo por flags (`--attempt`/`--cause`/
+  `--note`) recusa combinar com alvo ou `--list`, e exige o par `--attempt` e
+  `--cause`; a nota vazia vira `null`.
+- 2026-12-20: `UNATTENDED CHOICE:` nós obsoletos da taxonomia não entram na
+  busca por prefixo nem no `?`, mas o id exato (com ou sem `pit-`) devolve a
+  mensagem do `parseCause` nomeando o substituto.
+- 2026-12-20: `src/review/render.ts` só passou a exportar `REASONS` para a
+  sessão usar os mesmos textos de motivo do `--list`.
+- 2026-12-20: o teste temporário `review without --list is refused` da T12b
+  (que injetava `ask` falso) foi trocado por `review without --list and
+  without a terminal is refused and suggests --list` e `review without --list
+  asks for each pending item and prints a summary`.
+- 2026-12-20: no passo `chore(T12c)`, a checagem redundante `scope === null`
+  em `src/cli/review.ts` virou `if`/`else` para o V8 contabilizar os dois
+  ramos, e entraram testes para `q` em item não-falha e `review` interativo
+  sem pendências.
+- 2026-12-20: gates verdes: `pnpm check` (157 arquivos, 1193 testes, build
+  ok), `pnpm coverage` (100% em `src/cli/**` e `src/review/**`, sem mudar
+  limiares) e `pnpm test:fuzz` (42 arquivos, 89 testes de propriedade).
