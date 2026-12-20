@@ -1,7 +1,7 @@
 ---
 id: T12f
 title: Responder uma releitura (lubu review --recall)
-status: review
+status: done
 wave: 7
 branch: task/T12f-review-recall
 depends_on: [T12e]
@@ -76,3 +76,4 @@ Base: [[ADR-T10-1 Deterministic study plan and recommendation rules]].
 - 2026-12-20: qualidade (`d6dd8c9`): `directResult` tipado como literal em `src/cli/review.ts`, `expect.any(Number)` e URLs literais de Codeforces substituídas por asserções estritas e `CF_SITE_URL`, prettier aplicado, e `vitest.config.ts` elevado em `src/plan/**` branches (87 → 88). Gates verdes: `pnpm check` (158 arquivos, 1240 testes, typecheck, lint, format:check, build) e `pnpm coverage` (exit 0; `src/review/**` e `src/cli/**` 100% nas quatro métricas, `src/plan/**` 99.07% lines / 97.31% statements / 100% functions / 88.31% branches).
 - 2026-12-20: `UNATTENDED CHOICE:` `--note` com `--recall` exige `--remembered` ou `--forgot` (consistente com `--attempt`/`--cause`/`--fix`), e a dica de `lubu plan` só aparece quando há item `review` salvo (`renderPendingPlan` e `renderGeneratedPlan` com `savedItems`, não em `--dry-run`).
 - 2026-12-20: checagem manual pendente para o dono: responder um item `review` real com `lubu review --recall <id>`.
+- 2026-12-20 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
