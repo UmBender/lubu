@@ -1,7 +1,7 @@
 ---
 id: T26
 title: Análises no vault
-status: review
+status: done
 wave: 2
 branch: task/T26-vault-analyses
 depends_on: [T25]
@@ -79,3 +79,4 @@ Base: [[ADR-T07a-1 Static attempt evaluator with socratic feedback and claude ru
   - Desvios: nenhum. No passo de qualidade, `parsePayload` unificou o parse inválido das 3 avaliações e `tryExportAnalysis` passou a chamar `exportAllAnalyses` para evitar ramo morto.
   - Gates: `pnpm typecheck` ok, `pnpm build` ok, `eslint --max-warnings 0` ok nos arquivos tocados, `prettier --check .` ok, `pnpm coverage` ok (158 arquivos, 1216 testes, `src/notes/**` e `src/cli/**` em 100% nas quatro métricas).
   - Checagem manual deixada para o dono: rodar `lubu eval` em uma tentativa real e abrir a nota gerada em `Análises/<site>/<código>.md` no Obsidian.
+- 2026-12-20 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
