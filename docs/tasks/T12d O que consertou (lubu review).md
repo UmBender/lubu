@@ -1,7 +1,7 @@
 ---
 id: T12d
 title: O que consertou (lubu review)
-status: in-progress
+status: review
 wave: 5
 branch: task/T12d-review-fix
 depends_on: [T12c]
@@ -50,12 +50,12 @@ Decisões em [[ADR-T12d-1 First AC fix cause in lubu review]].
 
 ## Subtasks (one commit each)
 
-- [ ] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] spec
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -66,3 +66,17 @@ Decisões em [[ADR-T12d-1 First AC fix cause in lubu review]].
 ## Log
 
 - 2026-12-16: nota criada ao dividir a T12 em tasks menores.
+- 2026-12-20: spec detalhado (AC-1 a AC-5) e ADR-T12d-1 aceito (primeiro AC
+  com falha antes, regra de escopo com upsolve posterior, causa padrão por
+  problema via `currentCauses(db, "failure")` e flag `--fix` só para AC).
+  Branch criada a partir de `task/T12c-review-causes` (`task/T12d-review-fix`).
+- 2026-12-20: três testes existentes em `src/cli/review.test.ts` foram
+  atualizados no commit de testes porque a fixture `seeded()` tem um AC (`#3`)
+  depois de um WA (`#2`), passando a esperar `#3` como pendência `fix`.
+- 2026-12-20: qualidade: `src/review/session.ts` precisou de um teste extra
+  para cobrir comparação de `created_at` e correção com mesmo timestamp em
+  `latestFailureCause`, mantendo `src/review/**` em 100/100/100/100.
+  Prettier aplicado em 4 arquivos.
+- 2026-12-20: `pnpm check` verde (157 arquivos, 1214 testes, typecheck, lint
+  sem avisos, prettier e build); `pnpm coverage` verde (`src/review/**` e
+  `src/cli/**` em 100% nas quatro métricas). Status em `review`.
