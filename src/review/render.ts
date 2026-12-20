@@ -6,6 +6,7 @@ export const REASONS: Record<PendingReason, string> = {
   failure: "failure without cause",
   uncaptured: "not captured",
   diverged: "verdict differs",
+  fix: "AC without fix",
 };
 
 const ANOTHER = "for another: lubu review <contest|problem> --list";

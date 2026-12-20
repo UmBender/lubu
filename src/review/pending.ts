@@ -21,7 +21,7 @@ export type ReviewScope =
   | { kind: "contest"; contestId: string; participationIds: number[] }
   | { kind: "problem"; problemId: string };
 
-export type PendingReason = "failure" | "uncaptured" | "diverged";
+export type PendingReason = "failure" | "uncaptured" | "diverged" | "fix";
 
 export interface PendingAttempt {
   attempt: LoggedAttempt;
@@ -139,8 +139,17 @@ export async function scopeAttempts(
   return (await recentAttempts(db, { limit })).filter((attempt) => wanted.has(attempt.id));
 }
 
+/** First AC per problem that has a failure strictly before it. */
+export function findFixTargets(_attempts: readonly LoggedAttempt[]): Set<number> {
+  throw new Error("todo");
+}
+
 /** Why an attempt is still to be reviewed; `caused` when it has a failure cause. */
-export function pendingReasons(attempt: LoggedAttempt, caused: boolean): PendingReason[] {
+export function pendingReasons(
+  attempt: LoggedAttempt,
+  caused: boolean,
+  _needsFix = false,
+): PendingReason[] {
   if (caused) return [];
   const { verdict, claimedVerdict, uncaptured, note } = attempt;
   const reasons: PendingReason[] = [];
@@ -156,6 +165,8 @@ export function pendingReasons(attempt: LoggedAttempt, caused: boolean): Pending
 export function pendingAttempts(
   attempts: readonly LoggedAttempt[],
   caused: ReadonlySet<number>,
+  _fixTargets: ReadonlySet<number> = new Set(),
+  _fixed: ReadonlySet<number> = new Set(),
 ): PendingAttempt[] {
   return attempts
     .map((attempt) => ({ attempt, reasons: pendingReasons(attempt, caused.has(attempt.id)) }))
