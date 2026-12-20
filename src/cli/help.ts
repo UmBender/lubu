@@ -336,7 +336,11 @@ Notes:
   - Without flags, reconciles completed items and lists pending ones.
   - Customize size, mix and contestOffset in <data-dir>/config.yaml.
   - A last line "recurring pitfalls" warns about up to 3 pitfalls that lubu eval found in
-    at least 2 attempts. It does not change the items.`,
+    at least 2 attempts. It does not change the items.
+  - With notes: configured, lubu plan --new writes Propostas/<YYYY-MM-DD>.md (adding -2,
+    -3, ... when taken), and lubu plan / --skip / --new keep existing generated_by: lubu
+    proposal notes in sync (dry-run never writes). Regenerate all of them with
+    lubu vault export --proposals.`,
 
   notes: `Examples:
   lubu notes
@@ -359,7 +363,8 @@ Notes:
   vault: `Examples:
   lubu vault export --analyses
   lubu vault export --analyses --problem cf:2293B
-  lubu vault export --analyses --dry-run
+  lubu vault export --proposals
+  lubu vault export --analyses --proposals --dry-run
 
 Notes:
   - Regenerates the notes owned by lubu inside the vault configured by notes: in
@@ -368,15 +373,18 @@ Notes:
   "vault export": `Examples:
   lubu vault export --analyses
   lubu vault export --analyses --problem cf:2293B
-  lubu vault export --analyses --dry-run
+  lubu vault export --proposals
+  lubu vault export --analyses --proposals --dry-run
 
 Notes:
   - --analyses regenerates Análises/<site>/<code>.md from every evaluation stored in
     the database (attempt-eval, attempt-hint and attempt-stress).
-  - --problem <id> exports a single problem (follows problem aliases).
+  - --proposals regenerates Propostas/<YYYY-MM-DD>.md from plan_item, matching existing
+    generated_by: lubu notes by their frontmatter item_ids.
+  - --problem <id> exports a single problem (follows problem aliases, with --analyses).
   - --dry-run reports created, changed and unchanged notes without writing anything.
-  - Writes stay inside Análises/, are atomic (temporary file + rename) and never run
-    git. Without notes: configured, the command exits non-zero.`,
+  - Writes stay inside Análises/ and Propostas/, are atomic (temporary file + rename)
+    and never run git. Without notes: configured, the command exits non-zero.`,
 
   estimate: `Examples:
   lubu estimate

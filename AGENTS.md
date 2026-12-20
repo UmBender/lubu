@@ -133,6 +133,11 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `--report` mostra o total de candidatos por tipo. Uma última linha
   `recurring pitfalls` avisa das até 3 armadilhas vistas em pelo menos 2
   tentativas avaliadas (ADR-T07e-1); ela não muda os itens.
+  Com `notes:` configurado, `--new` cria `Propostas/<AAAA-MM-DD>.md`
+  (com sufixo `-2`, `-3`… se já existir) e `lubu plan`, `--skip` e `--new`
+  atualizam as notas `generated_by: lubu` existentes, encontradas pelos
+  `item_ids` do frontmatter (ADR-T27-1); falha de escrita vira aviso no
+  stderr e sugere `lubu vault export --proposals`.
 - `lubu estimate [--only <sites>] [--limit n] [--dry-run] [--force]
   [--pilot n] [--report]` estima o rating na escala do CF para problemas
   sem dificuldade (`local`, `gempro`, `dmoj`, `cf` e `atcoder` sem rating;
@@ -278,13 +283,15 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `lubu skills` e os itens `weak-topic` do `lubu plan` ganham uma linha
   `nota: <caminho>` (ou `notas: a · b`) depois das linhas do nó; um vault que
   falta vira aviso e a saída fica igual.
-- `lubu vault export --analyses [--problem <id>] [--dry-run]` regera no
-  vault as notas `Análises/<site>/<code>.md` a partir das avaliações salvas
-  no banco (estáticas, dicas e stress, ADR-T26-1), seguindo aliases e
-  marcando armadilhas como wikilink para a nota do nó quando ela existe.
-  Escrita atômica (temporário + `rename`), só dentro de `Análises/`, nunca
-  roda `git` e sem `notes:` sai com erro. `--problem <id>` filtra um
-  problema; `--dry-run` só lista o que criaria, mudaria ou manteria igual.
+- `lubu vault export [--analyses] [--proposals] [--problem <id>] [--dry-run]`
+  regera no vault as notas `Análises/<site>/<code>.md` a partir das avaliações
+  salvas no banco (estáticas, dicas e stress, ADR-T26-1), seguindo aliases e
+  marcando armadilhas como wikilink para a nota do nó quando ela existe, e/ou
+  `Propostas/<AAAA-MM-DD>.md` a partir de `plan_item` (ADR-T27-1).
+  Escrita atômica (temporário + `rename`), só dentro de `Análises/` e
+  `Propostas/`, nunca roda `git` e sem `notes:` sai com erro.
+  `--problem <id>` filtra um problema (só com `--analyses`); `--dry-run` só
+  lista o que criaria, mudaria ou manteria igual.
 
 ## Como usar durante um contest
 

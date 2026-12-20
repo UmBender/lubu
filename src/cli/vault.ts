@@ -1,7 +1,9 @@
 import { mkdirSync } from "node:fs";
 import type { Command } from "commander";
 import { exportAllAnalyses } from "../notes/analyses.ts";
+import { exportAllProposals } from "../notes/proposals.ts";
 import { formatNotesWarning } from "../notes/vault.ts";
+import type { WriteVaultResult } from "../notes/write.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -9,7 +11,7 @@ import { loadTaxonomy } from "../taxonomy/load.ts";
 import { requireNotesDir } from "./notes.ts";
 import type { Output, ProgramDeps } from "./program.ts";
 
-// `lubu vault` commands: regenerating notes owned by lubu (ADR-T26-1).
+// `lubu vault` commands: regenerating notes owned by lubu (ADR-T26-1, ADR-T27-1).
 
 export interface VaultExportOptions {
   analyses?: boolean;
@@ -18,14 +20,42 @@ export interface VaultExportOptions {
   dryRun?: boolean;
 }
 
-/** `lubu vault export --analyses [--problem <id>] [--dry-run]`. */
+function formatExportSummary(
+  label: string,
+  items: readonly { path: string; status: WriteVaultResult }[],
+  dryRun: boolean,
+): string {
+  let created = 0;
+  let changed = 0;
+  let unchanged = 0;
+  const lines: string[] = [];
+  for (const item of items) {
+    lines.push(`${item.status}  ${item.path}`);
+    if (item.status === "created") created++;
+    else if (item.status === "changed") changed++;
+    else unchanged++;
+  }
+  lines.push(
+    dryRun
+      ? `dry run: ${created} would create, ${changed} would change, ${unchanged} unchanged`
+      : `${label}: ${created} created, ${changed} changed, ${unchanged} unchanged`,
+  );
+  return `${lines.join("\n")}\n`;
+}
+
+/** `lubu vault export [--analyses] [--proposals] [--problem <id>] [--dry-run]`. */
 export async function vaultExportCommand(
   io: Output,
   deps: ProgramDeps,
   options: VaultExportOptions,
 ): Promise<void> {
-  if (options.analyses !== true) {
-    throw new Error("specify --analyses to choose what to export");
+  const wantAnalyses = options.analyses === true;
+  const wantProposals = options.proposals === true;
+  if (!wantAnalyses && !wantProposals) {
+    throw new Error("specify --analyses or --proposals to choose what to export");
+  }
+  if (options.problem !== undefined && !wantAnalyses) {
+    throw new Error("--problem works with --analyses");
   }
   const dataDir = resolveDataDir(deps.env, deps.cwd);
   const vault = requireNotesDir(loadUserConfig(dataDir), deps.env, dataDir);
@@ -34,38 +64,42 @@ export async function vaultExportCommand(
   const db = openDatabase(dataPaths(dataDir).db);
   try {
     await migrateToLatest(db);
-    const result = await exportAllAnalyses({
-      db,
-      vault,
-      taxonomy,
-      ...(options.problem === undefined ? {} : { problemId: options.problem }),
-      dryRun: options.dryRun === true,
-    });
-    for (const warning of result.warnings) io.err(`${formatNotesWarning(warning)}\n`);
-    if (result.items.length === 0) {
+    const seenWarnings = new Set<string>();
+    const emitWarnings = (warnings: readonly { path: string; message: string }[]) => {
+      for (const warning of warnings) {
+        const line = formatNotesWarning(warning);
+        if (seenWarnings.has(line)) continue;
+        seenWarnings.add(line);
+        io.err(`${line}\n`);
+      }
+    };
+    const dryRun = options.dryRun === true;
+    if (wantAnalyses) {
+      const result = await exportAllAnalyses({
+        db,
+        vault,
+        taxonomy,
+        ...(options.problem === undefined ? {} : { problemId: options.problem }),
+        dryRun,
+      });
+      emitWarnings(result.warnings);
       io.out(
-        options.problem === undefined
-          ? "no evaluations to export\n"
-          : `no evaluations for ${options.problem}\n`,
+        result.items.length === 0
+          ? options.problem === undefined
+            ? "no evaluations to export\n"
+            : `no evaluations for ${options.problem}\n`
+          : formatExportSummary("analyses", result.items, dryRun),
       );
-      return;
     }
-    let created = 0;
-    let changed = 0;
-    let unchanged = 0;
-    const lines: string[] = [];
-    for (const item of result.items) {
-      lines.push(`${item.status}  ${item.path}`);
-      if (item.status === "created") created++;
-      else if (item.status === "changed") changed++;
-      else unchanged++;
+    if (wantProposals) {
+      const result = await exportAllProposals({ db, vault, taxonomy, dryRun });
+      emitWarnings(result.warnings);
+      io.out(
+        result.items.length === 0
+          ? "no plan items to export\n"
+          : formatExportSummary("proposals", result.items, dryRun),
+      );
     }
-    lines.push(
-      options.dryRun === true
-        ? `dry run: ${created} would create, ${changed} would change, ${unchanged} unchanged`
-        : `analyses: ${created} created, ${changed} changed, ${unchanged} unchanged`,
-    );
-    io.out(`${lines.join("\n")}\n`);
   } finally {
     await db.destroy();
   }
