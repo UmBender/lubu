@@ -143,4 +143,50 @@ describe("render skills", () => {
     expect(text).toContain("cses fit: not enough rated codeforces catalog problems\n");
     expect(text).not.toContain("untried problems");
   });
+
+  it("render given notes adds a note line after the node lines", () => {
+    // Arrange
+    const notes = new Map([
+      ["graphs", ["Notas/Grafos.md"]],
+      ["dijkstra", ["Notas/Técnicas/Dijkstra.md", "Notas/Técnicas/Heap.md"]],
+      ["mst", ["Notas/MST.md"]],
+    ]);
+
+    // Act
+    const text = renderSkills(REPORT, TAXONOMY, {
+      dimension: "subject",
+      minEvidence: 1,
+      report: false,
+      notes,
+    });
+
+    // Assert
+    expect(text).toContain(
+      [
+        "graphs  1700 ± 123  (2)",
+        "  check: 1400 — · 1600 cf:100A https://example.org/100A · 1800 —",
+        "  nota: Notas/Grafos.md",
+        "  shortest-paths  1751 ± 123  (2)",
+        "    check: 1400 — · 1600 cf:100A https://example.org/100A · 1800 —",
+        "    dijkstra  1801 ± 123  (1)",
+        "      check: 1400 — · 1600 cf:100A https://example.org/100A · 1800 —",
+        "      notas: Notas/Técnicas/Dijkstra.md · Notas/Técnicas/Heap.md",
+        "",
+      ].join("\n"),
+    );
+    expect(text).not.toContain("MST");
+  });
+
+  it("render without notes keeps the output unchanged", () => {
+    // Arrange
+    const options = { dimension: "subject", minEvidence: 1, report: true } as const;
+
+    // Act
+    const without = renderSkills(REPORT, TAXONOMY, options);
+    const empty = renderSkills(REPORT, TAXONOMY, { ...options, notes: new Map() });
+
+    // Assert
+    expect(empty).toBe(without);
+    expect(without).not.toContain("nota");
+  });
 });

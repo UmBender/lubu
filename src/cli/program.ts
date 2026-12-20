@@ -55,6 +55,7 @@ import {
   type ListenOptions,
 } from "./listen.ts";
 import { attachCommandHelp, registerHelpCommand } from "./help.ts";
+import { notesCommand, notesForReport, type NotesOptions } from "./notes.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -302,12 +303,14 @@ export async function skillsCommand(
       return;
     }
     const dryRun = options.dryRun === true;
+    const notes = notesForReport(io, deps, loadUserConfig(dataDir), dataDir, taxonomy);
     const report = await computeSkills({ db, taxonomy, clock: deps.clock, dryRun });
     io.out(
       renderSkills(report, taxonomy, {
         dimension: options.dimension,
         minEvidence: options.minEvidence,
         report: options.report === true,
+        notes,
       }),
     );
     io.out(
@@ -345,6 +348,14 @@ export async function planCommand(
     // A warning footer only: it never changes which items are picked (ADR-T07e-1).
     const recurring = async () =>
       recurringPitfalls((await computePitfalls({ db, taxonomy, clock: deps.clock })).stats);
+    if (options.skip !== undefined) {
+      await reconcilePlanCompletions(db);
+      const skipped = await skipPlanItem(db, options.skip);
+      io.out(renderSkippedItem(skipped));
+      return;
+    }
+    // Only weak-topic items show a note; the items never depend on it (ADR-T25-1).
+    const notes = notesForReport(io, deps, config, dataDir, taxonomy);
     if (options.dryRun === true) {
       const generation = await generatePlan({ db, taxonomy, clock: deps.clock, settings });
       io.out(
@@ -353,14 +364,9 @@ export async function planCommand(
           dryRun: true,
           report: options.report === true,
           pitfalls: await recurring(),
+          notes,
         }),
       );
-      return;
-    }
-    if (options.skip !== undefined) {
-      await reconcilePlanCompletions(db);
-      const skipped = await skipPlanItem(db, options.skip);
-      io.out(renderSkippedItem(skipped));
       return;
     }
     if (options.new === true) {
@@ -376,6 +382,7 @@ export async function planCommand(
           dryRun: false,
           report: options.report === true,
           pitfalls: await recurring(),
+          notes,
         }),
       );
       return;
@@ -391,6 +398,7 @@ export async function planCommand(
         completed,
         pending,
         pitfalls: await recurring(),
+        notes,
         ...(counts === undefined ? {} : { counts }),
       }),
     );
@@ -732,6 +740,24 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
     .action(async (options: EstimateCommandOptions, command: Command) => {
       try {
         await estimateCommand(io, deps, options);
+      } catch (error) {
+        command.error((error as Error).message);
+      }
+    });
+
+  program
+    .command("notes")
+    .description("list the vault notes of each taxonomy node (only reads the vault)")
+    .option("--missing", "list nodes with evidence in the skill model and no note")
+    .addOption(
+      new Option("-d, --dimension <dimension>", "which dimension to list")
+        .choices(DIMENSIONS)
+        .default("subject"),
+    )
+    .option("--min-evidence <n>", "with --missing, hide nodes with fewer problems", parseLimit, 1)
+    .action(async (options: NotesOptions, command: Command) => {
+      try {
+        await notesCommand(io, deps, options);
       } catch (error) {
         command.error((error as Error).message);
       }

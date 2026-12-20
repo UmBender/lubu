@@ -112,6 +112,7 @@ describe("lubu help", () => {
       ["skills"],
       ["plan"],
       ["estimate"],
+      ["notes"],
       ["fix"],
       ["fix", "list"],
       ["fix", "resolve"],
@@ -127,6 +128,20 @@ describe("lubu help", () => {
       expect(viaHelp.out, path.join(" ")).toBe(viaFlag.out);
       expect(viaHelp.out, path.join(" ")).toContain("Examples:");
     }
+  });
+
+  it("help notes shows --missing and the notes key", () => {
+    // Act
+    const result = run(["help", "notes"]);
+
+    // Assert
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("lubu notes --missing");
+    expect(result.out).toContain("--min-evidence");
+    expect(result.out).toContain("--dimension");
+    expect(result.out).toContain("notes: ~/");
+    expect(result.out).toContain("lubu:");
+    expect(result.out).toContain("only reads");
   });
 
   it("help fix list shows its flags, the valid methods and that it only reads", () => {

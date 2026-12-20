@@ -34,6 +34,8 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
 - `src/plan/`: plano de estudos e recomendações.
 - `src/review/`: debrief: causas das tentativas e releituras, append-only
   (ADR-T12a-1).
+- `src/notes/`: leitura do vault de notas do dono e o `lubu:` do frontmatter
+  (ADR-T25-1).
 - `src/cli/`: o comando `lubu` (`program.ts` monta a árvore de comandos;
   `main.ts` só liga `process.argv`, o relógio e o RNG reais).
 - `data/`: dados versionados que o código lê. Por enquanto:
@@ -262,6 +264,20 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   primárias numa dimensão, ou primária que é ancestral de outra primária.
   Imprime os rótulos manuais antes e depois. Sem nós, só imprime os rótulos
   por fonte; `--clear` apaga só os manuais.
+- `lubu notes [--missing] [--dimension subject|idea|pitfall] [--min-evidence n]`
+  lê o vault de notas do dono (ADR-T25-1), a pasta de `notes:` no
+  `config.yaml` (`~` é o `HOME`; um caminho relativo é relativo à pasta de
+  dados), e lista nó → notas. Uma nota se liga aos nós por `lubu:` no
+  frontmatter YAML (um id ou uma lista); só o frontmatter é lido, e pastas que
+  começam com `.` e `Análises/` e `Propostas/` do topo ficam de fora. Id
+  desconhecido, id obsoleto (que liga ao `replaced_by`) e frontmatter
+  inválido viram aviso no stderr. `--missing` (`subject` ou `idea`) lista os
+  nós com evidência no modelo de habilidade, calculado na hora sem gravar
+  retrato, e sem nota, da estimativa mais baixa para a mais alta. Sem
+  `notes:`, explica como configurar e sai com erro. Com `notes:`, o
+  `lubu skills` e os itens `weak-topic` do `lubu plan` ganham uma linha
+  `nota: <caminho>` (ou `notas: a · b`) depois das linhas do nó; um vault que
+  falta vira aviso e a saída fica igual.
 
 ## Como usar durante um contest
 
@@ -329,6 +345,12 @@ para corrigir ou apagar uma tentativa.
   `sketch.draw` (sem sobrescrever
   arquivos existentes e sem rodar `git`). Nenhum outro comando escreve nele,
   e nenhum teste o toca.
+- **O vault de notas** (`notes:` no `config.yaml`, ADR-T25-1) é outro
+  repositório git, do dono. Hoje o lubu só o lê. Quando escrever (T26–T28),
+  será só em `Análises/`, em `Propostas/` e, nas notas com `lubu:`, entre as
+  linhas `<!-- lubu:start -->` e `<!-- lubu:end -->`: escrita atômica, nunca
+  fora do vault, sem a hora atual no conteúdo e nunca rodando `git` nele.
+  Nenhum teste lê o vault real: os testes criam vaults em pasta temporária.
 
 ## Fluxo de uma task (SDD + TDD)
 
