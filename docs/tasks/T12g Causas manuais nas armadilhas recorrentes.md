@@ -1,7 +1,7 @@
 ---
 id: T12g
 title: Causas manuais nas armadilhas recorrentes
-status: review
+status: done
 wave: 3
 branch: task/T12g-causes-in-pitfalls
 depends_on: [T12a]
@@ -115,3 +115,4 @@ Testes em `src/skills/pitfalls.test.ts` (P), `src/skills/pitfalls.prop.test.ts`
   *Files owned*; o do `lubu skills` já diz que o rodapé usa as causas); (3) a
   ajuda da opção `--min-evidence` em `program.ts` ainda diz "evaluated
   attempts" (fora dos *Files owned*).
+- 2026-12-20 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
