@@ -1,8 +1,8 @@
 import type { UserConfig } from "../store/config.ts";
 import type { SlowSolve } from "./slow.ts";
-import { PLAN_KINDS } from "../store/schema.ts";
+import { PLAN_KINDS, type RecallResult } from "../store/schema.ts";
 
-// Study plan types, constants and defaults (ADR-T10-1, ADR-T10-2).
+// Study plan types, constants and defaults (ADR-T10-1, ADR-T10-2, ADR-T12e-1).
 
 export { PLAN_KINDS };
 export type PlanKind = (typeof PLAN_KINDS)[number];
@@ -87,6 +87,11 @@ export interface WeakTopicCandidate {
   seed: CatalogProblemSeed;
 }
 
+export interface ReviewLastRecall {
+  result: RecallResult;
+  at: string;
+}
+
 export interface ReviewCandidate {
   kind: "review";
   problemId: string;
@@ -99,7 +104,10 @@ export interface ReviewCandidate {
   slow: SlowSolve | null;
   stage: number;
   intervalDays: number;
+  /** Date of the last event (AC or recall) that anchored the current interval. */
   lastAcAt: string;
+  /** Latest counted recall for this problem, if any (ADR-T12e-1). */
+  lastRecall?: ReviewLastRecall | null;
   dueAt: string;
   seed: null;
 }

@@ -11,6 +11,7 @@ import {
 } from "../skills/recommend.ts";
 import { mapTag } from "../taxonomy/taxonomy.ts";
 import type { Taxonomy } from "../taxonomy/types.ts";
+import type { RecallResult } from "../store/schema.ts";
 import type { SlowSolve } from "./slow.ts";
 import {
   REVIEW_INTERVALS_DAYS,
@@ -80,10 +81,18 @@ export interface ReviewAttemptFact {
   precision: string | null;
 }
 
+export interface ReviewRecallFact {
+  id: number;
+  problemId: string;
+  result: RecallResult;
+  createdAt: string;
+}
+
 export interface ReviewInput {
   problems: readonly ReviewProblemFact[];
   attempts: readonly ReviewAttemptFact[];
   completedReviewAttemptIds: ReadonlySet<number>;
+  recalls?: readonly ReviewRecallFact[];
   csesRatings: ReadonlyMap<string, number>;
   /** Latest agent estimate per problem id (ADR-T13-1). */
   agentEstimates: ReadonlyMap<string, number>;
