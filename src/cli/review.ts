@@ -4,13 +4,16 @@ import { pendingInScope, reviewScope } from "../review/pending.ts";
 import { renderReview } from "../review/render.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
-import type { Output, ProgramDeps } from "./program.ts";
+import { parseLimit, type Output, type ProgramDeps } from "./program.ts";
 
 export interface ReviewOptions {
   list?: boolean;
+  attempt?: number;
+  cause?: string;
+  note?: string;
 }
 
-/** `lubu review [target] --list`: what is left to review. */
+/** `lubu review [target] [--list | --attempt <id> --cause <c> [--note <t>]]`. */
 export async function reviewCommand(
   io: Output,
   deps: ProgramDeps,
@@ -18,7 +21,7 @@ export async function reviewCommand(
   options: ReviewOptions,
 ): Promise<void> {
   if (options.list !== true) {
-    throw new Error("lubu review can only list for now: add --list");
+    throw new Error("todo");
   }
   const dataDir = resolveDataDir(deps.env, deps.cwd);
   mkdirSync(dataDir, { recursive: true });
@@ -35,9 +38,12 @@ export async function reviewCommand(
 export function registerReviewCommand(program: Command, io: Output, deps: ProgramDeps): void {
   program
     .command("review")
-    .description("list what is left to review in my last contest, a contest or a problem")
+    .description("list or record failure causes and notes for pending attempts")
     .argument("[target]", "a contest or a problem (default: my latest live or virtual contest)")
     .option("-l, --list", "list the pending attempts without asking or saving")
+    .option("--attempt <id>", "record a failure cause for one attempt without asking", parseLimit)
+    .option("--cause <cause>", "fixed code, pit-* id, stripped id or unique prefix")
+    .option("--note <text>", "optional note saved with --attempt and --cause")
     .action(async (target: string | undefined, options: ReviewOptions, command: Command) => {
       try {
         await reviewCommand(io, deps, target, options);
