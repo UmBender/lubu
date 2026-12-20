@@ -237,6 +237,124 @@ describe("plan render recurring pitfalls", () => {
     expect(plain).not.toContain("recurring pitfalls");
     expect(generated).not.toContain("recurring pitfalls");
   });
+
+  it("renderPendingPlan shows recall hint only when a review item is pending", () => {
+    const upsolveOnly = renderPendingPlan({
+      completed: [],
+      pending: [
+        {
+          id: 1,
+          kind: "upsolve",
+          problemId: "cf:2000A",
+          nodeId: null,
+          name: "A",
+          url: null,
+          reason: "upsolve",
+          priority: 1,
+          dueAt: null,
+          status: "pending",
+          createdAt: "2026-11-27T10:00:00.000Z",
+        },
+      ],
+    });
+    const withReview = renderPendingPlan({
+      completed: [],
+      pending: [
+        {
+          id: 7,
+          kind: "review",
+          problemId: "cf:2000B",
+          nodeId: null,
+          name: "B",
+          url: null,
+          reason: "review 7d",
+          priority: 1,
+          dueAt: null,
+          status: "pending",
+          createdAt: "2026-11-27T10:00:00.000Z",
+        },
+      ],
+    });
+
+    expect(upsolveOnly).not.toContain("lubu review --recall");
+    expect(withReview).toContain("to answer a review item: lubu review --recall <id>");
+  });
+
+  it("renderGeneratedPlan shows recall hint only for saved review items", () => {
+    const reviewGen: PlanGeneration = {
+      ...generation,
+      items: [
+        {
+          candidate: {
+            kind: "review",
+            problemId: "cf:2000B",
+            nodeId: null,
+            name: "B",
+            url: null,
+            rating: 1500,
+            practiceEstimate: 1600,
+            failuresBeforeAc: 1,
+            slow: null,
+            stage: 0,
+            intervalDays: 7,
+            lastAcAt: "2026-11-01T00:00:00.000Z",
+            lastRecall: null,
+            dueAt: "2026-11-08T00:00:00.000Z",
+            seed: null,
+          },
+          reason: "review 7d",
+          priority: 1,
+          dueAt: "2026-11-08T00:00:00.000Z",
+        },
+      ],
+    };
+
+    const dry = renderGeneratedPlan({ generation: reviewGen, dryRun: true, report: false });
+    const saved = renderGeneratedPlan({
+      generation: reviewGen,
+      savedItems: [
+        {
+          id: 9,
+          kind: "review",
+          problemId: "cf:2000B",
+          nodeId: null,
+          name: "B",
+          url: null,
+          reason: "review 7d",
+          priority: 1,
+          dueAt: "2026-11-08T00:00:00.000Z",
+          status: "pending",
+          createdAt: "2026-11-27T12:00:00.000Z",
+        },
+      ],
+      dryRun: false,
+      report: false,
+    });
+    const savedNoReview = renderGeneratedPlan({
+      generation,
+      savedItems: [
+        {
+          id: 10,
+          kind: "new-problem",
+          problemId: "cf:2000C",
+          nodeId: null,
+          name: "C",
+          url: null,
+          reason: "new",
+          priority: 1,
+          dueAt: null,
+          status: "pending",
+          createdAt: "2026-11-27T12:00:00.000Z",
+        },
+      ],
+      dryRun: false,
+      report: false,
+    });
+
+    expect(dry).not.toContain("lubu review --recall");
+    expect(saved).toContain("to answer a review item: lubu review --recall <id>");
+    expect(savedNoReview).not.toContain("lubu review --recall");
+  });
 });
 
 describe("plan render notes", () => {

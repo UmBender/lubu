@@ -236,14 +236,15 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
 - `lubu log [-n <n>] [--problem <id>]` lista as tentativas, da mais nova
   para a mais antiga, e o contest aberto.
 - `lubu review [contest|problema] [--list | --attempt <id> --cause|--fix
-  <causa> [--note <texto>]]` percorre as pendências (ADR-T12b-1, ADR-T12c-1,
-  ADR-T12d-1) e grava causas e notas. Sem alvo, olha a participação `live` ou
-  `virtual` mais recente; com um contest, todas as minhas participações nele;
-  com um problema, todas as tentativas dele. É pendência, enquanto não houver
-  causa de falha gravada (`unknown` conta): falha (WA, TLE, MLE, RE, PE),
-  tentativa não capturada sem nota, ou veredicto diferente do que eu disse
-  sem nota. Para um problema com falha antes do primeiro `AC`, esse `AC`
-  também fica pendente (`AC without fix`) até receber uma linha `fix` (no
+  <causa> [--note <texto>] | --recall <id> [--remembered|--forgot [--note
+  <texto>]]]` percorre as pendências (ADR-T12b-1, ADR-T12c-1, ADR-T12d-1,
+  ADR-T12f-1) e grava causas, notas e releituras. Sem alvo, olha a participação
+  `live` ou `virtual` mais recente; com um contest, todas as minhas
+  participações nele; com um problema, todas as tentativas dele. É pendência,
+  enquanto não houver causa de falha gravada (`unknown` conta): falha (WA, TLE,
+  MLE, RE, PE), tentativa não capturada sem nota, ou veredicto diferente do que
+  eu disse sem nota. Para um problema com falha antes do primeiro `AC`, esse
+  `AC` também fica pendente (`AC without fix`) até receber uma linha `fix` (no
   escopo de participação, entram o AC da participação e um upsolve posterior
   de um problema que falhou nela). Com `--list` só lê e mostra cada linha do
   `lubu log` mais os motivos, da mais antiga para a mais nova. Com terminal,
@@ -255,7 +256,13 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   apagar a que existe e mantendo `uncaptured = 1`). Sem terminal, `--attempt
   <id> --cause <causa> [--note <texto>]` grava uma causa de falha, `--attempt
   <id> --fix <causa> [--note <texto>]` grava o `fix` de um AC; sem flags,
-  recusa e sugere `--list`.
+  recusa e sugere `--list`. Com `--recall <id>` responde um item `review`
+  pendente do `lubu plan`, gravando em `problem_recall` e marcando o item
+  `done` sem tentativa numa única transação: com terminal mostra o problema,
+  aceita `y`/`s` (`remembered`), `n` (`forgot`) ou `Enter` para cancelar, e
+  pede nota opcional; sem terminal exige `--remembered` ou `--forgot` (com
+  `--note` opcional). `--recall` não combina com alvo, `--list`, `--attempt`,
+  `--cause` nem `--fix`.
 - `lubu fix list [--site <site>] [--method <método>]` (só lê) lista os
   problemas provisórios `local:` que têm linha em `problem_lookup`, ou seja,
   que ainda esperam identidade: id, site alvo, método da busca, nome do
