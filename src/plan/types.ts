@@ -8,7 +8,7 @@ export { PLAN_KINDS };
 export type PlanKind = (typeof PLAN_KINDS)[number];
 export type PlanMix = Record<PlanKind, number>;
 
-export const GENERATOR_VERSION = 2;
+export const GENERATOR_VERSION = 3;
 export const DEFAULT_PLAN_SIZE = 10;
 export const DEFAULT_CONTEST_OFFSET = 120;
 export const UPSOLVE_RATING_HEADROOM = 300;

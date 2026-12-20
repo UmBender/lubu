@@ -1,5 +1,6 @@
 import type { Kysely } from "kysely";
 import { isoNow, type Clock } from "../core/clock.ts";
+import { listRecalls } from "../review/recalls.ts";
 import { csesRatings, problemDifficulty, type CsesTaskStat } from "../skills/difficulty.ts";
 import { computeSkills } from "../skills/model.ts";
 import type { CatalogEntry } from "../skills/recommend.ts";
@@ -46,7 +47,7 @@ export async function generatePlan(options: GeneratePlanOptions): Promise<PlanGe
   const generatedAt = isoNow(clock);
   const skills = await computeSkills({ db, taxonomy, clock, dryRun: true });
 
-  const [contests, participations, problems, attempts, catalog, completedReviews, estimates] =
+  const [contests, participations, problems, attempts, catalog, completedReviews, estimates, recalls] =
     await Promise.all([
       db.selectFrom("contest").select(["id", "name", "starts_at"]).execute(),
       db.selectFrom("participation").select(["id", "contest_id", "mode", "started_at"]).execute(),
@@ -79,6 +80,7 @@ export async function generatePlan(options: GeneratePlanOptions): Promise<PlanGe
         .orderBy("created_at")
         .orderBy("id")
         .execute(),
+      listRecalls(db),
     ]);
 
   const cfCatalog: CatalogEntry[] = [];
@@ -203,6 +205,7 @@ export async function generatePlan(options: GeneratePlanOptions): Promise<PlanGe
       precision: a.submitted_at_precision,
     })),
     completedReviewAttemptIds,
+    recalls,
     csesRatings: csesRatingMap,
     agentEstimates,
     slowSolves: slow,
