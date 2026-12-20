@@ -288,15 +288,25 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `lubu skills` e os itens `weak-topic` do `lubu plan` ganham uma linha
   `nota: <caminho>` (ou `notas: a · b`) depois das linhas do nó; um vault que
   falta vira aviso e a saída fica igual.
-- `lubu vault export [--analyses] [--proposals] [--problem <id>] [--dry-run]`
-  regera no vault as notas `Análises/<site>/<code>.md` a partir das avaliações
-  salvas no banco (estáticas, dicas e stress, ADR-T26-1), seguindo aliases e
-  marcando armadilhas como wikilink para a nota do nó quando ela existe, e/ou
-  `Propostas/<AAAA-MM-DD>.md` a partir de `plan_item` (ADR-T27-1).
-  Escrita atômica (temporário + `rename`), só dentro de `Análises/` e
-  `Propostas/`, nunca roda `git` e sem `notes:` sai com erro.
-  `--problem <id>` filtra um problema (só com `--analyses`); `--dry-run` só
-  lista o que criaria, mudaria ou manteria igual.
+- `lubu vault export [--analyses [--problem <id>]] [--proposals] [--notes] [--dry-run]`
+  regera as notas do lubu no vault a partir do banco: `--analyses` gera
+  `Análises/<site>/<code>.md` com as avaliações salvas (estáticas, dicas e
+  stress, ADR-T26-1), seguindo aliases e marcando armadilhas como wikilink
+  para a nota do nó quando existir; `--proposals` gera
+  `Propostas/<AAAA-MM-DD>.md` a partir de `plan_item` (ADR-T27-1);
+  `--notes` atualiza o trecho entre `<!-- lubu:start -->` e
+  `<!-- lubu:end -->` em cada nota com `lubu:` no frontmatter (estimativa de
+  habilidade, até N problemas resolvidos mais recentes com link para
+  `Análises/…` e armadilhas `pit-*` desses problemas, ADR-T28-1). Fora dos
+  marcadores o arquivo fica idêntico byte a byte (inclusive frontmatter, BOM
+  e final de linha); edições dentro dos marcadores são sobrescritas;
+  marcadores duplicados, sem par, invertidos ou em bloco de código cercado
+  recusam a nota inteira sem escrever. O limite de problemas e a
+  atualização automática ao final de `lubu skills` (sem `--dry-run`) vêm de
+  `notes_block: {problems: 10, auto: false}` no `config.yaml`. Escrita
+  atômica (temporário + `rename`), nunca roda `git`, sem `notes:` sai com
+  erro, `--problem <id>` filtra um problema (só com `--analyses`) e
+  `--dry-run` só lista o que criaria, mudaria ou manteria igual.
 
 ## Como usar durante um contest
 
@@ -364,13 +374,16 @@ para corrigir ou apagar uma tentativa.
   `sketch.draw` (sem sobrescrever
   arquivos existentes e sem rodar `git`). Nenhum outro comando escreve nele,
   e nenhum teste o toca.
-- **O vault de notas** (`notes:` no `config.yaml`, ADR-T25-1, ADR-T26-1) é outro
-  repositório git, do dono. Com T26, o lubu escreve em `Análises/` (ao final
-  de `lubu eval` e em `lubu vault export --analyses`). As próximas tasks
-  (T27–T28) escreverão em `Propostas/` e, nas notas com `lubu:`, entre as
-  linhas `<!-- lubu:start -->` e `<!-- lubu:end -->`: sempre escrita atômica,
-  nunca fora do vault, sem a hora atual no conteúdo e nunca rodando `git` nele.
-  Nenhum teste lê o vault real: os testes criam vaults em pasta temporária.
+- **O vault de notas** (`notes:` no `config.yaml`, ADR-T25-1, ADR-T26-1,
+  ADR-T28-1) é outro repositório git, do dono. O lubu escreve em `Análises/`
+  (ao final de `lubu eval` e em `lubu vault export --analyses`) e, nas notas
+  com `lubu:` no frontmatter, apenas entre as linhas `<!-- lubu:start -->` e
+  `<!-- lubu:end -->` (em `lubu vault export --notes` e, quando
+  `notes_block.auto` é `true`, ao final de `lubu skills` sem `--dry-run`),
+  enquanto a T27 acrescentará `Propostas/`: sempre escrita atômica, nunca
+  fora do vault, sem tocar em nada fora dos marcadores, sem a hora atual no
+  conteúdo e nunca rodando `git` nele. Nenhum teste lê o vault real: os
+  testes criam vaults em pasta temporária.
 
 ## Fluxo de uma task (SDD + TDD)
 

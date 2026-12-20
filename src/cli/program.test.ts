@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -773,6 +774,103 @@ describe("lubu program", () => {
     // Assert
     expect(result.code).not.toBe(0);
     expect(result.err).toContain("EEXIST");
+  });
+
+  it("skills updates technique notes when notes_block.auto is true and not dry-run", async () => {
+    // Arrange
+    const home = tempDir();
+    const vault = tempDir();
+    mkdirSync(join(vault, "Notas"), { recursive: true });
+    const note = join(vault, "Notas/Math.md");
+    const original = "---\nlubu: [math]\n---\n# Math\n";
+    writeFileSync(note, original);
+    writeFileSync(
+      join(home, "config.yaml"),
+      `handles:\n  codeforces: lubu-owner\nnotes: ${vault}\nnotes_block:\n  auto: true\n  problems: 5\n`,
+    );
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+    await runAsync(["sync", "judges", "--only", "codeforces"], deps);
+
+    // Act
+    const result = await runAsync(["skills"], deps);
+
+    // Assert
+    expect(result.code).toBe(0);
+    expect(result.err).toBe("");
+    const updated = readFileSync(note, "utf8");
+    expect(updated.startsWith(original)).toBe(true);
+    expect(updated).toContain("<!-- lubu:start -->");
+    expect(updated).toContain("### Matemática (`math`)");
+    expect(updated).toContain("<!-- lubu:end -->");
+  });
+
+  it("skills does not touch notes when notes_block.auto is false or dry-run or pitfall", async () => {
+    // Arrange
+    const home = tempDir();
+    const vault = tempDir();
+    mkdirSync(join(vault, "Notas"), { recursive: true });
+    const note = join(vault, "Notas/Math.md");
+    const original = "---\nlubu: [math]\n---\n# Math\n";
+    writeFileSync(note, original);
+    writeFileSync(
+      join(home, "config.yaml"),
+      `handles:\n  codeforces: lubu-owner\nnotes: ${vault}\n`,
+    );
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+    await runAsync(["sync", "judges", "--only", "codeforces"], deps);
+
+    // Act: auto defaults to false
+    const off = await runAsync(["skills"], deps);
+    expect(off.code).toBe(0);
+    expect(readFileSync(note, "utf8")).toBe(original);
+
+    // Arrange: enable auto, test --dry-run and --dimension pitfall
+    writeFileSync(
+      join(home, "config.yaml"),
+      `handles:\n  codeforces: lubu-owner\nnotes: ${vault}\nnotes_block:\n  auto: true\n`,
+    );
+    const dry = await runAsync(["skills", "--dry-run"], deps);
+    const pit = await runAsync(["skills", "--dimension", "pitfall"], deps);
+
+    // Assert
+    expect(dry.code).toBe(0);
+    expect(pit.code).toBe(0);
+    expect(readFileSync(note, "utf8")).toBe(original);
+  });
+
+  it("skills warns without failing when auto note update refuses a note or cannot write", async () => {
+    // Arrange
+    const home = tempDir();
+    const vault = tempDir();
+    const notesSubdir = join(vault, "Notas");
+    mkdirSync(notesSubdir, { recursive: true });
+    const bad = join(notesSubdir, "Bad.md");
+    const badText = "---\nlubu: [math]\n---\n# Bad\n<!-- lubu:start -->\n";
+    writeFileSync(bad, badText);
+    writeFileSync(join(home, "config.yaml"), `notes: ${vault}\nnotes_block:\n  auto: true\n`);
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+
+    // Act: refused note warns on stderr, exit 0
+    const refused = await runAsync(["skills"], deps);
+
+    // Assert
+    expect(refused.code).toBe(0);
+    expect(refused.err).toContain("Notas/Bad.md");
+    expect(readFileSync(bad, "utf8")).toBe(badText);
+
+    // Arrange: read-only directory causes atomic write failure
+    writeFileSync(bad, "---\nlubu: [math]\n---\n# Valid\n");
+    chmodSync(notesSubdir, 0o555);
+    try {
+      if (process.getuid?.() !== 0) {
+        const failed = await runAsync(["skills"], deps);
+        expect(failed.code).toBe(0);
+        expect(failed.err).toContain("could not update vault notes");
+        expect(failed.err).toContain("lubu vault export --notes");
+      }
+    } finally {
+      chmodSync(notesSubdir, 0o755);
+    }
   });
 
   it("plan command supports dry-run report new pending listing completion and skip", async () => {

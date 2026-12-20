@@ -19,6 +19,18 @@ export const PlanConfigSchema = z.object({
   contestOffset: z.number().optional(),
 });
 
+export const DEFAULT_NOTES_BLOCK_PROBLEMS = 10;
+
+export const NotesBlockConfigSchema = z.object({
+  problems: z.number().int().min(0).optional(),
+  auto: z.boolean().optional(),
+});
+
+export interface ResolvedNotesBlockConfig {
+  problems: number;
+  auto: boolean;
+}
+
 export const UserConfigSchema = z.object({
   handles: z
     .object({
@@ -46,6 +58,8 @@ export const UserConfigSchema = z.object({
   plan: PlanConfigSchema.optional(),
   /** The notes vault folder (ADR-T25-1). */
   notes: z.string().min(1).optional(),
+  /** Generated block inside owner notes with `lubu:` (ADR-T28-1). */
+  notes_block: NotesBlockConfigSchema.optional(),
   /** When local capture started: the first `lubu submit` (ADR-T06-1). */
   capture_since: z.union([z.iso.datetime({ offset: true }), z.iso.date()]).optional(),
 });
@@ -81,6 +95,13 @@ export function notesDir(config: UserConfig, env: Env, dataDir: string): string 
   const home = env["HOME"];
   if (!home) throw new Error("cannot expand ~ in notes: HOME is not set");
   return resolve(home, folder.slice(2));
+}
+
+export function resolveNotesBlockConfig(config: UserConfig): ResolvedNotesBlockConfig {
+  return {
+    problems: config.notes_block?.problems ?? DEFAULT_NOTES_BLOCK_PROBLEMS,
+    auto: config.notes_block?.auto ?? false,
+  };
 }
 
 export function configPath(dataDir: string): string {

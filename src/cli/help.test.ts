@@ -174,6 +174,24 @@ describe("lubu help", () => {
     expect(plan.out).toContain("lubu vault export --proposals");
   });
 
+  it("help vault, help vault export and help skills document --notes and notes_block", () => {
+    // Act
+    const vault = run(["help", "vault"]);
+    const exp = run(["help", "vault", "export"]);
+    const skills = run(["help", "skills"]);
+
+    // Assert
+    expect(vault.code).toBe(0);
+    expect(vault.out).toContain("lubu vault export --notes");
+    expect(exp.code).toBe(0);
+    expect(exp.out).toContain("lubu vault export --notes");
+    expect(exp.out).toContain("<!-- lubu:start -->");
+    expect(exp.out).toContain("<!-- lubu:end -->");
+    expect(exp.out).toContain("notes_block");
+    expect(skills.code).toBe(0);
+    expect(skills.out).toContain("notes_block.auto");
+  });
+
   it("help fix list shows its flags, the valid methods and that it only reads", () => {
     // Act
     const res = run(["help", "fix", "list"]);
