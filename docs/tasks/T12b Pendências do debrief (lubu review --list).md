@@ -1,7 +1,7 @@
 ---
 id: T12b
 title: Pendências do debrief (lubu review --list)
-status: review
+status: done
 wave: 3
 branch: task/T12b-review-list
 depends_on: [T12a]
@@ -125,3 +125,4 @@ without --list is refused`).
   `renderLog` a usa).
 - 2026-12-19: gates verdes: `pnpm check` (1158 testes), `pnpm coverage` (sem
   mudar limiares) e `pnpm test:fuzz`.
+- 2026-12-20 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
