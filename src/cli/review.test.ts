@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, seedAttempt, SEED_STAMP, tempDir } from "../../tests/fixtures/capture.ts";
 import { fixedClock } from "../core/clock.ts";
 import { currentCauses } from "../review/causes.ts";
+import { listRecalls } from "../review/recalls.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { buildProgram, type ProgramDeps } from "./program.ts";
 
@@ -13,14 +14,14 @@ afterEach(cleanup);
 async function lubu(
   home: string,
   args: string[],
-  options: { answers?: string[]; tty?: boolean } = {},
+  options: { answers?: string[]; tty?: boolean; now?: string } = {},
 ) {
   const io = { out: "", err: "" };
   const questions: string[] = [];
   const queue = [...(options.answers ?? [])];
   const offline = () => Promise.reject(new Error("review must work offline"));
   const deps: ProgramDeps = {
-    clock: fixedClock(Date.parse(SEED_STAMP)),
+    clock: fixedClock(Date.parse(options.now ?? SEED_STAMP)),
     env: { LUBU_HOME: home, HOME: home },
     cwd: home,
     judgeGet: offline,
@@ -374,5 +375,297 @@ describe("lubu review --list", () => {
       expect(res.code).not.toBe(0);
       expect(res.out).toBe("");
     }
+  });
+});
+
+describe("lubu review --recall", () => {
+  async function seededPlan(): Promise<{
+    home: string;
+    reviewId: number;
+    upsolveId: number;
+    doneId: number;
+  }> {
+    const home = tempDir("lubu-review-recall-");
+    const db = await open(home);
+    await db
+      .insertInto("problem")
+      .values({
+        id: "cf:1000A",
+        site: "cf",
+        code: "1000A",
+        name: "Recall Problem",
+        url: "https://codeforces.com/contest/1000/problem/A",
+        difficulty: 1500,
+        difficulty_scale: "cf-rating",
+        metadata_source: "codeforces",
+        created_at: SEED_STAMP,
+        updated_at: SEED_STAMP,
+      })
+      .execute();
+    const insert = async (kind: string, status: string, reason: string) =>
+      (
+        await db
+          .insertInto("plan_item")
+          .values({
+            kind,
+            problem_id: "cf:1000A",
+            node_id: null,
+            reason,
+            priority: 1,
+            due_at: "2026-11-30T00:00:00.000Z",
+            status,
+            generator_version: 3,
+            created_at: "2026-11-25T00:00:00.000Z",
+            completed_at: status === "done" ? "2026-11-26T00:00:00.000Z" : null,
+            completed_by_attempt_id: null,
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow()
+      ).id;
+    const reviewId = await insert("review", "pending", "review after 7d");
+    const upsolveId = await insert("upsolve", "pending", "upsolve it");
+    const doneId = await insert("review", "done", "already done");
+    await db.destroy();
+    return { home, reviewId, upsolveId, doneId };
+  }
+
+  it("review recall with terminal displays item, re-prompts invalid input and saves answer with note", async () => {
+    const { home, reviewId } = await seededPlan();
+
+    const result = await lubu(home, ["review", "--recall", String(reviewId)], {
+      answers: ["?", "y", "kept invariant"],
+    });
+
+    expect(result.code).toBe(0);
+    expect(result.out).toContain(`#${reviewId} [review] cf:1000A — Recall Problem`);
+    expect(result.out).toContain("https://codeforces.com/contest/1000/problem/A");
+    expect(result.out).toContain("review after 7d");
+    expect(result.out).toContain("please answer y, s or n");
+    expect(result.out).toContain(`saved recall remembered for #${reviewId} (cf:1000A)`);
+    expect(result.questions).toHaveLength(3);
+
+    const db = await open(home);
+    const recalls = await listRecalls(db);
+    const item = await db
+      .selectFrom("plan_item")
+      .select(["status", "completed_at", "completed_by_attempt_id"])
+      .where("id", "=", reviewId)
+      .executeTakeFirstOrThrow();
+    await db.destroy();
+
+    expect(recalls).toEqual([
+      {
+        id: expect.any(Number),
+        problemId: "cf:1000A",
+        planItemId: reviewId,
+        result: "remembered",
+        note: "kept invariant",
+        createdAt: SEED_STAMP,
+      },
+    ]);
+    expect(item).toEqual({
+      status: "done",
+      completed_at: SEED_STAMP,
+      completed_by_attempt_id: null,
+    });
+  });
+
+  it("review recall with terminal cancels on Enter without saving", async () => {
+    const { home, reviewId } = await seededPlan();
+
+    const result = await lubu(home, ["review", "--recall", String(reviewId)], {
+      answers: [""],
+    });
+
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("cancelled");
+    const db = await open(home);
+    expect(await listRecalls(db)).toEqual([]);
+    const item = await db
+      .selectFrom("plan_item")
+      .select("status")
+      .where("id", "=", reviewId)
+      .executeTakeFirstOrThrow();
+    await db.destroy();
+    expect(item.status).toBe("pending");
+  });
+
+  it("review recall with --remembered or --forgot saves without prompting", async () => {
+    const { home, reviewId } = await seededPlan();
+
+    const res = await lubu(
+      home,
+      ["review", "--recall", String(reviewId), "--forgot", "--note", "forgot state"],
+      { tty: false },
+    );
+
+    expect(res.code).toBe(0);
+    expect(res.questions).toEqual([]);
+    expect(res.out).toContain(`saved recall forgot for #${reviewId} (cf:1000A)`);
+
+    const db = await open(home);
+    const recalls = await listRecalls(db);
+    await db.destroy();
+    expect(recalls).toHaveLength(1);
+    expect(recalls[0]).toMatchObject({
+      problemId: "cf:1000A",
+      planItemId: reviewId,
+      result: "forgot",
+      note: "forgot state",
+      createdAt: SEED_STAMP,
+    });
+  });
+
+  it("review recall rejects both flags, missing flags without tty and incomplete flags", async () => {
+    const { home, reviewId } = await seededPlan();
+
+    const both = await lubu(home, [
+      "review",
+      "--recall",
+      String(reviewId),
+      "--remembered",
+      "--forgot",
+    ]);
+    const noTty = await lubu(home, ["review", "--recall", String(reviewId)], { tty: false });
+    const onlyRemembered = await lubu(home, ["review", "--remembered"]);
+    const onlyForgot = await lubu(home, ["review", "--forgot"]);
+    const recallWithNoteOnly = await lubu(home, [
+      "review",
+      "--recall",
+      String(reviewId),
+      "--note",
+      "hi",
+    ]);
+
+    for (const res of [both, noTty, onlyRemembered, onlyForgot, recallWithNoteOnly]) {
+      expect(res.code).not.toBe(0);
+      expect(res.out).toBe("");
+    }
+    expect(both.err).toContain("cannot be used together");
+    expect(noTty.err).toContain("--remembered");
+    expect(noTty.err).toContain("--forgot");
+  });
+
+  it("review recall fails without saving for missing, closed or non-review items", async () => {
+    const { home, upsolveId, doneId } = await seededPlan();
+
+    const missing = await lubu(home, ["review", "--recall", "999", "--remembered"]);
+    const upsolve = await lubu(home, ["review", "--recall", String(upsolveId), "--remembered"]);
+    const done = await lubu(home, ["review", "--recall", String(doneId), "--forgot"]);
+
+    expect(missing.code).not.toBe(0);
+    expect(missing.err).toContain("#999");
+    expect(upsolve.code).not.toBe(0);
+    expect(upsolve.err).toContain("not a review item");
+    expect(done.code).not.toBe(0);
+    expect(done.err).toContain("already done");
+
+    const db = await open(home);
+    expect(await listRecalls(db)).toEqual([]);
+    await db.destroy();
+  });
+
+  it("review recall rejects conflicting target and mode flags", async () => {
+    const { home, reviewId } = await seededPlan();
+    const id = String(reviewId);
+
+    const conflicts = [
+      ["review", "cf:1000A", "--recall", id, "--remembered"],
+      ["review", "--list", "--recall", id, "--remembered"],
+      ["review", "--attempt", "1", "--recall", id, "--remembered"],
+      ["review", "--cause", "misread", "--recall", id, "--remembered"],
+      ["review", "--fix", "misread", "--recall", id, "--remembered"],
+    ];
+
+    for (const args of conflicts) {
+      const res = await lubu(home, args);
+      expect(res.code, args.join(" ")).not.toBe(0);
+      expect(res.err, args.join(" ")).toContain("--recall");
+      expect(res.err, args.join(" ")).not.toContain("unknown option");
+      expect(res.out).toBe("");
+    }
+  });
+
+  it("review recall integrates with lubu plan intervals from T12e", async () => {
+    const home = tempDir("lubu-review-recall-plan-");
+    const db = await open(home);
+    const acAt = "2026-11-20T12:00:00.000Z";
+    await db
+      .insertInto("problem")
+      .values({
+        id: "cf:1000A",
+        site: "cf",
+        code: "1000A",
+        name: "Spaced Problem",
+        url: "https://codeforces.com/contest/1000/problem/A",
+        difficulty: 1500,
+        difficulty_scale: "cf-rating",
+        metadata_source: "codeforces",
+        created_at: acAt,
+        updated_at: acAt,
+      })
+      .execute();
+    await db
+      .insertInto("attempt")
+      .values([
+        {
+          problem_id: "cf:1000A",
+          origin: "cf-api",
+          verdict: "WA",
+          submitted_at: "2026-11-20T11:50:00.000Z",
+          submitted_at_precision: "exact",
+          created_at: acAt,
+        },
+        {
+          problem_id: "cf:1000A",
+          origin: "cf-api",
+          verdict: "AC",
+          submitted_at: acAt,
+          submitted_at_precision: "exact",
+          created_at: acAt,
+        },
+      ])
+      .execute();
+    await db.destroy();
+
+    const extractReviewId = (out: string): number => {
+      const match = /^#(\d+) \[review\] cf:1000A/m.exec(out);
+      expect(match, out).not.toBeNull();
+      return Number(match![1]);
+    };
+
+    // Day 13 after AC: 7d review is due.
+    const plan1 = await lubu(home, ["plan", "--new"], { now: "2026-12-03T12:00:00.000Z" });
+    expect(plan1.code).toBe(0);
+    expect(plan1.out).toContain("to answer a review item: lubu review --recall <id>");
+    const id1 = extractReviewId(plan1.out);
+
+    // Remember it: advances interval to 21d (due 2026-12-24).
+    const recall1 = await lubu(home, ["review", "--recall", String(id1), "--remembered"], {
+      now: "2026-12-03T12:00:00.000Z",
+    });
+    expect(recall1.code).toBe(0);
+
+    // Same day: not due.
+    const planTooSoon = await lubu(home, ["plan", "--new"], { now: "2026-12-03T13:00:00.000Z" });
+    expect(planTooSoon.out).not.toContain("[review] cf:1000A");
+
+    // 22 days later: due again with remembered note in reason.
+    const plan2 = await lubu(home, ["plan", "--new"], { now: "2026-12-25T12:00:00.000Z" });
+    expect(plan2.out).toContain("last recall: remembered on 2026-12-03");
+    const id2 = extractReviewId(plan2.out);
+
+    // Forgot it: resets interval to 7d (due 2027-01-01).
+    const recall2 = await lubu(home, ["review", "--recall", String(id2), "--forgot"], {
+      now: "2026-12-25T12:00:00.000Z",
+    });
+    expect(recall2.code).toBe(0);
+
+    const planBefore7 = await lubu(home, ["plan", "--new"], { now: "2026-12-31T12:00:00.000Z" });
+    expect(planBefore7.out).not.toContain("[review] cf:1000A");
+
+    const planAfter7 = await lubu(home, ["plan", "--new"], { now: "2027-01-02T12:00:00.000Z" });
+    expect(planAfter7.out).toContain("[review] cf:1000A");
+    expect(planAfter7.out).toContain("last recall: forgot on 2026-12-25");
   });
 });

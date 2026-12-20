@@ -176,6 +176,30 @@ describe("lubu help", () => {
     }
   });
 
+  it("help review shows --recall, --remembered, --forgot and examples", () => {
+    const res = run(["help", "review"]);
+
+    expect(res.code).toBe(0);
+    for (const word of [
+      "lubu review --recall 7",
+      "lubu review --recall 7 --remembered",
+      "lubu review --recall 7 --forgot",
+      "--recall",
+      "--remembered",
+      "--forgot",
+      "y/s",
+    ]) {
+      expect(res.out).toContain(word);
+    }
+  });
+
+  it("help study mentions lubu review --recall", () => {
+    const res = run(["help", "study"]);
+
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("lubu review --recall");
+  });
+
   it("help contest mentions lubu review after contest stop", () => {
     const res = run(["help", "contest"]);
     const stopIndex = res.out.indexOf("lubu contest stop");
