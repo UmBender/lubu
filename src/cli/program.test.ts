@@ -798,7 +798,7 @@ describe("lubu program", () => {
     const updated = readFileSync(note, "utf8");
     expect(updated.startsWith(original)).toBe(true);
     expect(updated).toContain("<!-- lubu:start -->");
-    expect(updated).toContain("### Mathematics (`math`)");
+    expect(updated).toContain("### Matemática (`math`)");
     expect(updated).toContain("<!-- lubu:end -->");
   });
 
