@@ -22,6 +22,72 @@ export interface RecallDeps {
   clock: Clock;
 }
 
+export interface ReviewPlanItem {
+  id: number;
+  kind: string;
+  problemId: string;
+  name: string | null;
+  url: string | null;
+  reason: string;
+  status: string;
+}
+
+export interface AnswerReviewRecallInput {
+  planItemId: number;
+  result: RecallResult;
+  note: string | null;
+}
+
+export interface AnswerReviewRecallResult {
+  recallId: number;
+  problemId: string;
+  completedAt: string;
+}
+
+export interface PromptRecallDeps {
+  ask: (question: string) => Promise<string>;
+  out: (text: string) => void;
+}
+
+export interface PromptRecallAnswer {
+  result: RecallResult;
+  note: string | null;
+}
+
+/** Parses an interactive recall answer (`y`/`s` remembered, `n` forgot, blank cancels). */
+export function parseRecallAnswer(_raw: string): RecallResult | "cancel" | null {
+  throw new Error("todo");
+}
+
+/** Formats a pending review plan item for the interactive recall prompt. */
+export function formatReviewItem(_item: ReviewPlanItem): string {
+  throw new Error("todo");
+}
+
+/** Displays the review item and asks until valid answer or Enter to cancel. */
+export function promptReviewRecall(
+  _deps: PromptRecallDeps,
+  _item: ReviewPlanItem,
+): Promise<PromptRecallAnswer | null> {
+  return Promise.reject(new Error("todo"));
+}
+
+/** Loads and validates a pending review plan item with a problem id. */
+export function loadReviewPlanItem(
+  _db: Kysely<Database>,
+  _itemId: number,
+): Promise<ReviewPlanItem> {
+  return Promise.reject(new Error("todo"));
+}
+
+/** Records a recall and marks the review plan item done in one transaction. */
+export function answerReviewRecall(
+  _deps: RecallDeps,
+  _input: AnswerReviewRecallInput,
+): Promise<AnswerReviewRecallResult> {
+  return Promise.reject(new Error("todo"));
+}
+
 /** Appends a recall and returns its id. */
 export async function recordRecall(deps: RecallDeps, entry: NewRecall): Promise<number> {
   const row = await deps.db

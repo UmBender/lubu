@@ -17,6 +17,9 @@ export interface ReviewOptions {
   cause?: string;
   fix?: string;
   note?: string;
+  recall?: number;
+  remembered?: boolean;
+  forgot?: boolean;
 }
 
 /** `lubu review [target] [--list | --attempt <id> --cause|--fix <c> [--note <t>]]`. */
@@ -125,6 +128,9 @@ export function registerReviewCommand(program: Command, io: Output, deps: Progra
     .option("--cause <cause>", "fixed code, pit-* id, stripped id or unique prefix")
     .option("--fix <cause>", "fix cause for an AC attempt without asking")
     .option("--note <text>", "optional note saved with --attempt and --cause or --fix")
+    .option("--recall <id>", "answer a pending review plan item", parseLimit)
+    .option("--remembered", "record that you remembered the idea (with --recall)")
+    .option("--forgot", "record that you forgot the idea (with --recall)")
     .action(async (target: string | undefined, options: ReviewOptions, command: Command) => {
       try {
         await reviewCommand(io, deps, target, options);
