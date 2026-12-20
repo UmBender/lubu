@@ -342,11 +342,9 @@ describe("lubu vault export", () => {
     const first = await run(["vault", "export", "--proposals"], home);
     expect(first.code).toBe(0);
     expect(first.out).toBe(
-      [
-        "created  Propostas/2026-12-20.md",
-        "proposals: 1 created, 0 changed, 0 unchanged",
-        "",
-      ].join("\n"),
+      ["created  Propostas/2026-12-20.md", "proposals: 1 created, 0 changed, 0 unchanged", ""].join(
+        "\n",
+      ),
     );
 
     // Act: second export (idempotent)
@@ -371,11 +369,9 @@ describe("lubu vault export", () => {
     expect(third.code).toBe(0);
     expect(third.err).toContain('unknown taxonomy id "nope"');
     expect(third.out).toBe(
-      [
-        "changed  Propostas/2026-12-20.md",
-        "proposals: 0 created, 1 changed, 0 unchanged",
-        "",
-      ].join("\n"),
+      ["changed  Propostas/2026-12-20.md", "proposals: 0 created, 1 changed, 0 unchanged", ""].join(
+        "\n",
+      ),
     );
   });
 
@@ -475,6 +471,8 @@ describe("lubu vault export", () => {
     const home = tempDir("lubu-vault-home-");
     const vault = tempDir("lubu-vault-dir-");
     writeFileSync(configPath(home), `notes: ${vault}\n`);
+    mkdirSync(join(vault, "Notas"), { recursive: true });
+    writeFileSync(join(vault, "Notas/Bad.md"), "---\nlubu: [nope]\n---\n");
     await seedEvaluatedProblem(home, "cf:100A", "cf", "100A", "Summary.");
     const db = openDatabase(join(home, "lubu.db"));
     await db
@@ -500,6 +498,7 @@ describe("lubu vault export", () => {
 
     // Assert
     expect(res.code).toBe(0);
+    expect(res.err.match(/unknown taxonomy id "nope"/g)).toHaveLength(1);
     expect(res.out).toContain("created  Análises/cf/100A.md");
     expect(res.out).toContain("analyses: 1 created, 0 changed, 0 unchanged");
     expect(res.out).toContain("created  Propostas/2026-12-20.md");

@@ -428,8 +428,7 @@ export async function exportAllProposals(
     const firstB = b[0] as ProposalItem;
     return (
       compareCodeUnits(firstA.createdAt, firstB.createdAt) ||
-      firstA.generatorVersion - firstB.generatorVersion ||
-      firstA.id - firstB.id
+      firstA.generatorVersion - firstB.generatorVersion
     );
   });
   const write = dryRun ? previewVaultFile : writeVaultFile;

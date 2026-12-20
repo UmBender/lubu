@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CommanderError } from "commander";
@@ -1007,6 +1015,8 @@ describe("lubu program", () => {
     // Arrange
     const home = tempDir();
     const vault = tempDir();
+    mkdirSync(join(vault, "Notas"), { recursive: true });
+    writeFileSync(join(vault, "Notas/Bad.md"), "---\nlubu: [nope]\n---\n");
     writeFileSync(
       join(home, "config.yaml"),
       `notes: ${vault}\nhandles:\n  codeforces: lubu-owner\n  atcoder: lubu-owner\nplan:\n  size: 2\n`,
@@ -1020,6 +1030,7 @@ describe("lubu program", () => {
 
     // Assert
     expect(skipped.code).toBe(0);
+    expect(skipped.err).toContain('unknown taxonomy id "nope"');
     const file = readdirSync(join(vault, "Propostas"))[0] as string;
     const content = readFileSync(join(vault, "Propostas", file), "utf8");
     expect(content).toContain("- [-] **#1**");

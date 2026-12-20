@@ -90,10 +90,18 @@ describe("proposals properties", () => {
     const taxonomy = loadTaxonomy();
     await fc.assert(
       fc.asyncProperty(
-        fc.array(fc.constantFrom("pending", "done", "skipped", "expired") as fc.Arbitrary<"pending" | "done" | "skipped" | "expired">, {
-          minLength: 1,
-          maxLength: 5,
-        }),
+        fc.array(
+          fc.constantFrom<"pending" | "done" | "skipped" | "expired">(
+            "pending",
+            "done",
+            "skipped",
+            "expired",
+          ),
+          {
+            minLength: 1,
+            maxLength: 5,
+          },
+        ),
         async (statuses) => {
           const db = openDatabase(":memory:");
           await migrateToLatest(db);

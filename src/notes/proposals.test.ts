@@ -174,7 +174,7 @@ function sampleItem(overrides: Partial<ProposalItem> = {}): ProposalItem {
     problemCode: "2000C",
     nodeId: "dp",
     name: "Sample Task",
-    url: "https://codeforces.com/problemset/problem/2000/C",
+    url: "https://example.invalid/cf/2000C",
     reason: "rating 1600 near target 1600",
     priority: 5,
     dueAt: "2026-12-27T00:00:00.000Z",
@@ -288,7 +288,7 @@ describe("renderProposalNote", () => {
           problemCode: "2000C",
           nodeId: "dp",
           name: "Numeric String Template",
-          url: "https://codeforces.com/problemset/problem/2000/C",
+          url: "https://example.invalid/cf/2000C",
           reason: "dp weak topic target 1600",
           dueAt: "2026-12-27T00:00:00.000Z",
         }),
@@ -328,7 +328,7 @@ describe("renderProposalNote", () => {
 
     // Assert
     expect(md).toContain(
-      "- [ ] **#4** `[weak-topic]` [cf:2000C — Numeric String Template](https://codeforces.com/problemset/problem/2000/C) · nó: `dp` · motivo: dp weak topic target 1600 · prazo: 2026-12-27 · [[Notas/Técnicas/DP|dp]] · [[Notas/Técnicas/DP Extra|dp]] · [[Análises/cf/2000C|análise]]",
+      "- [ ] **#4** `[weak-topic]` [cf:2000C — Numeric String Template](https://example.invalid/cf/2000C) · nó: `dp` · motivo: dp weak topic target 1600 · prazo: 2026-12-27 · [[Notas/Técnicas/DP|dp]] · [[Notas/Técnicas/DP Extra|dp]] · [[Análises/cf/2000C|análise]]",
     );
     expect(md).toContain("- [ ] **#5** `[review]` local:weird/code · motivo: spaced review 7d");
     expect(md).toContain(
@@ -419,7 +419,9 @@ describe("renderProposalNote", () => {
   it("renderProposalNote given the same data produces identical bytes", () => {
     // Arrange
     const plan = samplePlan({
-      pitfalls: [{ nodeId: "pit-overflow", count: 2, score: 2, lastAt: "2026-12-10T00:00:00.000Z" }],
+      pitfalls: [
+        { nodeId: "pit-overflow", count: 2, score: 2, lastAt: "2026-12-10T00:00:00.000Z" },
+      ],
     });
 
     // Act
@@ -518,7 +520,11 @@ describe("proposals vault operations", () => {
       });
       await exportNewProposal({ db, vault, taxonomy, itemIds: [oldId] });
 
-      await db.updateTable("plan_item").set({ status: "expired" }).where("id", "=", oldId).execute();
+      await db
+        .updateTable("plan_item")
+        .set({ status: "expired" })
+        .where("id", "=", oldId)
+        .execute();
       const newId = await seedPlanItem(db, {
         kind: "new-problem",
         problemId: "cf:100B",
@@ -613,7 +619,11 @@ describe("proposals vault operations", () => {
         })
         .where("id", "=", doneId)
         .execute();
-      await db.updateTable("plan_item").set({ status: "skipped" }).where("id", "=", skipId).execute();
+      await db
+        .updateTable("plan_item")
+        .set({ status: "skipped" })
+        .where("id", "=", skipId)
+        .execute();
 
       // Act
       const res = await syncExistingProposals({ db, vault, taxonomy });
@@ -648,11 +658,17 @@ describe("proposals vault operations", () => {
       mkdirSync(join(vault, PROPOSALS_FOLDER), { recursive: true });
       const manual = `---\ngenerated_by: human\nitem_ids: [${id}]\n---\n# Keep me\n`;
       const badIds = `---\ngenerated_by: lubu\nitem_ids: ["not-a-number"]\n---\n# Bad ids\n`;
+      const emptyIds = `---\ngenerated_by: lubu\nitem_ids: []\n---\n# Empty ids\n`;
       const ghost = `---\ngenerated_by: lubu\nitem_ids: [999]\n---\n# Deleted items\n`;
       writeFileSync(join(vault, "Propostas/manual.md"), manual);
       writeFileSync(join(vault, "Propostas/bad.md"), badIds);
+      writeFileSync(join(vault, "Propostas/empty.md"), emptyIds);
       writeFileSync(join(vault, "Propostas/ghost.md"), ghost);
       writeFileSync(join(vault, "Propostas/.hidden.md"), "---\ngenerated_by: lubu\n---\n");
+      mkdirSync(join(vault, "Propostas/sub"), { recursive: true });
+      writeFileSync(join(vault, "Propostas/raw.txt"), "not markdown\n");
+      mkdirSync(join(vault, "Notas"), { recursive: true });
+      writeFileSync(join(vault, "Notas/Bad.md"), "---\nlubu: [unknown-id]\n---\n");
 
       // Act
       const notes = listProposalNotes(vault);
@@ -661,6 +677,7 @@ describe("proposals vault operations", () => {
       // Assert
       expect(notes.map((n) => n.path)).toEqual(["Propostas/ghost.md"]);
       expect(res.items).toEqual([]);
+      expect(res.warnings.length).toBeGreaterThan(0);
       expect(readFileSync(join(vault, "Propostas/manual.md"), "utf8")).toBe(manual);
       expect(readFileSync(join(vault, "Propostas/bad.md"), "utf8")).toBe(badIds);
       expect(readFileSync(join(vault, "Propostas/ghost.md"), "utf8")).toBe(ghost);
@@ -746,18 +763,36 @@ describe("proposals vault operations", () => {
       await seedProblem(db, "cf:100A", "cf", "100A");
       await seedProblem(db, "cf:100B", "cf", "100B");
       await seedProblem(db, "cf:100C", "cf", "100C");
-      const a = await seedPlanItem(db, {
+      mkdirSync(join(vault, "Análises/.hidden"), { recursive: true });
+      mkdirSync(join(vault, "Análises/cf"), { recursive: true });
+      writeFileSync(join(vault, "Análises/README.md"), "# ignore\n");
+      writeFileSync(join(vault, "Análises/cf/.dot.md"), "# ignore\n");
+      writeFileSync(join(vault, "Análises/cf/note.txt"), "ignore\n");
+      writeFileSync(join(vault, "Análises/cf/100A.md"), "# analysis\n");
+      const a1 = await seedPlanItem(db, {
         kind: "upsolve",
         problemId: "cf:100A",
-        reason: "plan 1",
+        reason: "plan 1a",
         status: "expired",
+        priority: 2,
+        generatorVersion: 1,
+        createdAt: "2026-12-20T08:00:00.000Z",
+      });
+      const a2 = await seedPlanItem(db, {
+        kind: "upsolve",
+        problemId: "cf:100A",
+        reason: "plan 1b",
+        status: "expired",
+        priority: 1,
+        generatorVersion: 1,
         createdAt: "2026-12-20T08:00:00.000Z",
       });
       const b = await seedPlanItem(db, {
         kind: "new-problem",
         problemId: "cf:100B",
         reason: "plan 2",
-        createdAt: "2026-12-20T14:00:00.000Z",
+        generatorVersion: 2,
+        createdAt: "2026-12-20T08:00:00.000Z",
       });
       const c = await seedPlanItem(db, {
         kind: "review",
@@ -771,11 +806,14 @@ describe("proposals vault operations", () => {
 
       // Assert
       expect(res.items).toEqual([
-        { path: "Propostas/2026-12-20.md", itemIds: [a], status: "created" },
+        { path: "Propostas/2026-12-20.md", itemIds: [a1, a2], status: "created" },
         { path: "Propostas/2026-12-20-2.md", itemIds: [b], status: "created" },
         { path: "Propostas/2026-12-21.md", itemIds: [c], status: "created" },
       ]);
-      expect(readFileSync(join(vault, "Propostas/2026-12-20.md"), "utf8")).toContain("— expirado");
+      const p1 = readFileSync(join(vault, "Propostas/2026-12-20.md"), "utf8");
+      expect(p1).toContain("— expirado");
+      expect(p1).toContain("plan 1a");
+      expect(p1).toContain("plan 1b");
       expect(readFileSync(join(vault, "Propostas/2026-12-20-2.md"), "utf8")).toContain("cf:100B");
       expect(readFileSync(join(vault, "Propostas/2026-12-21.md"), "utf8")).toContain("cf:100C");
     } finally {
