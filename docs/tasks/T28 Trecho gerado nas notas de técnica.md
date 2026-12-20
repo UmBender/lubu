@@ -1,7 +1,7 @@
 ---
 id: T28
 title: Trecho gerado nas notas de técnica
-status: in-progress
+status: review
 wave: 3
 branch: task/T28-vault-note-block
 depends_on: [T25, T26]
@@ -55,11 +55,11 @@ Base: ADR-T25-1, ADR-T26-1, [[ADR-T09-1 Skill model on the Codeforces rating sca
 ## Subtasks (one commit each)
 
 - [x] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Notas para o batch
 
@@ -70,3 +70,13 @@ Base: ADR-T25-1, ADR-T26-1, [[ADR-T09-1 Skill model on the Codeforces rating sca
 ## Log
 
 - 2026-12-19: nota criada.
+- 2026-12-20: implementada na branch `task/T28-vault-note-block` (base `task/T26-vault-analyses`, [[ADR-T28-1]]).
+  - `src/notes/block.ts`: `spliceLubuBlock` (preservação byte a byte fora dos marcadores `<!-- lubu:start -->` e `<!-- lubu:end -->`, LF/CRLF, BOM, quebra final, recusa inteira em marcadores duplicados, sem par, invertidos, no frontmatter, em código cercado ```` ``` ````/`~~~` ou cerca aberta ao anexar), `renderNoteBlock` (títulos e rótulos em português, ids em inglês, sem hora atual), `loadNoteBlockData` (último `skill_estimate`, problemas com AC e rótulos efetivos ADR-T03-3 mais recentes primeiro com link para `Análises/<site>/<code>.md` quando existir no vault, armadilhas `pit-*` das avaliações `attempt-eval` mais recentes por tentativa), `writeOwnerNote` (escrita atômica em nota existente do dono, confinamento no caminho real do vault, sem tocar em `mtime` quando igual, sem `git`) e `exportNoteBlocks`.
+  - `src/store/config.ts`: schema e resolução de `notes_block: {problems: 10, auto: false}`.
+  - `src/cli/vault.ts`: flag `--notes` em `lubu vault export` (combinável com `--analyses`, suporte a `--dry-run`, deduplicação de avisos e saída não zero listando notas recusadas).
+  - `src/cli/program.ts`: atualização automática ao final de `lubu skills` (sem `--dry-run` e fora de `--dimension pitfall`) quando `notes:` está configurado e `notes_block.auto` é `true`; notas recusadas ou falhas de escrita viram aviso no stderr sem falhar `lubu skills`.
+  - `src/cli/help.ts` e `AGENTS.md`: ajuda com exemplos e emenda à regra de escrita do vault.
+  - Arquivos além do rascunho (permitidos pelas políticas do plano): `src/notes/vault.ts` (apenas exportação de `walkVault` e `VaultEntry` para reuso), `src/cli/vault.test.ts`, `src/cli/program.test.ts` e `tests/vault-notes.test.ts` (testes CLI e de integração).
+  - Desvios: nenhum. Dois ajustes de teste foram registrados em commits `test(T28)` próprios: o nome do nó `math` na taxonomia (`Matemática`) em `src/cli/program.test.ts`, e a verificação da quebra de linha final real da entrada gerada em `src/notes/block.prop.test.ts` (encontrado no fuzz de 20.000 casos).
+  - Gates: `pnpm check` ok (typecheck, `eslint --max-warnings 0`, `prettier --check .`, 161 arquivos / 1240 testes, `pnpm build`), `pnpm coverage` ok (`src/notes/**`, `src/cli/**` e `src/store/**` em 100% nas quatro métricas), fuzz de 20.000 execuções em `src/notes/block.prop.test.ts` ok.
+  - Checagem manual deixada para o dono: rodar `lubu vault export --notes --dry-run`, depois `lubu vault export --notes`, e revisar o `git diff` no vault.
