@@ -13,6 +13,7 @@ import type { Output, ProgramDeps } from "./program.ts";
 
 export interface VaultExportOptions {
   analyses?: boolean;
+  proposals?: boolean;
   problem?: string;
   dryRun?: boolean;
 }
@@ -79,7 +80,8 @@ export function registerVaultCommands(program: Command, io: Output, deps: Progra
     .command("export")
     .description("regenerate lubu-owned notes in the vault from the database")
     .option("--analyses", "regenerate Análises/<site>/<code>.md notes from stored evaluations")
-    .option("--problem <id>", "export only this problem (follows aliases)")
+    .option("--proposals", "regenerate Propostas/<YYYY-MM-DD>.md notes from stored plan items")
+    .option("--problem <id>", "export only this problem (follows aliases, with --analyses)")
     .option("--dry-run", "show what would be created, changed or left unchanged without writing")
     .action(async (options: VaultExportOptions, command: Command) => {
       try {

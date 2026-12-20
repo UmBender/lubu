@@ -34,12 +34,15 @@ function countsLine(counts: CandidateCounts): string {
   return `candidates: upsolve ${counts.upsolve} · weak-topic ${counts["weak-topic"]} · review ${counts.review} · new-problem ${counts["new-problem"]}`;
 }
 
+/** One recurring pitfall summary entry, shared by CLI output and vault proposals. */
+export function formatPitfallStat(p: PitfallStat, lastLabel = "last"): string {
+  return `${p.nodeId} ×${p.count}${p.lastAt === null ? "" : ` (${lastLabel} ${p.lastAt.slice(0, 10)})`}`;
+}
+
 /** The footer line of recurring pitfalls, or no lines at all (ADR-T07e-1). */
 function pitfallLines(pitfalls: readonly PitfallStat[] | undefined): string[] {
   if (pitfalls === undefined || pitfalls.length === 0) return [];
-  const parts = pitfalls.map(
-    (p) => `${p.nodeId} ×${p.count}${p.lastAt === null ? "" : ` (last ${p.lastAt.slice(0, 10)})`}`,
-  );
+  const parts = pitfalls.map((p) => formatPitfallStat(p));
   return [`recurring pitfalls: ${parts.join(" · ")}`];
 }
 
