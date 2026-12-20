@@ -1,7 +1,7 @@
 ---
 id: T25
 title: Vault de notas (leitura)
-status: review
+status: done
 wave: 1
 branch: task/T25-notes-vault
 depends_on: []
@@ -84,3 +84,4 @@ Decisões em [[ADR-T25-1 Notes vault linked to the taxonomy]].
 - 2026-12-19: nenhum teste existente de `skills` ou `plan` mudou de expectativa; só ganhou `["notes"]` a lista do teste `help for each command includes usage and examples matching --help` (extensão, não afrouxamento). Os testes de CLI do `plan` com nota usam itens gravados direto em `plan_item`, porque as fixtures dos judges não geram item `weak-topic` (pede evidência ≥ 10).
 - 2026-12-19: um teste exploratório descartável (`src/cli/zz-explore.test.ts`, para ver a saída das fixtures) não pôde ser apagado no batch (`rm` negado); ficou no stash `batch-T25-2026-12-19-scratch-explore` e pode ser descartado com `git stash drop`.
 - 2026-12-19: gates no último commit: `pnpm check` verde (154 arquivos, 1181 testes), `pnpm coverage` verde (`src/notes/**` novo em 100% nas quatro métricas; `src/cli/**` e `src/store/**` seguem em 100%), `pnpm test:fuzz` verde. Verificação manual para o dono: pôr `notes:` no `config.yaml` real e rodar `lubu notes --missing`.
+- 2026-12-20 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
