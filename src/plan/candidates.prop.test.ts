@@ -13,8 +13,7 @@ const BASE_MS = Date.parse("2025-01-01T00:00:00.000Z");
 const atDay = (day: number) => new Date(BASE_MS + day * DAY_MS).toISOString();
 
 type HistoryEvent =
-  | { kind: "ac"; day: number }
-  | { kind: "recall"; day: number; result: "remembered" | "forgot" };
+  { kind: "ac"; day: number } | { kind: "recall"; day: number; result: "remembered" | "forgot" };
 
 const historyEventArb: fc.Arbitrary<HistoryEvent> = fc.oneof(
   fc.record({ kind: fc.constant("ac" as const), day: fc.integer({ min: 0, max: 400 }) }),
@@ -218,8 +217,20 @@ describe("reviewCandidates properties", () => {
               difficultyScale: "cf-rating",
             });
             attempts.push(
-              { id: nextAttemptId++, problemId, verdict: "WA", submittedAt: atDay(-1), precision: "exact" },
-              { id: nextAttemptId++, problemId, verdict: "AC", submittedAt: atDay(0), precision: "exact" },
+              {
+                id: nextAttemptId++,
+                problemId,
+                verdict: "WA",
+                submittedAt: atDay(-1),
+                precision: "exact",
+              },
+              {
+                id: nextAttemptId++,
+                problemId,
+                verdict: "AC",
+                submittedAt: atDay(0),
+                precision: "exact",
+              },
             );
             for (const e of events) {
               if (e.kind === "ac") {
