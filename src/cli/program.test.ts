@@ -935,4 +935,140 @@ describe("lubu program", () => {
     expect(badLimit.code).not.toBe(0);
     expect(badPilot.code).not.toBe(0);
   });
+
+  it("plan --new with notes configured writes proposal note and dry-run does not", async () => {
+    // Arrange
+    const home = tempDir();
+    const vault = tempDir();
+    writeFileSync(
+      join(home, "config.yaml"),
+      `notes: ${vault}\nhandles:\n  codeforces: lubu-owner\n  atcoder: lubu-owner\nplan:\n  size: 2\n`,
+    );
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+    await runAsync(["sync", "judges", "--only", "codeforces,cses"], deps);
+
+    // Act
+    const dry = await runAsync(["plan", "--dry-run"], deps);
+    const created = await runAsync(["plan", "--new"], deps);
+
+    // Assert
+    expect(dry.code).toBe(0);
+    expect(existsSync(join(vault, "Propostas"))).toBe(false);
+    expect(created.code).toBe(0);
+    const files = readdirSync(join(vault, "Propostas"));
+    expect(files).toHaveLength(1);
+    const content = readFileSync(join(vault, "Propostas", files[0] as string), "utf8");
+    expect(content).toContain("generated_by: lubu");
+    expect(content).toContain("- [ ]");
+  });
+
+  it("plan without flags reconciles completions and updates the proposal note", async () => {
+    // Arrange
+    const home = tempDir();
+    const vault = tempDir();
+    writeFileSync(
+      join(home, "config.yaml"),
+      `notes: ${vault}\nhandles:\n  codeforces: lubu-owner\n  atcoder: lubu-owner\nplan:\n  size: 2\n`,
+    );
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+    await runAsync(["sync", "judges", "--only", "codeforces,cses"], deps);
+    await runAsync(["plan", "--new"], deps);
+    const db = openDatabase(join(home, "lubu.db"));
+    const item = await db
+      .selectFrom("plan_item")
+      .select(["id", "problem_id", "created_at"])
+      .where("problem_id", "is not", null)
+      .executeTakeFirstOrThrow();
+    const later = new Date(Date.parse(item.created_at) + 60_000).toISOString();
+    await db
+      .insertInto("attempt")
+      .values({
+        problem_id: item.problem_id as string,
+        origin: "submit",
+        verdict: "AC",
+        submitted_at: later,
+        submitted_at_precision: "exact",
+        created_at: later,
+      })
+      .execute();
+    await db.destroy();
+
+    // Act
+    const res = await runAsync(["plan"], deps);
+
+    // Assert
+    expect(res.code).toBe(0);
+    const file = readdirSync(join(vault, "Propostas"))[0] as string;
+    const content = readFileSync(join(vault, "Propostas", file), "utf8");
+    expect(content).toContain(`- [x] **#${item.id}**`);
+    expect(content).toContain(`concluído em ${later.slice(0, 10)}`);
+  });
+
+  it("plan --skip updates the proposal note", async () => {
+    // Arrange
+    const home = tempDir();
+    const vault = tempDir();
+    writeFileSync(
+      join(home, "config.yaml"),
+      `notes: ${vault}\nhandles:\n  codeforces: lubu-owner\n  atcoder: lubu-owner\nplan:\n  size: 2\n`,
+    );
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+    await runAsync(["sync", "judges", "--only", "codeforces,cses"], deps);
+    await runAsync(["plan", "--new"], deps);
+
+    // Act
+    const skipped = await runAsync(["plan", "--skip", "1"], deps);
+
+    // Assert
+    expect(skipped.code).toBe(0);
+    const file = readdirSync(join(vault, "Propostas"))[0] as string;
+    const content = readFileSync(join(vault, "Propostas", file), "utf8");
+    expect(content).toContain("- [-] **#1**");
+    expect(content).toContain("— pulado");
+  });
+
+  it("plan --new expires previous plan note and writes a new one", async () => {
+    // Arrange
+    const home = tempDir();
+    const vault = tempDir();
+    writeFileSync(
+      join(home, "config.yaml"),
+      `notes: ${vault}\nhandles:\n  codeforces: lubu-owner\n  atcoder: lubu-owner\nplan:\n  size: 2\n`,
+    );
+    const t1 = Date.UTC(2026, 10, 26, 10, 0, 0);
+    const t2 = Date.UTC(2026, 10, 26, 14, 0, 0);
+    const deps1 = { ...DEPS, clock: fixedClock(t1), env: { LUBU_HOME: home } };
+    const deps2 = { ...DEPS, clock: fixedClock(t2), env: { LUBU_HOME: home } };
+    await runAsync(["sync", "judges", "--only", "codeforces,cses"], deps1);
+    await runAsync(["plan", "--new"], deps1);
+
+    // Act
+    const res = await runAsync(["plan", "--new"], deps2);
+
+    // Assert
+    expect(res.code).toBe(0);
+    const files = readdirSync(join(vault, "Propostas")).sort();
+    expect(files).toEqual(["2026-11-26-2.md", "2026-11-26.md"]);
+    expect(readFileSync(join(vault, "Propostas/2026-11-26.md"), "utf8")).toContain("— expirado");
+    expect(readFileSync(join(vault, "Propostas/2026-11-26-2.md"), "utf8")).toContain("- [ ]");
+  });
+
+  it("plan with failing vault write warns on stderr and still exits zero", async () => {
+    // Arrange
+    const home = tempDir();
+    const missing = join(home, "missing-vault");
+    writeFileSync(
+      join(home, "config.yaml"),
+      `notes: ${missing}\nhandles:\n  codeforces: lubu-owner\n  atcoder: lubu-owner\nplan:\n  size: 2\n`,
+    );
+    const deps = { ...DEPS, env: { LUBU_HOME: home } };
+    await runAsync(["sync", "judges", "--only", "codeforces,cses"], deps);
+
+    // Act
+    const res = await runAsync(["plan", "--new"], deps);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.err).toContain("lubu vault export --proposals");
+  });
 });
