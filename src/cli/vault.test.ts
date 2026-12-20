@@ -1,0 +1,303 @@
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { CommanderError } from "commander";
+import { afterEach, describe, expect, it } from "vitest";
+import { fixtureGet } from "../../tests/fixtures/judges.ts";
+import type { EvalAnswer } from "../agents/eval/schema.ts";
+import type { AgentResult, AgentRunner } from "../agents/runner.ts";
+import { fixedClock } from "../core/clock.ts";
+import { configPath } from "../store/config.ts";
+import { migrateToLatest, openDatabase } from "../store/db.ts";
+import { buildProgram, type ProgramDeps } from "./program.ts";
+
+const NOOP_RUNNER: AgentRunner = {
+  agent: "agy",
+  run<T>(): Promise<AgentResult<T>> {
+    return Promise.resolve({ status: "invalid-output", raw: "", error: "unused" });
+  },
+};
+
+const BASE: Omit<ProgramDeps, "env"> = {
+  clock: fixedClock(Date.UTC(2026, 11, 20)),
+  cwd: "/",
+  judgeGet: fixtureGet(),
+  sleep: () => Promise.resolve(),
+  runner: NOOP_RUNNER,
+};
+
+const dirs: string[] = [];
+
+function tempDir(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  dirs.push(dir);
+  return dir;
+}
+
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+async function run(
+  args: string[],
+  home: string,
+): Promise<{ out: string; err: string; code: number }> {
+  const io = { out: "", err: "" };
+  const deps: ProgramDeps = { ...BASE, env: { LUBU_HOME: home } };
+  const program = buildProgram({ out: (t) => (io.out += t), err: (t) => (io.err += t) }, deps);
+  try {
+    await program.parseAsync(args, { from: "user" });
+    return { ...io, code: 0 };
+  } catch (error) {
+    if (!(error instanceof CommanderError)) throw error;
+    return { ...io, code: error.exitCode };
+  }
+}
+
+function makeEval(summary: string): EvalAnswer {
+  return {
+    summary,
+    time_complexity: "O(N)",
+    space_complexity: "O(1)",
+    bottlenecks: [],
+    pitfalls: [{ node_id: "pit-overflow", evidence: "int overflows" }],
+    writeup_review: null,
+    socratic_questions: ["Can it overflow?"],
+  };
+}
+
+async function seedEvaluatedProblem(
+  home: string,
+  problemId: string,
+  site: string,
+  code: string,
+  summary: string,
+  alias?: string,
+): Promise<void> {
+  const db = openDatabase(join(home, "lubu.db"));
+  await migrateToLatest(db);
+  const now = "2026-12-10T00:00:00.000Z";
+  await db
+    .insertInto("problem")
+    .values({
+      id: problemId,
+      site,
+      code,
+      name: `Problem ${code}`,
+      url: `https://example.invalid/${site}/${code}`,
+      created_at: now,
+      updated_at: now,
+    })
+    .onConflict((oc) => oc.doNothing())
+    .execute();
+  if (alias !== undefined) {
+    await db
+      .insertInto("problem_alias")
+      .values({ alias, problem_id: problemId, source: "lubu-fix", created_at: now })
+      .execute();
+  }
+  const attempt = await db
+    .insertInto("attempt")
+    .values({
+      problem_id: problemId,
+      origin: "commit",
+      verdict: "WA",
+      submitted_at: now,
+      submitted_at_precision: "exact",
+      source_ref: `contest/${site}/${code}.cpp`,
+      created_at: now,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  const resultJson = JSON.stringify(makeEval(summary));
+  const agentRun = await db
+    .insertInto("agent_run")
+    .values({
+      agent: "agy",
+      model: "gemini-4-neon-high",
+      prompt_id: "attempt-eval",
+      prompt_version: 2,
+      input_sha256: createHash("sha256").update(summary).digest("hex"),
+      status: "ok",
+      output_json: resultJson,
+      started_at: now,
+      finished_at: now,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  await db
+    .insertInto("evaluation")
+    .values({
+      attempt_id: attempt.id,
+      agent_run_id: agentRun.id,
+      schema_id: "attempt-eval",
+      schema_version: 1,
+      result_json: resultJson,
+      created_at: now,
+    })
+    .execute();
+  await db.destroy();
+}
+
+describe("lubu vault export", () => {
+  it("vault export analyses creates, leaves unchanged and updates notes", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+    const vault = tempDir("lubu-vault-dir-");
+    mkdirSync(join(vault, "Notas"), { recursive: true });
+    writeFileSync(join(vault, "Notas/Overflow.md"), "---\nlubu: [pit-overflow]\n---\n# O\n");
+    writeFileSync(configPath(home), `notes: ${vault}\n`);
+    await seedEvaluatedProblem(home, "cf:100A", "cf", "100A", "First summary.");
+    await seedEvaluatedProblem(home, "cses:1068", "cses", "1068", "Second summary.");
+
+    // Act: first export
+    const first = await run(["vault", "export", "--analyses"], home);
+
+    // Assert
+    expect(first.code).toBe(0);
+    expect(first.err).toBe("");
+    expect(first.out).toBe(
+      [
+        "created  Análises/cf/100A.md",
+        "created  Análises/cses/1068.md",
+        "analyses: 2 created, 0 changed, 0 unchanged",
+        "",
+      ].join("\n"),
+    );
+    expect(readFileSync(join(vault, "Análises/cf/100A.md"), "utf8")).toContain(
+      "[[Notas/Overflow|pit-overflow]]",
+    );
+
+    // Act: second export (idempotent)
+    const second = await run(["vault", "export", "--analyses"], home);
+    expect(second.code).toBe(0);
+    expect(second.out).toBe(
+      [
+        "unchanged  Análises/cf/100A.md",
+        "unchanged  Análises/cses/1068.md",
+        "analyses: 0 created, 0 changed, 2 unchanged",
+        "",
+      ].join("\n"),
+    );
+
+    // Arrange: edit note by hand so export overwrites it, and add a bad lubu: id warning
+    writeFileSync(join(vault, "Análises/cf/100A.md"), "stale\n");
+    writeFileSync(join(vault, "Notas/Bad.md"), "---\nlubu: [nope]\n---\n");
+
+    // Act: third export
+    const third = await run(["vault", "export", "--analyses"], home);
+    expect(third.code).toBe(0);
+    expect(third.err).toContain('unknown taxonomy id "nope"');
+    expect(third.out).toBe(
+      [
+        "changed  Análises/cf/100A.md",
+        "unchanged  Análises/cses/1068.md",
+        "analyses: 0 created, 1 changed, 1 unchanged",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("vault export analyses with problem filters and follows aliases", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+    const vault = tempDir("lubu-vault-dir-");
+    writeFileSync(configPath(home), `notes: ${vault}\n`);
+    await seedEvaluatedProblem(home, "cf:100A", "cf", "100A", "First.", "local:round-100-a");
+    await seedEvaluatedProblem(home, "cses:1068", "cses", "1068", "Second.");
+
+    // Act
+    const res = await run(
+      ["vault", "export", "--analyses", "--problem", "local:round-100-a"],
+      home,
+    );
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toBe(
+      ["created  Análises/cf/100A.md", "analyses: 1 created, 0 changed, 0 unchanged", ""].join(
+        "\n",
+      ),
+    );
+    expect(existsSync(join(vault, "Análises/cses/1068.md"))).toBe(false);
+  });
+
+  it("vault export analyses dry-run reports changes without writing", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+    const vault = tempDir("lubu-vault-dir-");
+    writeFileSync(configPath(home), `notes: ${vault}\n`);
+    await seedEvaluatedProblem(home, "cf:100A", "cf", "100A", "First.");
+
+    // Act
+    const res = await run(["vault", "export", "--analyses", "--dry-run"], home);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toBe(
+      [
+        "created  Análises/cf/100A.md",
+        "dry run: 1 would create, 0 would change, 0 unchanged",
+        "",
+      ].join("\n"),
+    );
+    expect(existsSync(join(vault, "Análises"))).toBe(false);
+  });
+
+  it("vault export analyses without notes configured exits non-zero", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+
+    // Act
+    const res = await run(["vault", "export", "--analyses"], home);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("notes: <folder>");
+    expect(res.err).toContain(configPath(home));
+  });
+
+  it("vault export without analyses flag exits non-zero", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+
+    // Act
+    const res = await run(["vault", "export"], home);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain("--analyses");
+  });
+
+  it("vault export analyses given a missing vault folder exits non-zero", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+    const missing = join(home, "nowhere");
+    writeFileSync(configPath(home), `notes: ${missing}\n`);
+
+    // Act
+    const res = await run(["vault", "export", "--analyses"], home);
+
+    // Assert
+    expect(res.code).not.toBe(0);
+    expect(res.err).toContain(`notes folder not found: ${missing}`);
+  });
+
+  it("vault export analyses with no evaluations prints a short message", async () => {
+    // Arrange
+    const home = tempDir("lubu-vault-home-");
+    const vault = tempDir("lubu-vault-dir-");
+    writeFileSync(configPath(home), `notes: ${vault}\n`);
+
+    // Act
+    const all = await run(["vault", "export", "--analyses"], home);
+    const one = await run(["vault", "export", "--analyses", "--problem", "cf:999Z"], home);
+
+    // Assert
+    expect(all.code).toBe(0);
+    expect(all.out).toBe("no evaluations to export\n");
+    expect(one.code).toBe(0);
+    expect(one.out).toBe("no evaluations for cf:999Z\n");
+  });
+});

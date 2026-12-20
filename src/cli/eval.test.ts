@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CommanderError } from "commander";
@@ -974,5 +974,122 @@ describe("lubu eval --stress", () => {
     const runs = await db.selectFrom("agent_run").selectAll().execute();
     await db.destroy();
     expect(runs).toEqual([]);
+  });
+});
+
+describe("lubu eval vault export", () => {
+  it("eval given notes configured writes the problem analysis note", async () => {
+    // Arrange
+    const { home, comp } = await setupEnv();
+    const vault = tempDir("lubu-eval-vault-");
+    mkdirSync(join(vault, "Notas"), { recursive: true });
+    writeFileSync(join(vault, "Notas/Overflow.md"), "---\nlubu: [pit-overflow]\n---\n# O\n");
+    writeFileSync(join(vault, "Notas/Bad.md"), "---\nlubu: [nope]\n---\n");
+    writeFileSync(join(home, "config.yaml"), `notes: ${vault}\n`);
+    const calls: { agent: string; model: string; effort: string }[] = [];
+
+    // Act
+    const res = await runEval(home, comp, ["cf:2293B", "--no-verify"], calls);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.err).toContain('unknown taxonomy id "nope"');
+    const notePath = join(vault, "Análises/cf/2293B.md");
+    expect(existsSync(notePath)).toBe(true);
+    const md = readFileSync(notePath, "utf8");
+    expect(md).toContain("generated_by: lubu");
+    expect(md).toContain("problem: cf:2293B");
+    expect(md).toContain("[[Notas/Overflow|pit-overflow]]");
+    expect(md).toContain("Check overflow on the prefix sum.");
+  });
+
+  it("eval without notes configured writes no vault file", async () => {
+    // Arrange
+    const { home, comp } = await setupEnv();
+    const calls: { agent: string; model: string; effort: string }[] = [];
+
+    // Act
+    const res = await runEval(home, comp, ["cf:2293B", "--no-verify"], calls);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.err).toBe("");
+    expect(existsSync(join(home, "Análises"))).toBe(false);
+  });
+
+  it("eval dry-run with notes configured writes no vault file", async () => {
+    // Arrange
+    const { home, comp } = await setupEnv();
+    const vault = tempDir("lubu-eval-vault-");
+    writeFileSync(join(home, "config.yaml"), `notes: ${vault}\n`);
+    const calls: { agent: string; model: string; effort: string }[] = [];
+
+    // Act
+    const res = await runEval(home, comp, ["cf:2293B", "--dry-run", "--no-verify"], calls);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.err).toBe("");
+    expect(existsSync(join(vault, "Análises"))).toBe(false);
+  });
+
+  it("eval given a missing vault folder keeps the saved evaluation and warns", async () => {
+    // Arrange
+    const { home, comp } = await setupEnv();
+    const missing = join(home, "missing-vault");
+    writeFileSync(join(home, "config.yaml"), `notes: ${missing}\n`);
+    const calls: { agent: string; model: string; effort: string }[] = [];
+
+    // Act
+    const res = await runEval(home, comp, ["cf:2293B", "--no-verify"], calls);
+
+    // Assert
+    expect(res.code).toBe(0);
+    expect(res.out).toContain("cf:2293B (attempt #1, evaluated)");
+    expect(res.err).toContain("warning:");
+    expect(res.err).toContain("lubu vault export");
+    const db = openDatabase(join(home, "lubu.db"));
+    const rows = await db.selectFrom("evaluation").select("id").execute();
+    await db.destroy();
+    expect(rows).toHaveLength(1);
+  });
+
+  it("eval hint and stress export analyses and warn on write failure", async () => {
+    // Arrange: hint
+    const hintEnv = await setupEnv();
+    const hintVault = tempDir("lubu-eval-hint-vault-");
+    writeFileSync(join(hintEnv.home, "config.yaml"), `notes: ${hintVault}\n`);
+
+    // Act: hint
+    const hintRes = await runHint(hintEnv.home, hintEnv.comp, ["cf:2293B", "--hint", "1"]);
+
+    // Assert: hint
+    expect(hintRes.code).toBe(0);
+    expect(hintRes.err).toBe("");
+    expect(readFileSync(join(hintVault, "Análises/cf/2293B.md"), "utf8")).toContain(
+      "### Dica nível 1",
+    );
+
+    // Arrange: stress with missing vault (tests warning path)
+    const stressEnv = await setupStress();
+    const missing = join(stressEnv.home, "missing-vault");
+    writeFileSync(join(stressEnv.home, "config.yaml"), `notes: ${missing}\n`);
+
+    // Act: stress
+    const stressRes = await runStressEval(
+      stressEnv.home,
+      stressEnv.comp,
+      ["cf:2171A", "--stress"],
+      { wrongFrom: 2 },
+    );
+
+    // Assert: stress saved and warned
+    expect(stressRes.code).toBe(0);
+    expect(stressRes.err).toContain("warning:");
+    expect(stressRes.err).toContain("lubu vault export");
+    const db = openDatabase(join(stressEnv.home, "lubu.db"));
+    const rows = await db.selectFrom("evaluation").select("id").execute();
+    await db.destroy();
+    expect(rows).toHaveLength(1);
   });
 });

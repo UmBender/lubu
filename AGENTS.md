@@ -211,6 +211,11 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `attempt-stress`; não achar nada é um resultado normal, e `--force` tenta
   outras seeds. Sem `bwrap` falha antes de chamar o agente, e não combina com
   `--hint` nem `--no-verify`.
+  Com `notes:` configurado, depois de gravar (ou reusar do cache) uma
+  avaliação, dica ou stress, escreve `Análises/<site>/<code>.md` no vault
+  (ADR-T26-1); uma falha de escrita vira aviso no stderr e sugere
+  `lubu vault export --analyses`, sem desfazer a avaliação nem falhar o
+  comando.
 - `lubu listen [--port <n>] [--path <dir>] [--once] [--question]` escuta o
   **Competitive Companion** em `127.0.0.1` (porta padrão `10043`). Um link
   de contest (CF `contest`/`gym`, AtCoder, CodeChef) cria a pasta no layout
@@ -278,6 +283,13 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   `lubu skills` e os itens `weak-topic` do `lubu plan` ganham uma linha
   `nota: <caminho>` (ou `notas: a · b`) depois das linhas do nó; um vault que
   falta vira aviso e a saída fica igual.
+- `lubu vault export --analyses [--problem <id>] [--dry-run]` regera no
+  vault as notas `Análises/<site>/<code>.md` a partir das avaliações salvas
+  no banco (estáticas, dicas e stress, ADR-T26-1), seguindo aliases e
+  marcando armadilhas como wikilink para a nota do nó quando ela existe.
+  Escrita atômica (temporário + `rename`), só dentro de `Análises/`, nunca
+  roda `git` e sem `notes:` sai com erro. `--problem <id>` filtra um
+  problema; `--dry-run` só lista o que criaria, mudaria ou manteria igual.
 
 ## Como usar durante um contest
 
@@ -345,11 +357,12 @@ para corrigir ou apagar uma tentativa.
   `sketch.draw` (sem sobrescrever
   arquivos existentes e sem rodar `git`). Nenhum outro comando escreve nele,
   e nenhum teste o toca.
-- **O vault de notas** (`notes:` no `config.yaml`, ADR-T25-1) é outro
-  repositório git, do dono. Hoje o lubu só o lê. Quando escrever (T26–T28),
-  será só em `Análises/`, em `Propostas/` e, nas notas com `lubu:`, entre as
-  linhas `<!-- lubu:start -->` e `<!-- lubu:end -->`: escrita atômica, nunca
-  fora do vault, sem a hora atual no conteúdo e nunca rodando `git` nele.
+- **O vault de notas** (`notes:` no `config.yaml`, ADR-T25-1, ADR-T26-1) é outro
+  repositório git, do dono. Com T26, o lubu escreve em `Análises/` (ao final
+  de `lubu eval` e em `lubu vault export --analyses`). As próximas tasks
+  (T27–T28) escreverão em `Propostas/` e, nas notas com `lubu:`, entre as
+  linhas `<!-- lubu:start -->` e `<!-- lubu:end -->`: sempre escrita atômica,
+  nunca fora do vault, sem a hora atual no conteúdo e nunca rodando `git` nele.
   Nenhum teste lê o vault real: os testes criam vaults em pasta temporária.
 
 ## Fluxo de uma task (SDD + TDD)

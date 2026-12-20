@@ -18,7 +18,9 @@ import type { AgentRunner, Effort } from "../agents/runner.ts";
 import { classifyPath } from "../ingest/layout.ts";
 import { politeClient } from "../judges/http.ts";
 import { fetchStatement } from "../judges/statements.ts";
-import { loadUserConfig } from "../store/config.ts";
+import { exportAllAnalyses } from "../notes/analyses.ts";
+import { formatNotesWarning } from "../notes/vault.ts";
+import { loadUserConfig, notesDir, type UserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import type { Database } from "../store/schema.ts";
@@ -227,10 +229,37 @@ function renderStress(
   return `${lines.join("\n")}\n`;
 }
 
+/** Writes the problem analysis to the vault when `notes:` is set; never fails `lubu eval`. */
+async function tryExportAnalysis(
+  io: Output,
+  deps: ProgramDeps,
+  db: Kysely<Database>,
+  dataDir: string,
+  config: UserConfig,
+  problemId: string,
+): Promise<void> {
+  const vault = notesDir(config, deps.env, dataDir);
+  if (vault === null) return;
+  try {
+    const result = await exportAllAnalyses({
+      db,
+      vault,
+      taxonomy: loadTaxonomy(),
+      problemId,
+    });
+    for (const warning of result.warnings) io.err(`${formatNotesWarning(warning)}\n`);
+  } catch (error) {
+    io.err(
+      `warning: could not write analysis to vault: ${(error as Error).message}; run lubu vault export --analyses\n`,
+    );
+  }
+}
+
 /** `--stress`: looks for a counterexample instead of evaluating (ADR-T07c-1). */
 async function stressCommand(
   io: Output,
   deps: ProgramDeps,
+  config: UserConfig,
   label: string,
   options: Omit<StressOptions, "bench" | "rng" | "clock" | "statement">,
 ): Promise<void> {
@@ -256,11 +285,13 @@ async function stressCommand(
   }
   const status = outcome.status === "cached" ? "cached" : "evaluated";
   io.out(renderStress(problemId, attemptId, status, outcome.result));
+  await tryExportAnalysis(io, deps, options.db, options.dataDir, config, problemId);
 }
 
 interface HintSession {
   db: Kysely<Database>;
   dataDir: string;
+  config: UserConfig;
   runner: AgentRunner;
   model: string;
   effort: Effort;
@@ -300,6 +331,14 @@ async function hintSession(io: Output, deps: ProgramDeps, session: HintSession):
     }
     if ("error" in outcome) throw new Error(outcome.error);
     io.out(renderHint(outcome.problemId, outcome.attemptId, outcome.status, outcome.result));
+    await tryExportAnalysis(
+      io,
+      deps,
+      session.db,
+      session.dataDir,
+      session.config,
+      outcome.problemId,
+    );
     if (deps.ask === undefined || level === 3) return;
     const answer = (await deps.ask("Your answer (empty to skip): ")).trim();
     const next = (level + 1) as HintLevel;
@@ -355,7 +394,7 @@ export async function evalCommand(
     await migrateToLatest(db);
     const resolved = await resolveAttemptTarget(db, target, repo, deps.cwd);
     if (options.stress === true) {
-      await stressCommand(io, deps, `${agentName}/${model}/${effort}`, {
+      await stressCommand(io, deps, config, `${agentName}/${model}/${effort}`, {
         db,
         dataDir,
         runner,
@@ -373,6 +412,7 @@ export async function evalCommand(
       await hintSession(io, deps, {
         db,
         dataDir,
+        config,
         runner,
         model,
         effort,
@@ -411,6 +451,7 @@ export async function evalCommand(
       throw new Error(outcome.error);
     }
     io.out(renderEvaluation(outcome.problemId, outcome.attemptId, outcome.status, outcome.result));
+    await tryExportAnalysis(io, deps, db, dataDir, config, outcome.problemId);
   } finally {
     await db.destroy();
   }

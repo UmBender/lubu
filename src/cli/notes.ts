@@ -7,7 +7,7 @@ import {
   type NotesIndex,
 } from "../notes/vault.ts";
 import { configPath, loadUserConfig, notesDir, type UserConfig } from "../store/config.ts";
-import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
+import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { loadTaxonomy } from "../taxonomy/load.ts";
 import { LEVELS, type Dimension, type Taxonomy, type TaxonomyNode } from "../taxonomy/types.ts";
@@ -25,8 +25,19 @@ const r = (x: number) => String(Math.round(x));
 const indentOf = (node: TaxonomyNode) =>
   "  ".repeat(node.level === null ? 0 : LEVELS.indexOf(node.level));
 
-function printWarnings(io: Output, index: NotesIndex): void {
+export function printNotesWarnings(io: Output, index: NotesIndex): void {
   for (const warning of index.warnings) io.err(`${formatNotesWarning(warning)}\n`);
+}
+
+/** The configured vault folder, or throws with instructions on how to set `notes:`. */
+export function requireNotesDir(config: UserConfig, env: Env, dataDir: string): string {
+  const dir = notesDir(config, env, dataDir);
+  if (dir === null) {
+    throw new Error(
+      `notes folder not configured: add "notes: <folder>" to ${configPath(dataDir)} (for example notes: ~/notes)`,
+    );
+  }
+  return dir;
 }
 
 function renderNotesList(
@@ -84,15 +95,10 @@ export async function notesCommand(
     throw new Error("--missing works with --dimension subject or idea");
   }
   const dataDir = resolveDataDir(deps.env, deps.cwd);
-  const dir = notesDir(loadUserConfig(dataDir), deps.env, dataDir);
-  if (dir === null) {
-    throw new Error(
-      `notes folder not configured: add "notes: <folder>" to ${configPath(dataDir)} (for example notes: ~/notes)`,
-    );
-  }
+  const dir = requireNotesDir(loadUserConfig(dataDir), deps.env, dataDir);
   const taxonomy = loadTaxonomy();
   const index = readVault(dir, taxonomy);
-  printWarnings(io, index);
+  printNotesWarnings(io, index);
   if (options.missing !== true) {
     io.out(renderNotesList(dir, index, taxonomy, options.dimension));
     return;
@@ -124,7 +130,7 @@ export function notesForReport(
     const dir = notesDir(config, deps.env, dataDir);
     if (dir === null) return undefined;
     const index = readVault(dir, taxonomy);
-    printWarnings(io, index);
+    printNotesWarnings(io, index);
     return index.byNode;
   } catch (error) {
     io.err(`warning: ${(error as Error).message}\n`);
