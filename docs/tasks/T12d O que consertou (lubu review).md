@@ -1,7 +1,7 @@
 ---
 id: T12d
 title: O que consertou (lubu review)
-status: review
+status: done
 wave: 5
 branch: task/T12d-review-fix
 depends_on: [T12c]
@@ -80,3 +80,4 @@ Decisões em [[ADR-T12d-1 First AC fix cause in lubu review]].
 - 2026-12-20: `pnpm check` verde (157 arquivos, 1214 testes, typecheck, lint
   sem avisos, prettier e build); `pnpm coverage` verde (`src/review/**` e
   `src/cli/**` em 100% nas quatro métricas). Status em `review`.
+- 2026-12-20 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
