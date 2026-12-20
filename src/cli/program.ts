@@ -56,6 +56,7 @@ import {
 } from "./listen.ts";
 import { attachCommandHelp, registerHelpCommand } from "./help.ts";
 import { notesCommand, notesForReport, type NotesOptions } from "./notes.ts";
+import { registerVaultCommands } from "./vault.ts";
 import { loadUserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir, type Env } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
@@ -763,6 +764,7 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
       }
     });
 
+  registerVaultCommands(program, io, deps);
   registerFixCommands(program, io, deps);
 
   registerHelpCommand(program, io);

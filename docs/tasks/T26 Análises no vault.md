@@ -56,7 +56,7 @@ Base: [[ADR-T07a-1 Static attempt evaluator with socratic feedback and claude ru
 
 - [x] spec
 - [x] tests
-- [ ] models
+- [x] models
 - [ ] behaviour
 - [ ] quality
 - [ ] docs
