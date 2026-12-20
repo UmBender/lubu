@@ -1,7 +1,7 @@
 ---
 id: T12c
 title: Registrar a causa das falhas (lubu review)
-status: review
+status: done
 wave: 4
 branch: task/T12c-review-causes
 depends_on: [T12b]
@@ -130,3 +130,4 @@ Decisões: [[ADR-T12c-1 Interactive review and cause input]].
 - 2026-12-20: gates verdes: `pnpm check` (157 arquivos, 1193 testes, build
   ok), `pnpm coverage` (100% em `src/cli/**` e `src/review/**`, sem mudar
   limiares) e `pnpm test:fuzz` (42 arquivos, 89 testes de propriedade).
+- 2026-12-20 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
