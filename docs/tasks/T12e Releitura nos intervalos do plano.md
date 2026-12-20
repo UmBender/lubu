@@ -1,7 +1,7 @@
 ---
 id: T12e
 title: Releitura nos intervalos do plano
-status: review
+status: done
 wave: 6
 branch: task/T12e-plan-recall
 depends_on: [T12d]
@@ -92,3 +92,4 @@ Base: [[ADR-T10-1 Deterministic study plan and recommendation rules]],
 - 2026-12-20 — behaviour: implementado o percurso cronológico de ACs e releituras em `reviewCandidates`, leitura via `listRecalls` em `generatePlan`, menção da última releitura em `formatReason` e `GENERATOR_VERSION = 3`.
 - 2026-12-20 — quality: formatados `src/plan/candidates.prop.test.ts` e `src/plan/plan.ts`, e limiares de cobertura de `src/plan/**` elevados em `vitest.config.ts` de 98/96/100/85 para 99/97/100/87 (cobertura medida: 99,06% linhas, 97,28% declarações, 100% funções, 87,96% ramos).
 - 2026-12-20 — gates: `pnpm check` verde (158 arquivos, 1223 testes, typecheck, lint, format e build) e `pnpm coverage` verde. Sem desvios do spec; status movido para `review`.
+- 2026-12-20 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
