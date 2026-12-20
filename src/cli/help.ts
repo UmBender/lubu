@@ -252,6 +252,25 @@ Notes:
 Notes:
   - Lists recent attempts newest first and shows the open contest if any.`,
 
+  review: `Examples:
+  lubu review --list               (my latest live or virtual contest)
+  lubu review cf:2154 --list       (all my participations in a contest)
+  lubu review 2154 --list
+  lubu review cf:2154B --list      (all my attempts of a problem)
+  lubu review 2154B --list
+
+Notes:
+  - A target is <site>:<code>, a URL, a contest number or name, or a problem like 2154B.
+    A problem the database knows wins over a contest with the same id; an older id that
+    has an alias (see lubu fix resolve) works too.
+  - Without a target only the latest live or virtual participation is looked at, so old
+    failures show up only when you name their contest or problem.
+  - Pending, while there is no failure cause recorded (unknown counts as one): a WA, TLE,
+    MLE, RE or PE (failure without cause); a submission the judge has and I never
+    recorded, without a note (not captured); a verdict other than the one I gave, without
+    a note (verdict differs). Oldest first, each attempt once, as in lubu log.
+  - It only reads: nothing is asked or saved. --list is required for now.`,
+
   sync: `Examples:
   lubu sync judges
   lubu sync judges --only codeforces,atcoder

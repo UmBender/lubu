@@ -56,6 +56,7 @@ import {
 } from "./listen.ts";
 import { attachCommandHelp, registerHelpCommand } from "./help.ts";
 import { notesCommand, notesForReport, type NotesOptions } from "./notes.ts";
+import { registerReviewCommand } from "./review.ts";
 import { registerVaultCommands } from "./vault.ts";
 import { exportNoteBlocks } from "../notes/block.ts";
 import { exportNewProposal, syncExistingProposals } from "../notes/proposals.ts";
@@ -831,6 +832,7 @@ export function buildProgram(io: Output, deps: ProgramDeps): Command {
 
   registerVaultCommands(program, io, deps);
   registerFixCommands(program, io, deps);
+  registerReviewCommand(program, io, deps);
 
   registerHelpCommand(program, io);
   attachCommandHelp(program);

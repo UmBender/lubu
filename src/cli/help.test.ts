@@ -107,6 +107,7 @@ describe("lubu help", () => {
       ["import"],
       ["import", "comp"],
       ["log"],
+      ["review"],
       ["taxonomy"],
       ["classify"],
       ["skills"],
@@ -190,6 +191,26 @@ describe("lubu help", () => {
     expect(exp.out).toContain("notes_block");
     expect(skills.code).toBe(0);
     expect(skills.out).toContain("notes_block.auto");
+  });
+
+  it("help review shows the targets, the reasons and that it only reads", () => {
+    // Act
+    const res = run(["help", "review"]);
+
+    // Assert
+    expect(res.code).toBe(0);
+    for (const word of [
+      "lubu review --list",
+      "lubu review cf:2154 --list",
+      "lubu review cf:2154B --list",
+      "live or virtual",
+      "without cause",
+      "not captured",
+      "verdict differs",
+      "only reads",
+    ]) {
+      expect(res.out).toContain(word);
+    }
   });
 
   it("help fix list shows its flags, the valid methods and that it only reads", () => {
