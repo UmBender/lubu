@@ -1,7 +1,7 @@
 ---
 id: T28
 title: Trecho gerado nas notas de técnica
-status: review
+status: done
 wave: 3
 branch: task/T28-vault-note-block
 depends_on: [T25, T26]
@@ -80,3 +80,4 @@ Base: ADR-T25-1, ADR-T26-1, [[ADR-T09-1 Skill model on the Codeforces rating sca
   - Desvios: nenhum. Dois ajustes de teste foram registrados em commits `test(T28)` próprios: o nome do nó `math` na taxonomia (`Matemática`) em `src/cli/program.test.ts`, e a verificação da quebra de linha final real da entrada gerada em `src/notes/block.prop.test.ts` (encontrado no fuzz de 20.000 casos).
   - Gates: `pnpm check` ok (typecheck, `eslint --max-warnings 0`, `prettier --check .`, 161 arquivos / 1240 testes, `pnpm build`), `pnpm coverage` ok (`src/notes/**`, `src/cli/**` e `src/store/**` em 100% nas quatro métricas), fuzz de 20.000 execuções em `src/notes/block.prop.test.ts` ok.
   - Checagem manual deixada para o dono: rodar `lubu vault export --notes --dry-run`, depois `lubu vault export --notes`, e revisar o `git diff` no vault.
+- 2026-12-20 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
