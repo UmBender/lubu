@@ -178,6 +178,32 @@ describe("runReviewSession", () => {
     ]);
     expect(await currentCauses(db, "failure")).toEqual(new Map());
   });
+
+  it("review session given q on a non-failure pending item stops without saving", async () => {
+    const db = await memoryDb();
+    const uncaptured = await seedAttempt(db, {
+      problem: "cf:2154B",
+      verdict: "AC",
+      uncaptured: true,
+    });
+    const scope = await reviewScope(db, "cf:2154B");
+    if (scope === null) throw new Error("scope missing");
+    const pending = await pendingInScope(db, scope);
+    const { ask } = scriptedAsk(["q"]);
+
+    const summary = await runReviewSession(
+      { db, taxonomy: TAXONOMY, clock: manualClock(NOW), ask, out: () => {} },
+      pending,
+    );
+
+    expect(summary).toEqual({ saved: 0, skipped: 0, remaining: 1, stopped: true });
+    const row = await db
+      .selectFrom("attempt")
+      .select(["note", "uncaptured"])
+      .where("id", "=", uncaptured)
+      .executeTakeFirstOrThrow();
+    expect(row).toEqual({ note: null, uncaptured: 1 });
+  });
 });
 
 describe("appendAttemptNote", () => {

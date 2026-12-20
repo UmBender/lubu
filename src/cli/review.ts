@@ -79,15 +79,15 @@ export async function reviewCommand(
 
     const scope = await reviewScope(db, target);
     const pending = scope === null ? [] : await pendingInScope(db, scope);
-    if (ask === undefined || scope === null || pending.length === 0) {
+    if (ask === undefined || pending.length === 0) {
       io.out(renderReview(scope, pending));
-      return;
+    } else {
+      const summary = await runReviewSession(
+        { db, taxonomy: loadTaxonomy(), clock: deps.clock, ask, out: (t) => io.out(t) },
+        pending,
+      );
+      io.out(renderSessionSummary(summary));
     }
-    const summary = await runReviewSession(
-      { db, taxonomy: loadTaxonomy(), clock: deps.clock, ask, out: (t) => io.out(t) },
-      pending,
-    );
-    io.out(renderSessionSummary(summary));
   } finally {
     await db.destroy();
   }

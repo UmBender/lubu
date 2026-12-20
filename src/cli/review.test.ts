@@ -185,6 +185,14 @@ describe("lubu review --list", () => {
     expect(empty.code).toBe(0);
     expect(empty.questions).toEqual([]);
     expect(empty.out).toContain("no live or virtual contest of mine yet");
+
+    const home = await seeded();
+    await lubu(home, ["review", "--attempt", "2", "--cause", "misread"]);
+    const done = await lubu(home, ["review"]);
+
+    expect(done.code).toBe(0);
+    expect(done.questions).toEqual([]);
+    expect(done.out).toContain("nothing to review in latest contest cf:2154");
   });
 
   it("review given --attempt and --cause records the cause without asking", async () => {
