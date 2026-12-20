@@ -88,18 +88,13 @@ export function analysisPath(site: string, code: string): string {
 }
 
 function compareAttempts(a: AnalysisAttempt, b: AnalysisAttempt): number {
-  return (
-    Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
-    compareCodeUnits(b.createdAt, a.createdAt) ||
-    b.id - a.id
-  );
+  return Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id - a.id;
 }
 
 function compareEvaluations(a: AnalysisEvaluation, b: AnalysisEvaluation): number {
   // Tie-break on the content before id so insertion order never changes the note (AC-7).
   return (
     Date.parse(a.createdAt) - Date.parse(b.createdAt) ||
-    compareCodeUnits(a.createdAt, b.createdAt) ||
     compareCodeUnits(a.schemaId, b.schemaId) ||
     compareCodeUnits(a.agent, b.agent) ||
     compareCodeUnits(a.model, b.model) ||
@@ -128,12 +123,18 @@ function evalMeta(ev: AnalysisEvaluation): string {
   return `- ${ev.createdAt} · agente: \`${ev.agent}\` · modelo: \`${ev.model}\` · prompt: \`${ev.promptId} v${ev.promptVersion}\``;
 }
 
-function parseJson(raw: string): { ok: true; value: unknown } | { ok: false } {
+function parsePayload<T>(
+  raw: string,
+  schema: { safeParse(value: unknown): { success: true; data: T } | { success: false } },
+): T | null {
+  let value: unknown;
   try {
-    return { ok: true, value: JSON.parse(raw) };
+    value = JSON.parse(raw);
   } catch {
-    return { ok: false };
+    return null;
   }
+  const parsed = schema.safeParse(value);
+  return parsed.success ? parsed.data : null;
 }
 
 function renderEvaluationBlock(
@@ -142,19 +143,14 @@ function renderEvaluationBlock(
 ): string[] {
   const day = ev.createdAt.slice(0, 10);
   const meta = evalMeta(ev);
-  if (ev.schemaId !== EVAL_SCHEMA_ID && ev.schemaId !== HINT_SCHEMA_ID && ev.schemaId !== STRESS_SCHEMA_ID) {
-    return [`### Avaliação não reconhecida (\`${ev.schemaId} v${ev.schemaVersion}\`)`, "", meta];
-  }
-  const raw = parseJson(ev.resultJson);
-  if (!raw.ok) {
-    return [`### Avaliação inválida (\`${ev.schemaId} v${ev.schemaVersion}\`)`, "", meta];
-  }
+  const invalid = () => [
+    `### Avaliação inválida (\`${ev.schemaId} v${ev.schemaVersion}\`)`,
+    "",
+    meta,
+  ];
   if (ev.schemaId === EVAL_SCHEMA_ID) {
-    const parsed = EvalAnswerSchema.safeParse(raw.value);
-    if (!parsed.success) {
-      return [`### Avaliação inválida (\`${ev.schemaId} v${ev.schemaVersion}\`)`, "", meta];
-    }
-    const r = parsed.data;
+    const r = parsePayload(ev.resultJson, EvalAnswerSchema);
+    if (r === null) return invalid();
     const lines = [
       `### Avaliação (${day})`,
       "",
@@ -188,22 +184,19 @@ function renderEvaluationBlock(
     return lines;
   }
   if (ev.schemaId === HINT_SCHEMA_ID) {
-    const parsed = HintResultSchema.safeParse(raw.value);
-    if (!parsed.success) {
-      return [`### Avaliação inválida (\`${ev.schemaId} v${ev.schemaVersion}\`)`, "", meta];
-    }
-    const r = parsed.data;
+    const r = parsePayload(ev.resultJson, HintResultSchema);
+    if (r === null) return invalid();
     const lines = [`### Dica nível ${r.level} (${day})`, "", meta, ""];
     if (r.previous_question !== null) lines.push(`**Pergunta anterior:** ${r.previous_question}`);
     if (r.previous_answer !== null) lines.push(`**Resposta anterior:** ${r.previous_answer}`);
     lines.push(`**Dica:** ${r.hint}`, `**Pergunta:** ${r.follow_up_question}`);
     return lines;
   }
-  const parsed = StressResultSchema.safeParse(raw.value);
-  if (!parsed.success) {
-    return [`### Avaliação inválida (\`${ev.schemaId} v${ev.schemaVersion}\`)`, "", meta];
+  if (ev.schemaId !== STRESS_SCHEMA_ID) {
+    return [`### Avaliação não reconhecida (\`${ev.schemaId} v${ev.schemaVersion}\`)`, "", meta];
   }
-  const r = parsed.data;
+  const r = parsePayload(ev.resultJson, StressResultSchema);
+  if (r === null) return invalid();
   const lines = [`### Stress test (${day})`, "", meta, ""];
   const found = r.counterexample;
   if (found === null) {

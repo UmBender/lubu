@@ -181,12 +181,14 @@ describe("lubu vault export", () => {
       ].join("\n"),
     );
 
-    // Arrange: edit note by hand so export overwrites it
+    // Arrange: edit note by hand so export overwrites it, and add a bad lubu: id warning
     writeFileSync(join(vault, "Análises/cf/100A.md"), "stale\n");
+    writeFileSync(join(vault, "Notas/Bad.md"), "---\nlubu: [nope]\n---\n");
 
     // Act: third export
     const third = await run(["vault", "export", "--analyses"], home);
     expect(third.code).toBe(0);
+    expect(third.err).toContain('unknown taxonomy id "nope"');
     expect(third.out).toBe(
       [
         "changed  Análises/cf/100A.md",
@@ -206,7 +208,10 @@ describe("lubu vault export", () => {
     await seedEvaluatedProblem(home, "cses:1068", "cses", "1068", "Second.");
 
     // Act
-    const res = await run(["vault", "export", "--analyses", "--problem", "local:round-100-a"], home);
+    const res = await run(
+      ["vault", "export", "--analyses", "--problem", "local:round-100-a"],
+      home,
+    );
 
     // Assert
     expect(res.code).toBe(0);

@@ -984,6 +984,7 @@ describe("lubu eval vault export", () => {
     const vault = tempDir("lubu-eval-vault-");
     mkdirSync(join(vault, "Notas"), { recursive: true });
     writeFileSync(join(vault, "Notas/Overflow.md"), "---\nlubu: [pit-overflow]\n---\n# O\n");
+    writeFileSync(join(vault, "Notas/Bad.md"), "---\nlubu: [nope]\n---\n");
     writeFileSync(join(home, "config.yaml"), `notes: ${vault}\n`);
     const calls: { agent: string; model: string; effort: string }[] = [];
 
@@ -992,7 +993,7 @@ describe("lubu eval vault export", () => {
 
     // Assert
     expect(res.code).toBe(0);
-    expect(res.err).toBe("");
+    expect(res.err).toContain('unknown taxonomy id "nope"');
     const notePath = join(vault, "Análises/cf/2293B.md");
     expect(existsSync(notePath)).toBe(true);
     const md = readFileSync(notePath, "utf8");
@@ -1075,10 +1076,12 @@ describe("lubu eval vault export", () => {
     writeFileSync(join(stressEnv.home, "config.yaml"), `notes: ${missing}\n`);
 
     // Act: stress
-    const stressRes = await runStressEval(stressEnv.home, stressEnv.comp, [
-      "cf:2171A",
-      "--stress",
-    ], { wrongFrom: 2 });
+    const stressRes = await runStressEval(
+      stressEnv.home,
+      stressEnv.comp,
+      ["cf:2171A", "--stress"],
+      { wrongFrom: 2 },
+    );
 
     // Assert: stress saved and warned
     expect(stressRes.code).toBe(0);

@@ -532,15 +532,50 @@ describe("loadProblemAnalysis and export helpers", () => {
       })
       .returning("id")
       .executeTakeFirstOrThrow();
+    const run2 = await db
+      .insertInto("agent_run")
+      .values({
+        agent: "claude",
+        model: "opus",
+        prompt_id: "attempt-hint",
+        prompt_version: 1,
+        input_sha256: "1".repeat(64),
+        status: "ok",
+        output_json: JSON.stringify(HINT_RESULT),
+        started_at: now,
+        finished_at: now,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
     await db
       .insertInto("evaluation")
+      .values([
+        {
+          attempt_id: attempt.id,
+          agent_run_id: run.id,
+          schema_id: "attempt-eval",
+          schema_version: 1,
+          result_json: JSON.stringify(EVAL_RESULT),
+          created_at: "2026-12-10T01:00:00.000Z",
+        },
+        {
+          attempt_id: attempt.id,
+          agent_run_id: run2.id,
+          schema_id: "attempt-hint",
+          schema_version: 1,
+          result_json: JSON.stringify(HINT_RESULT),
+          created_at: "2026-12-10T02:00:00.000Z",
+        },
+      ])
+      .execute();
+    await db
+      .insertInto("problem")
       .values({
-        attempt_id: attempt.id,
-        agent_run_id: run.id,
-        schema_id: "attempt-eval",
-        schema_version: 1,
-        result_json: JSON.stringify(EVAL_RESULT),
-        created_at: "2026-12-10T01:00:00.000Z",
+        id: "cf:0000A",
+        site: "cf",
+        code: "0000A",
+        created_at: now,
+        updated_at: now,
       })
       .execute();
 
@@ -548,19 +583,24 @@ describe("loadProblemAnalysis and export helpers", () => {
       // Act
       const data = await loadProblemAnalysis(db, "local:round-2293-b", taxonomy);
       const missing = await loadProblemAnalysis(db, "cf:9999Z", taxonomy);
+      const unevaluated = await loadProblemAnalysis(db, "cf:0000A", taxonomy);
 
       // Assert
       expect(missing).toBeNull();
+      expect(unevaluated).toBeNull();
       expect(data).not.toBeNull();
       expect(data?.problem.id).toBe("cf:2293B");
       expect(data?.problem.labels).toEqual(["binary-search", "greedy"]);
       expect(data?.attempts).toHaveLength(1);
-      expect(data?.attempts[0]?.evaluations).toHaveLength(1);
+      expect(data?.attempts[0]?.evaluations).toHaveLength(2);
 
       // Export to temp vault with pitfall note
       const vault = tempDir("lubu-analysis-vault-");
       mkdirSync(join(vault, "Notas"), { recursive: true });
-      writeFileSync(join(vault, "Notas/Overflow.md"), "---\nlubu: [pit-overflow]\n---\n# Overflow\n");
+      writeFileSync(
+        join(vault, "Notas/Overflow.md"),
+        "---\nlubu: [pit-overflow]\n---\n# Overflow\n",
+      );
 
       const exported = await exportProblemAnalysis({
         db,
@@ -590,8 +630,181 @@ describe("loadProblemAnalysis and export helpers", () => {
       expect(real.items).toEqual([
         { problemId: "cf:2293B", path: "Análises/cf/2293B.md", status: "unchanged" },
       ]);
+      expect(
+        await exportProblemAnalysis({ db, vault, taxonomy, problemId: "cf:9999Z" }),
+      ).toBeNull();
     } finally {
       await db.destroy();
     }
+  });
+
+  it("renderProblemAnalysis handles minimal eval, hint, stress, invalid schema and tie-breakers", () => {
+    // Arrange
+    const minimalEval: EvalAnswer = {
+      summary: "Clean.",
+      time_complexity: "O(1)",
+      space_complexity: "O(1)",
+      bottlenecks: [],
+      pitfalls: [],
+      writeup_review: { logical_gaps: [], unclear_points: [] },
+      socratic_questions: ["Any edge case?"],
+    };
+    const minimalHint: HintResult = {
+      level: 1,
+      hint: "Look at parity.",
+      follow_up_question: "Does parity change?",
+      previous_question: null,
+      previous_answer: null,
+    };
+    const stressDirectNone: StressResult = {
+      unique_output: true,
+      proposal: { input: "1\n", expected_output: "1\n" },
+      samples_checked: 0,
+      tests: 1,
+      stopped: "tests",
+      counterexample: null,
+      socratic_questions: [],
+    };
+    const stressGenNone: StressResult = {
+      unique_output: true,
+      proposal: { generator_cpp: "int main(){}", brute_cpp: "int main(){}", max_tests: 10 },
+      samples_checked: 0,
+      tests: 10,
+      stopped: "tests",
+      counterexample: null,
+      socratic_questions: [],
+    };
+    const stressMultiNoDetail: StressResult = {
+      unique_output: false,
+      proposal: { generator_cpp: "int main(){}", brute_cpp: "int main(){}", max_tests: 10 },
+      samples_checked: 0,
+      tests: 2,
+      stopped: "counterexample",
+      counterexample: {
+        failure: "TLE",
+        detail: "",
+        input: "5\n",
+        expected: "1\n",
+        actual: "",
+        seed: 7,
+        size: 5,
+      },
+      socratic_questions: [],
+    };
+    const baseEval = {
+      schemaVersion: 1,
+      agent: "agy",
+      model: "m1",
+      promptId: "p",
+      promptVersion: 1,
+      createdAt: "2026-12-10T01:00:00.000Z",
+    };
+    const data: ProblemAnalysisData = {
+      problem: sampleData().problem,
+      attempts: [
+        {
+          id: 1,
+          verdict: "WA",
+          submittedAt: null,
+          createdAt: "2026-12-10T00:00:00.000Z",
+          sourceRef: null,
+          commitSha: null,
+          evaluations: [
+            { ...baseEval, id: 1, schemaId: "attempt-eval", resultJson: "{}" },
+            { ...baseEval, id: 12, schemaId: "attempt-hint", resultJson: "{}" },
+            { ...baseEval, id: 13, schemaId: "attempt-stress", resultJson: "{}" },
+            {
+              ...baseEval,
+              id: 2,
+              schemaId: "attempt-eval",
+              resultJson: JSON.stringify(minimalEval),
+            },
+            {
+              ...baseEval,
+              id: 3,
+              schemaId: "attempt-eval",
+              agent: "claude",
+              resultJson: JSON.stringify(minimalEval),
+            },
+            {
+              ...baseEval,
+              id: 4,
+              schemaId: "attempt-eval",
+              model: "m2",
+              resultJson: JSON.stringify(minimalEval),
+            },
+            {
+              ...baseEval,
+              id: 5,
+              schemaId: "attempt-eval",
+              promptVersion: 2,
+              resultJson: JSON.stringify(minimalEval),
+            },
+            {
+              ...baseEval,
+              id: 6,
+              schemaId: "attempt-hint",
+              resultJson: JSON.stringify(minimalHint),
+            },
+            {
+              ...baseEval,
+              id: 7,
+              schemaId: "attempt-stress",
+              resultJson: JSON.stringify(stressDirectNone),
+            },
+            {
+              ...baseEval,
+              id: 8,
+              schemaId: "attempt-stress",
+              resultJson: JSON.stringify(stressGenNone),
+            },
+            {
+              ...baseEval,
+              id: 9,
+              schemaId: "attempt-stress",
+              resultJson: JSON.stringify(stressMultiNoDetail),
+            },
+            {
+              ...baseEval,
+              id: 10,
+              schemaId: "attempt-eval",
+              resultJson: JSON.stringify(minimalEval),
+            },
+          ],
+        },
+        {
+          id: 2,
+          verdict: "AC",
+          submittedAt: null,
+          createdAt: "2026-12-10T00:00:00.000Z",
+          sourceRef: "a.cpp",
+          commitSha: null,
+          evaluations: [
+            {
+              ...baseEval,
+              id: 11,
+              schemaId: "attempt-hint",
+              resultJson: JSON.stringify(minimalHint),
+            },
+          ],
+        },
+      ],
+    };
+
+    // Act
+    const md = renderProblemAnalysis(data);
+
+    // Assert
+    expect(md.indexOf("## Tentativa #2")).toBeLessThan(md.indexOf("## Tentativa #1"));
+    expect(md).toContain("Avaliação inválida (`attempt-eval v1`)");
+    expect(md).not.toContain("**Gargalos:**");
+    expect(md).not.toContain("**Armadilhas:**");
+    expect(md).not.toContain("**Revisão do writeup:**");
+    expect(md).not.toContain("**Pergunta anterior:**");
+    expect(md).not.toContain("**Resposta anterior:**");
+    expect(md).toContain("Sem contraexemplo na entrada fornecida pelo agente.");
+    expect(md).toContain("Sem contraexemplo em 10 caso(s).");
+    expect(md).toContain("**Uma saída válida:**");
+    expect(md).not.toContain("**Detalhe:**");
   });
 });

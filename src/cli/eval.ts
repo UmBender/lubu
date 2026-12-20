@@ -18,7 +18,7 @@ import type { AgentRunner, Effort } from "../agents/runner.ts";
 import { classifyPath } from "../ingest/layout.ts";
 import { politeClient } from "../judges/http.ts";
 import { fetchStatement } from "../judges/statements.ts";
-import { exportProblemAnalysis } from "../notes/analyses.ts";
+import { exportAllAnalyses } from "../notes/analyses.ts";
 import { formatNotesWarning } from "../notes/vault.ts";
 import { loadUserConfig, notesDir, type UserConfig } from "../store/config.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
@@ -241,13 +241,12 @@ async function tryExportAnalysis(
   const vault = notesDir(config, deps.env, dataDir);
   if (vault === null) return;
   try {
-    const result = await exportProblemAnalysis({
+    const result = await exportAllAnalyses({
       db,
       vault,
       taxonomy: loadTaxonomy(),
       problemId,
     });
-    if (result === null) return;
     for (const warning of result.warnings) io.err(`${formatNotesWarning(warning)}\n`);
   } catch (error) {
     io.err(

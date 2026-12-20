@@ -24,11 +24,7 @@ function isInside(root: string, target: string): boolean {
   return target === root || target.startsWith(`${root}${sep}`);
 }
 
-function resolveTarget(
-  vault: string,
-  relPath: string,
-  allowed: readonly string[],
-): CheckedTarget {
+function resolveTarget(vault: string, relPath: string, allowed: readonly string[]): CheckedTarget {
   const vaultStat = statSync(vault, { throwIfNoEntry: false });
   if (vaultStat === undefined) throw new Error(`notes folder not found: ${vault}`);
   if (!vaultStat.isDirectory()) throw new Error(`notes folder is not a folder: ${vault}`);

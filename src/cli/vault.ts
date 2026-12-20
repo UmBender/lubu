@@ -72,7 +72,9 @@ export async function vaultExportCommand(
 
 /** Registers `lubu vault` and its subcommands. */
 export function registerVaultCommands(program: Command, io: Output, deps: ProgramDeps): void {
-  const vault = program.command("vault").description("manage generated notes in the Obsidian vault");
+  const vault = program
+    .command("vault")
+    .description("manage generated notes in the Obsidian vault");
   vault
     .command("export")
     .description("regenerate lubu-owned notes in the vault from the database")

@@ -117,15 +117,15 @@ describe("writeVaultFile", () => {
     symlinkSync(join(outside, "missing.md"), join(vault, "Análises/cf/broken.md"));
 
     // Act and Assert
-    expect(() =>
-      writeVaultFile(vault, "Análises/escape/evil.md", "boom\n", ["Análises"]),
-    ).toThrow(/symlink|outside|escap/i);
-    expect(() =>
-      writeVaultFile(vault, "Análises/cf/link.md", "boom\n", ["Análises"]),
-    ).toThrow(/symlink|outside|escap/i);
-    expect(() =>
-      writeVaultFile(vault, "Análises/cf/broken.md", "boom\n", ["Análises"]),
-    ).toThrow(/symlink|broken|outside|escap/i);
+    expect(() => writeVaultFile(vault, "Análises/escape/evil.md", "boom\n", ["Análises"])).toThrow(
+      /symlink|outside|escap/i,
+    );
+    expect(() => writeVaultFile(vault, "Análises/cf/link.md", "boom\n", ["Análises"])).toThrow(
+      /symlink|outside|escap/i,
+    );
+    expect(() => writeVaultFile(vault, "Análises/cf/broken.md", "boom\n", ["Análises"])).toThrow(
+      /symlink|broken|outside|escap/i,
+    );
     expect(readFileSync(outsideFile, "utf8")).toBe("original\n");
     expect(existsSync(join(outside, "evil.md"))).toBe(false);
   });
@@ -198,8 +198,8 @@ describe("previewVaultFile", () => {
 
     // Act and Assert
     expect(() => previewVaultFile(vault, "../x.md", "a", ["Análises"])).toThrow();
-    expect(() =>
-      previewVaultFile(vault, "Análises/escape/x.md", "a", ["Análises"]),
-    ).toThrow(/symlink|outside|escap/i);
+    expect(() => previewVaultFile(vault, "Análises/escape/x.md", "a", ["Análises"])).toThrow(
+      /symlink|outside|escap/i,
+    );
   });
 });
