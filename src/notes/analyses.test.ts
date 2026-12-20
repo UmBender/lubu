@@ -510,6 +510,7 @@ describe("loadProblemAnalysis and export helpers", () => {
         origin: "commit",
         verdict: "WA",
         submitted_at: now,
+        submitted_at_precision: "exact",
         source_ref: "contest/cf/2293/b.cpp",
         commit_sha: "abc1234",
         created_at: now,

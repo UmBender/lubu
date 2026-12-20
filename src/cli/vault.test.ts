@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -103,6 +104,7 @@ async function seedEvaluatedProblem(
       origin: "commit",
       verdict: "WA",
       submitted_at: now,
+      submitted_at_precision: "exact",
       source_ref: `contest/${site}/${code}.cpp`,
       created_at: now,
     })
@@ -116,7 +118,7 @@ async function seedEvaluatedProblem(
       model: "gemini-4-neon-high",
       prompt_id: "attempt-eval",
       prompt_version: 2,
-      input_sha256: summary.padEnd(64, "0").slice(0, 64),
+      input_sha256: createHash("sha256").update(summary).digest("hex"),
       status: "ok",
       output_json: resultJson,
       started_at: now,
