@@ -143,8 +143,9 @@ const COMMAND_HELP: Readonly<Record<string, string>> = {
      Files named a.cpp, b.cpp, c1.cpp (or a/main.cpp) infer the problem from
      the open contest automatically. Use --problem B if the file has another name.
 
-  3. Close the contest, commit solutions and sync official judge data:
+  3. Close the contest, review failures, commit solutions and sync official judge data:
      lubu contest stop
+     lubu review
      lubu commit
      lubu sync judges
      lubu log
@@ -253,11 +254,14 @@ Notes:
   - Lists recent attempts newest first and shows the open contest if any.`,
 
   review: `Examples:
+  lubu review
+  lubu review cf:2154
   lubu review --list               (my latest live or virtual contest)
   lubu review cf:2154 --list       (all my participations in a contest)
   lubu review 2154 --list
   lubu review cf:2154B --list      (all my attempts of a problem)
   lubu review 2154B --list
+  lubu review --attempt 42 --cause ov --note "forgot long long"
 
 Notes:
   - A target is <site>:<code>, a URL, a contest number or name, or a problem like 2154B.
@@ -269,7 +273,14 @@ Notes:
     MLE, RE or PE (failure without cause); a submission the judge has and I never
     recorded, without a note (not captured); a verdict other than the one I gave, without
     a note (verdict differs). Oldest first, each attempt once, as in lubu log.
-  - It only reads: nothing is asked or saved. --list is required for now.`,
+  - With a terminal, walks through pending attempts one by one and saves each answer right
+    away: Enter skips, ? lists causes, q stops keeping earlier answers. Causes accept a
+    fixed code (misread, wrong-idea, implementation, unknown), a pit-* id, the id without
+    pit-, or a unique prefix. Non-failure pending items ask only for a note and keep
+    uncaptured = 1.
+  - Without a terminal, pass --attempt <id> --cause <cause> [--note <text>] to record one
+    failure cause, or --list to inspect.
+  - --list only reads: nothing is asked or saved.`,
 
   sync: `Examples:
   lubu sync judges

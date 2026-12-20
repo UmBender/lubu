@@ -1,32 +1,93 @@
 import { mkdirSync } from "node:fs";
 import type { Command } from "commander";
+import { resolveCauseInput } from "../review/cause-input.ts";
+import { recordCause } from "../review/causes.ts";
 import { pendingInScope, reviewScope } from "../review/pending.ts";
 import { renderReview } from "../review/render.ts";
+import { renderSessionSummary, runReviewSession } from "../review/session.ts";
+import { FAILURES } from "../skills/outcomes.ts";
 import { dataPaths, resolveDataDir } from "../store/data-dir.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
-import type { Output, ProgramDeps } from "./program.ts";
+import { loadTaxonomy } from "../taxonomy/load.ts";
+import { parseLimit, type Output, type ProgramDeps } from "./program.ts";
 
 export interface ReviewOptions {
   list?: boolean;
+  attempt?: number;
+  cause?: string;
+  note?: string;
 }
 
-/** `lubu review [target] --list`: what is left to review. */
+/** `lubu review [target] [--list | --attempt <id> --cause <c> [--note <t>]]`. */
 export async function reviewCommand(
   io: Output,
   deps: ProgramDeps,
   target: string | undefined,
   options: ReviewOptions,
 ): Promise<void> {
-  if (options.list !== true) {
-    throw new Error("lubu review can only list for now: add --list");
+  const hasFlagMode =
+    options.attempt !== undefined || options.cause !== undefined || options.note !== undefined;
+  if (options.list === true && hasFlagMode) {
+    throw new Error("--list cannot be used with --attempt, --cause or --note");
   }
+  if (hasFlagMode) {
+    if (target !== undefined) {
+      throw new Error("a target cannot be used with --attempt, --cause or --note");
+    }
+    if (options.attempt === undefined || options.cause === undefined) {
+      throw new Error("--attempt, --cause and --note require both --attempt and --cause");
+    }
+  }
+  const ask = options.list === true || hasFlagMode ? undefined : deps.ask;
+  if (!hasFlagMode && options.list !== true && ask === undefined) {
+    throw new Error(
+      "no terminal to ask interactively: run lubu review --list or pass --attempt <id> --cause <cause>",
+    );
+  }
+
   const dataDir = resolveDataDir(deps.env, deps.cwd);
   mkdirSync(dataDir, { recursive: true });
   const db = openDatabase(dataPaths(dataDir).db);
   try {
     await migrateToLatest(db);
+    if (options.attempt !== undefined && options.cause !== undefined) {
+      const row = await db
+        .selectFrom("attempt")
+        .select(["id", "verdict"])
+        .where("id", "=", options.attempt)
+        .executeTakeFirst();
+      if (row === undefined) throw new Error(`unknown attempt #${options.attempt}`);
+      if (!FAILURES.has(row.verdict)) {
+        throw new Error(`attempt #${options.attempt} is not a failure (${row.verdict})`);
+      }
+      const taxonomy = loadTaxonomy();
+      const parsed = resolveCauseInput(options.cause, taxonomy);
+      if (!parsed.ok) throw new Error(parsed.message);
+      const noteRaw = options.note?.trim() ?? "";
+      await recordCause(
+        { db, taxonomy, clock: deps.clock },
+        {
+          attemptId: row.id,
+          role: "failure",
+          cause: parsed.id,
+          note: noteRaw === "" ? null : noteRaw,
+        },
+      );
+      io.out(`saved ${parsed.id} for attempt #${row.id}\n`);
+      return;
+    }
+
     const scope = await reviewScope(db, target);
-    io.out(renderReview(scope, scope === null ? [] : await pendingInScope(db, scope)));
+    const pending = scope === null ? [] : await pendingInScope(db, scope);
+    if (ask === undefined || pending.length === 0) {
+      io.out(renderReview(scope, pending));
+    } else {
+      const summary = await runReviewSession(
+        { db, taxonomy: loadTaxonomy(), clock: deps.clock, ask, out: (t) => io.out(t) },
+        pending,
+      );
+      io.out(renderSessionSummary(summary));
+    }
   } finally {
     await db.destroy();
   }
@@ -35,9 +96,12 @@ export async function reviewCommand(
 export function registerReviewCommand(program: Command, io: Output, deps: ProgramDeps): void {
   program
     .command("review")
-    .description("list what is left to review in my last contest, a contest or a problem")
+    .description("list or record failure causes and notes for pending attempts")
     .argument("[target]", "a contest or a problem (default: my latest live or virtual contest)")
     .option("-l, --list", "list the pending attempts without asking or saving")
+    .option("--attempt <id>", "record a failure cause for one attempt without asking", parseLimit)
+    .option("--cause <cause>", "fixed code, pit-* id, stripped id or unique prefix")
+    .option("--note <text>", "optional note saved with --attempt and --cause")
     .action(async (target: string | undefined, options: ReviewOptions, command: Command) => {
       try {
         await reviewCommand(io, deps, target, options);

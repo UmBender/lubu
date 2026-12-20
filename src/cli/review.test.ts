@@ -3,15 +3,21 @@ import { CommanderError } from "commander";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, seedAttempt, SEED_STAMP, tempDir } from "../../tests/fixtures/capture.ts";
 import { fixedClock } from "../core/clock.ts";
+import { currentCauses } from "../review/causes.ts";
 import { migrateToLatest, openDatabase } from "../store/db.ts";
 import { buildProgram, type ProgramDeps } from "./program.ts";
 
 afterEach(cleanup);
 
-/** Runs one command on a temporary data folder; nothing may be asked or fetched. */
-async function lubu(home: string, args: string[]) {
+/** Runs one command on a temporary data folder; nothing may be fetched. */
+async function lubu(
+  home: string,
+  args: string[],
+  options: { answers?: string[]; tty?: boolean } = {},
+) {
   const io = { out: "", err: "" };
   const questions: string[] = [];
+  const queue = [...(options.answers ?? [])];
   const offline = () => Promise.reject(new Error("review must work offline"));
   const deps: ProgramDeps = {
     clock: fixedClock(Date.parse(SEED_STAMP)),
@@ -20,10 +26,14 @@ async function lubu(home: string, args: string[]) {
     judgeGet: offline,
     sleep: offline,
     runner: { agent: "agy", run: offline },
-    ask: (question) => {
-      questions.push(question);
-      return Promise.resolve("");
-    },
+    ...(options.tty === false
+      ? {}
+      : {
+          ask: (question) => {
+            questions.push(question);
+            return Promise.resolve(queue.shift() ?? "");
+          },
+        }),
   };
   const program = buildProgram({ out: (t) => (io.out += t), err: (t) => (io.err += t) }, deps);
   let code = 0;
@@ -144,13 +154,125 @@ describe("lubu review --list", () => {
     expect(await dump()).toEqual(before);
   });
 
-  it("review without --list is refused", async () => {
+  it("review without --list and without a terminal is refused and suggests --list", async () => {
     const home = await seeded();
 
-    const result = await lubu(home, ["review"]);
+    const result = await lubu(home, ["review"], { tty: false });
 
     expect(result.code).not.toBe(0);
     expect(result.err).toContain("--list");
     expect(result.out).toBe("");
+  });
+
+  it("review without --list asks for each pending item and prints a summary", async () => {
+    const home = await seeded();
+
+    const result = await lubu(home, ["review"], { answers: ["ov", "forgot ll"] });
+
+    expect(result.code).toBe(0);
+    expect(result.questions).toHaveLength(2);
+    expect(result.out).toContain("review summary: 1 saved, 0 skipped, 0 remaining");
+    const db = await open(home);
+    const causes = await currentCauses(db, "failure");
+    await db.destroy();
+    expect(causes.get(2)?.cause).toEqual({ nodeId: "pit-overflow", code: null });
+    expect(causes.get(2)?.note).toBe("forgot ll");
+  });
+
+  it("review without --list given no pending items asks nothing", async () => {
+    const empty = await lubu(tempDir("lubu-review-empty-tty-"), ["review"]);
+
+    expect(empty.code).toBe(0);
+    expect(empty.questions).toEqual([]);
+    expect(empty.out).toContain("no live or virtual contest of mine yet");
+
+    const home = await seeded();
+    await lubu(home, ["review", "--attempt", "2", "--cause", "misread"]);
+    const done = await lubu(home, ["review"]);
+
+    expect(done.code).toBe(0);
+    expect(done.questions).toEqual([]);
+    expect(done.out).toContain("nothing to review in latest contest cf:2154");
+  });
+
+  it("review given --attempt and --cause records the cause without asking", async () => {
+    const home = await seeded();
+
+    const result = await lubu(home, [
+      "review",
+      "--attempt",
+      "2",
+      "--cause",
+      "misread",
+      "--note",
+      "constraints",
+    ]);
+
+    expect(result.code).toBe(0);
+    expect(result.questions).toEqual([]);
+    expect(result.out).toContain("#2");
+    expect(result.out).toContain("misread");
+    const db = await open(home);
+    const causes = await currentCauses(db, "failure");
+    await db.destroy();
+    expect(causes.get(2)?.cause).toEqual({ nodeId: null, code: "misread" });
+    expect(causes.get(2)?.note).toBe("constraints");
+  });
+
+  it("review given --attempt with a prefix saves the canonical cause", async () => {
+    const home = await seeded();
+
+    const result = await lubu(home, ["review", "--attempt", "1", "--cause", "ov"], {
+      tty: false,
+    });
+
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("pit-overflow");
+    const db = await open(home);
+    const causes = await currentCauses(db, "failure");
+    await db.destroy();
+    expect(causes.get(1)?.cause).toEqual({ nodeId: "pit-overflow", code: null });
+  });
+
+  it("review given --attempt for a non-failure or missing attempt fails", async () => {
+    const home = await seeded();
+
+    const nonFailure = await lubu(home, ["review", "--attempt", "3", "--cause", "misread"]);
+    const missing = await lubu(home, ["review", "--attempt", "999", "--cause", "misread"]);
+    const badCause = await lubu(home, ["review", "--attempt", "2", "--cause", "o"]);
+
+    expect(nonFailure.code).not.toBe(0);
+    expect(nonFailure.err).toContain("#3");
+    expect(missing.code).not.toBe(0);
+    expect(missing.err).toContain("#999");
+    expect(badCause.code).not.toBe(0);
+    expect(badCause.err).toContain('ambiguous cause "o"');
+
+    const db = await open(home);
+    const causes = await currentCauses(db, "failure");
+    await db.destroy();
+    expect(causes).toEqual(new Map());
+  });
+
+  it("review given incomplete or conflicting flags fails", async () => {
+    const home = await seeded();
+
+    const onlyAttempt = await lubu(home, ["review", "--attempt", "2"]);
+    const onlyCause = await lubu(home, ["review", "--cause", "misread"]);
+    const onlyNote = await lubu(home, ["review", "--note", "oops"]);
+    const withList = await lubu(home, ["review", "--list", "--attempt", "2", "--cause", "misread"]);
+    const withTarget = await lubu(home, [
+      "review",
+      "cf:2154",
+      "--attempt",
+      "2",
+      "--cause",
+      "misread",
+    ]);
+
+    for (const res of [onlyAttempt, onlyCause, onlyNote, withList, withTarget]) {
+      expect(res.code).not.toBe(0);
+      expect(res.out).toBe("");
+    }
   });
 });
