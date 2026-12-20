@@ -75,14 +75,14 @@ export function indexNotes(files: readonly VaultFile[], taxonomy: Taxonomy): Not
   return { byNode, linked: linked.size, warnings };
 }
 
-interface VaultEntry {
+export interface VaultEntry {
   /** Relative, NFC, with `/`. */
   path: string;
   /** The name on disk, which may not be NFC. */
   file: string;
 }
 
-function walkVault(root: string): VaultEntry[] {
+export function walkVault(root: string): VaultEntry[] {
   const skipped = new Set<string>(LUBU_VAULT_FOLDERS);
   const entries: VaultEntry[] = [];
   const walk = (dir: string, prefix: string): void => {
