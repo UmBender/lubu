@@ -72,6 +72,7 @@ describe("database", () => {
       "0005-difficulty-estimate",
       "0006-capture",
       "0007-review",
+      "0008-peer-benchmark",
     ]);
     expect(second).toEqual([]);
   });

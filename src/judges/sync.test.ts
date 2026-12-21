@@ -1349,8 +1349,28 @@ describe("judge sync gempro", () => {
   });
 
   it("sync skips peer benchmark gracefully when judge source has no standings", async () => {
-    // Arrange
+    // Arrange: seed an AtCoder virtual participation (kenkoooo does not emit participations)
     const db = await freshDb();
+    await db
+      .insertInto("contest")
+      .values({
+        id: "atcoder:abc363",
+        site: "atcoder",
+        name: "ABC 363",
+        created_at: STAMP,
+        updated_at: STAMP,
+      })
+      .execute();
+    await db
+      .insertInto("participation")
+      .values({
+        contest_id: "atcoder:abc363",
+        mode: "virtual",
+        started_at: STAMP,
+        source: "cli",
+        created_at: STAMP,
+      })
+      .execute();
 
     // Act: sync atcoder (no public standings), gempro (no public standings), and CF with a throwing/unavailable contest
     const report = await syncJudges({
