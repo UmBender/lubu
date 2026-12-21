@@ -293,15 +293,15 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
         finished_at: finishedAt,
       })
       .execute();
-      return {
-        status: res.status === "quota" ? "quota" : "failed",
-        attemptId,
-        problemId: attempt.problem_id,
-        verification,
-        contestTiming,
-        error: res.error,
-      };
-    }
+    return {
+      status: res.status === "quota" ? "quota" : "failed",
+      attemptId,
+      problemId: attempt.problem_id,
+      verification,
+      contestTiming,
+      error: res.error,
+    };
+  }
 
   const checked = validateEval(res.output, taxonomy);
   if (!checked.ok) {

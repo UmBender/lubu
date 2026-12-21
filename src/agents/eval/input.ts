@@ -44,7 +44,13 @@ async function resolveSlowPace(
     db.selectFrom("participation").select(["id", "mode", "started_at"]).execute(),
     db
       .selectFrom("attempt")
-      .select(["problem_id", "participation_id", "verdict", "submitted_at", "submitted_at_precision"])
+      .select([
+        "problem_id",
+        "participation_id",
+        "verdict",
+        "submitted_at",
+        "submitted_at_precision",
+      ])
       .execute(),
     db
       .selectFrom("difficulty_estimate")
