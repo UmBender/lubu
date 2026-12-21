@@ -6,6 +6,7 @@ import { isoNow, type Clock } from "../../core/clock.ts";
 import type { Database } from "../../store/schema.ts";
 import type { Taxonomy } from "../../taxonomy/types.ts";
 import type { AgentRunner, Effort } from "../runner.ts";
+import type { ContestTiming } from "./input.ts";
 import type { Sample } from "./samples.ts";
 import {
   EVAL_SCHEMA_ID,
@@ -57,6 +58,8 @@ export type EvaluateOutcome = {
   problemId: string;
   /** The local check of this call; null when there was none to make (cached). */
   verification: Verification | null;
+  /** Contest timing context for this attempt; null for practice or inexact timestamps. */
+  contestTiming: ContestTiming | null;
 } & (
   | { status: "evaluated" | "cached"; result: EvalAnswer }
   | { status: "dry-run"; prompt: string }
@@ -224,6 +227,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
       attemptId,
       problemId: source.problemId,
       verification: null,
+      contestTiming: null,
       error: source.error,
     };
   }
@@ -268,6 +272,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
         attemptId,
         problemId: attempt.problem_id,
         verification: plan.run ? null : plan.report,
+        contestTiming: null,
         result: parsed,
       };
     }
@@ -287,7 +292,14 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
     taxonomy,
   });
   if (options.dryRun === true) {
-    return { status: "dry-run", attemptId, problemId: attempt.problem_id, verification, prompt };
+    return {
+      status: "dry-run",
+      attemptId,
+      problemId: attempt.problem_id,
+      verification,
+      contestTiming: null,
+      prompt,
+    };
   }
 
   const startedAt = isoNow(clock);
@@ -323,6 +335,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
       attemptId,
       problemId: attempt.problem_id,
       verification,
+      contestTiming: null,
       error: res.error,
     };
   }
@@ -350,6 +363,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
       attemptId,
       problemId: attempt.problem_id,
       verification,
+      contestTiming: null,
       error: checked.error,
     };
   }
@@ -390,6 +404,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
     attemptId,
     problemId: attempt.problem_id,
     verification,
+    contestTiming: null,
     result: checked.value,
   };
 }

@@ -24,6 +24,10 @@ export interface SlowSolve {
   thresholdMinutes: number;
 }
 
+export interface SolvePace extends SlowSolve {
+  slow: boolean;
+}
+
 export interface SlowInput {
   attempts: readonly SlowAttemptFact[];
   participations: readonly SlowParticipationFact[];
@@ -85,6 +89,10 @@ function measure(input: SlowInput): Measure[] {
     }
   }
   return measures;
+}
+
+export function solveTiming(_input: SlowInput): Map<string, SolvePace> {
+  throw new Error("todo");
 }
 
 export function slowSolves(input: SlowInput): Map<string, SlowSolve> {
