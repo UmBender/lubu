@@ -410,10 +410,11 @@ describe("lubu program", () => {
       "cses.fi",
       "kenkoooo.com",
     ]);
-    // 5 Codeforces, 5 AtCoder, 1 CSES and 9 public gempro requests.
-    expect(fetched).toBe(20);
+    // 10 Codeforces (5 base + 5 benchmark requests), 5 AtCoder, 1 CSES and 9 public gempro requests.
+    expect(fetched).toBe(25);
     expect(second.code).toBe(0);
     expect(second.out).toContain("0 attempts");
+    expect(second.out).toContain("peer benchmarks");
     expect(refreshed.code).toBe(0);
     expect(calls.length).toBe(fetched * 2);
   });

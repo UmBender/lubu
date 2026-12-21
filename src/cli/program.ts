@@ -208,6 +208,7 @@ export async function syncJudgesCommand(
       handles,
       gempro: gemproCredentials(env),
       captureSince: config.capture_since ?? null,
+      benchmarkConfig: config.benchmarks,
       sources: options.only ?? SOURCES,
     });
     io.out(options.report === true ? renderSyncReport(report) : renderSyncSummary(report));

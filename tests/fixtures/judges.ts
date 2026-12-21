@@ -16,6 +16,9 @@ import type {
 /** An empty answer, served inline instead of from a file. */
 const EMPTY_LIST = "[]";
 const EMPTY_ITEMS = '{"items":[]}';
+const CF_NO_RATING_CHANGES =
+  '{"status":"FAILED","comment":"contestId: Rating changes are unavailable for this contest"}';
+const CF_NO_STANDINGS = '{"status":"FAILED","comment":"contestId: Contest not found"}';
 
 export const JUDGE_FIXTURES = join(import.meta.dirname, "judges");
 
@@ -42,6 +45,14 @@ export function fixtureFor(url: string): string | null {
       return "codeforces/user.status.json";
     case "codeforces.com/api/user.rating":
       return "codeforces/user.rating.json";
+    case "codeforces.com/api/contest.ratingChanges":
+      return u.searchParams.get("contestId") === "2183"
+        ? "codeforces/contest.ratingChanges-2183.json"
+        : CF_NO_RATING_CHANGES;
+    case "codeforces.com/api/contest.standings":
+      return u.searchParams.get("contestId") === "2183"
+        ? "codeforces/contest.standings-2183.json"
+        : CF_NO_STANDINGS;
     case "kenkoooo.com/atcoder/resources/problems.json":
       return "atcoder/problems.json";
     case "kenkoooo.com/atcoder/resources/problem-models.json":
@@ -84,7 +95,12 @@ export function fixtureFor(url: string): string | null {
 
 /** The body for a fixture name: an inline empty answer or the file. */
 function body(file: string): string {
-  return file === EMPTY_LIST || file === EMPTY_ITEMS ? file : fixtureText(file);
+  return file === EMPTY_LIST ||
+    file === EMPTY_ITEMS ||
+    file === CF_NO_RATING_CHANGES ||
+    file === CF_NO_STANDINGS
+    ? file
+    : fixtureText(file);
 }
 
 export interface RecordedRequest {

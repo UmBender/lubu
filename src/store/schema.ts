@@ -43,6 +43,11 @@ export const RECALL_RESULTS = ["remembered", "forgot"] as const;
 export const RecallResult = z.enum(RECALL_RESULTS);
 export type RecallResult = z.infer<typeof RecallResult>;
 
+/** Rating bands for aggregated contest peer benchmarks (migration 0008, ADR-T30-1). */
+export const PEER_BENCHMARK_BANDS = ["peer", "higher"] as const;
+export const PeerBenchmarkBand = z.enum(PEER_BENCHMARK_BANDS);
+export type PeerBenchmarkBand = z.infer<typeof PeerBenchmarkBand>;
+
 /** How a provisional problem is to be resolved (ADR-T02-2); grows with the resolvers. */
 export const LOOKUP_METHODS = [
   "cf-round",
@@ -277,6 +282,21 @@ export interface ProblemRecallTable {
   created_at: string;
 }
 
+/** Aggregated solve-time quantiles by rating band in a contest (migration 0008, ADR-T30-1). */
+export interface ContestPeerBenchmarkTable {
+  problem_id: string;
+  contest_id: string;
+  band: string;
+  median_minutes: number;
+  p25_minutes: number;
+  p75_minutes: number;
+  sample_size: number;
+  rating_low: number;
+  rating_high: number;
+  source: string;
+  fetched_at: string;
+}
+
 export interface Database {
   contest: ContestTable;
   problem: ProblemTable;
@@ -294,6 +314,7 @@ export interface Database {
   difficulty_estimate: DifficultyEstimateTable;
   attempt_cause: AttemptCauseTable;
   problem_recall: ProblemRecallTable;
+  contest_peer_benchmark: ContestPeerBenchmarkTable;
 }
 
 // Every column of every table, checked by the compiler against the
@@ -489,6 +510,19 @@ const SPEC: { [T in keyof Database]: Record<keyof Database[T], true> } = {
     result: true,
     note: true,
     created_at: true,
+  },
+  contest_peer_benchmark: {
+    problem_id: true,
+    contest_id: true,
+    band: true,
+    median_minutes: true,
+    p25_minutes: true,
+    p75_minutes: true,
+    sample_size: true,
+    rating_low: true,
+    rating_high: true,
+    source: true,
+    fetched_at: true,
   },
 };
 

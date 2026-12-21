@@ -540,4 +540,96 @@ describe("evaluateAttempt with contest timing", () => {
     expect(prompts[1]).toContain("Contest timing: 48 min (from start)");
     await db.destroy();
   });
+
+  it("evaluate includes peer and higher rating benchmarks in prompt output and cache key", async () => {
+    // Arrange
+    const { db, dataDir, attemptId } = await setup();
+    const pId = await seedContestParticipation(db, "cf:2293", "live");
+    await db
+      .updateTable("attempt")
+      .set({
+        participation_id: pId,
+        submitted_at: new Date(START + 35 * MINUTE).toISOString(),
+        submitted_at_precision: "exact",
+      })
+      .where("id", "=", attemptId)
+      .execute();
+    const prompts: string[] = [];
+    const options = {
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: fakeRunner(SAMPLE_ANSWER, prompts),
+      clock: CLOCK,
+      attemptId,
+      model: "opus",
+      effort: "high" as const,
+      writeup: null,
+    };
+
+    // Act 1: evaluate without benchmarks (T29 fallback)
+    const before = await evaluateAttempt(options);
+
+    // Insert peer and higher benchmarks for (cf:2293B, cf:2293)
+    await db
+      .insertInto("contest_peer_benchmark")
+      .values([
+        {
+          problem_id: "cf:2293B",
+          contest_id: "cf:2293",
+          band: "peer",
+          p25_minutes: 12,
+          median_minutes: 18,
+          p75_minutes: 27,
+          sample_size: 140,
+          rating_low: 1800,
+          rating_high: 2000,
+          source: "cf-api",
+          fetched_at: new Date(START).toISOString(),
+        },
+        {
+          problem_id: "cf:2293B",
+          contest_id: "cf:2293",
+          band: "higher",
+          p25_minutes: 8,
+          median_minutes: 11,
+          p75_minutes: 16,
+          sample_size: 65,
+          rating_low: 2100,
+          rating_high: 2300,
+          source: "cf-api",
+          fetched_at: new Date(START).toISOString(),
+        },
+      ])
+      .execute();
+
+    // Act 2: adding benchmarks invalidates cache; repeating hits cache; updating invalidates cache
+    const withBench = await evaluateAttempt(options);
+    const cached = await evaluateAttempt(options);
+    await db
+      .updateTable("contest_peer_benchmark")
+      .set({ median_minutes: 20 })
+      .where("problem_id", "=", "cf:2293B")
+      .where("band", "=", "peer")
+      .execute();
+    const updated = await evaluateAttempt(options);
+
+    // Assert
+    expect([before.status, withBench.status, cached.status, updated.status]).toEqual([
+      "evaluated",
+      "evaluated",
+      "cached",
+      "evaluated",
+    ]);
+    expect(prompts).toHaveLength(3);
+    expect(prompts[0]).not.toContain("Contest peer benchmarks:");
+    expect(prompts[1]).toContain(
+      "Contest peer benchmarks: peers (1900±100): med 18m / p75 27m (n=140); higher (2100–2300): med 11m / p75 16m (n=65)",
+    );
+    expect(prompts[2]).toContain(
+      "Contest peer benchmarks: peers (1900±100): med 20m / p75 27m (n=140); higher (2100–2300): med 11m / p75 16m (n=65)",
+    );
+    expect(withBench.contestTiming?.peerBenchmarks).toHaveLength(2);
+    await db.destroy();
+  });
 });

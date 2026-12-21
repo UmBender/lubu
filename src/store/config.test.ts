@@ -186,6 +186,29 @@ describe("user config", () => {
       agents: { eval: { agent: "claude", model: "opus", effort: "high" } },
     });
   });
+
+  it("user config reads benchmarks settings and rejects invalid values", () => {
+    // Arrange
+    const dir = dataDir();
+    writeFileSync(
+      configPath(dir),
+      "benchmarks:\n  peerHalfWidth: 120\n  higherLowOffset: 250\n  higherHighOffset: 450\n  minSampleSize: 10\n",
+    );
+    const badSample = dataDir();
+    writeFileSync(configPath(badSample), "benchmarks:\n  minSampleSize: 0\n");
+
+    // Act and Assert
+    expect(loadUserConfig(dir)).toEqual({
+      handles: {},
+      benchmarks: {
+        peerHalfWidth: 120,
+        higherLowOffset: 250,
+        higherHighOffset: 450,
+        minSampleSize: 10,
+      },
+    });
+    expect(() => loadUserConfig(badSample)).toThrow(configPath(badSample));
+  });
 });
 
 describe("notes folder", () => {

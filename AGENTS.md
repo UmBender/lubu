@@ -88,7 +88,14 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   submissão, senão pelo candidato único do mesmo problema em ±10 min com
   veredicto compatível. O veredicto do judge vence o meu (que fica em
   `claimed_verdict`); o que veio depois do `capture_since` sem registro meu
-  entra como não capturado.
+  entra como não capturado. Também coleta benchmarks agregados de tempo de
+  resolução por faixa de rating (`peer`: rating ± 100; `higher`: +200 a +400;
+  mínimo de 8 amostras, configuráveis em `benchmarks:` no `config.yaml`) via
+  `PeerBenchmarkSource` para os contests participados (ADR-T30-1): guarda
+  apenas estatísticas agregadas em `contest_peer_benchmark` (Codeforces via
+  `contest.ratingChanges` + `contest.standings` com cache de 24 h; AtCoder e
+  gempro registram indisponibilidade explícita sem scraping autenticado) e
+  lista o status e os motivos em `--report`.
 - A fonte `gempro` (ADR-T05-1) lê a API JSON do Gempro Judge: contests,
   listas e problemas são públicos; as minhas submissões pedem
   `LUBU_GEMPRO_USER` e `LUBU_GEMPRO_PASSWORD` (ou `LUBU_GEMPRO_TOKEN`) no
@@ -201,7 +208,8 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   prompt, a saída (inclusive `--dry-run`) e a chave de cache incluem o tempo
   desde o AC anterior (ou início da participação) e, quando houver ≥ 8 pares
   próprios na faixa de rating ±100 (`solveTiming` em `src/plan/slow.ts`), o
-  limiar p75 pessoal (T29).
+  limiar p75 pessoal (T29), além das faixas agregadas `peer` e `higher` de
+  `contest_peer_benchmark` quando disponíveis (T30, ADR-T30-1).
   Antes de chamar o agente, compila o C++ guardado com warnings e sanitizers
   e roda nos `samples/<problema>/` da unidade (ADR-T07b-1), e o resultado
   (`PASS`/`WA`/`RE`/`TLE`, diff curto, diagnóstico) entra no prompt. Tudo roda

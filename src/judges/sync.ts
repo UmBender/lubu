@@ -6,6 +6,7 @@ import { normalizeTag } from "../taxonomy/tags.ts";
 import type { MappingSource, Taxonomy } from "../taxonomy/types.ts";
 import {
   atcoderApi,
+  atcoderBenchmarkSource,
   ATCODER_SITE_URL,
   homeContests,
   type AcContest,
@@ -13,8 +14,14 @@ import {
   type AcSubmission,
 } from "./atcoder.ts";
 import {
+  computePeerBenchmarks,
+  type BenchmarkConfigOverrides,
+  type PeerBenchmarkSource,
+} from "./benchmarks.ts";
+import {
   CF_SITE_URL,
   codeforcesApi,
+  codeforcesBenchmarkSource,
   type CfContest,
   type CfProblem,
   type CfRatingChange,
@@ -23,6 +30,7 @@ import {
 import { csesApi, CSES_SITE_URL, type CsesCatalog, type CsesTask } from "./cses.ts";
 import {
   gemproApi,
+  gemproBenchmarkSource,
   GEMPRO_SITE_URL,
   type GemproCredentials,
   type GpCollection,
@@ -65,6 +73,10 @@ export interface SyncOptions {
   sources?: readonly SourceId[];
   /** `capture_since` of config.yaml (ADR-T06-2). */
   captureSince?: string | null;
+  /** Rating band widths and minimum sample size for contest peer benchmarks (ADR-T30-1). */
+  benchmarkConfig?: BenchmarkConfigOverrides | undefined;
+  /** Custom peer benchmark adapters by source id (defaults to CF/AtCoder/gempro adapters). */
+  benchmarkSources?: Readonly<Partial<Record<SourceId, PeerBenchmarkSource>>>;
 }
 
 export interface SourceReport {
@@ -104,12 +116,22 @@ export interface SiteLabels {
   labelled: number;
 }
 
+export interface BenchmarkReportEntry {
+  contestId: string;
+  site: string;
+  status: "ok" | "skipped" | "unavailable";
+  rowsWritten: number;
+  reason: string | null;
+}
+
 export interface SyncReport {
   sources: SourceReport[];
   resolutions: Resolution[];
   /** Provisional problems still waiting after the sync, by site and method. */
   pending: PendingCount[];
   labels: SiteLabels[];
+  /** Peer benchmark status per participated contest (ADR-T30-1). */
+  benchmarks?: BenchmarkReportEntry[];
 }
 
 type Trx = Transaction<Database>;
@@ -1157,15 +1179,226 @@ async function runSource(
   report.unmappedTags = [...unmapped].sort();
 }
 
+// ---------------------------------------------------------------------------
+// Peer benchmarks (T30, ADR-T30-1).
+
+function defaultBenchmarkSource(source: SourceId, http: JudgeHttp): PeerBenchmarkSource | null {
+  if (source === "codeforces") return codeforcesBenchmarkSource(http);
+  if (source === "atcoder") return atcoderBenchmarkSource();
+  if (source === "gempro") return gemproBenchmarkSource();
+  return null;
+}
+
+interface RatedParticipation {
+  startedAt: string | null;
+  ratingBefore: number | null;
+  ratingAfter: number | null;
+}
+
+function resolveUserRating(
+  own: readonly RatedParticipation[],
+  allRated: readonly RatedParticipation[],
+  contestStartedAt: string | null,
+): number | null {
+  for (const p of own) {
+    if (p.ratingBefore !== null && p.ratingBefore > 0) return p.ratingBefore;
+  }
+  for (const p of own) {
+    if (p.ratingAfter !== null && p.ratingAfter > 0) return p.ratingAfter;
+  }
+  let prior: number | null = null;
+  let fallback: number | null = null;
+  for (const p of allRated) {
+    const after = p.ratingAfter !== null && p.ratingAfter > 0 ? p.ratingAfter : null;
+    const before = p.ratingBefore !== null && p.ratingBefore > 0 ? p.ratingBefore : null;
+    const value = after ?? before;
+    if (value === null) continue;
+    fallback ??= before ?? after;
+    if (contestStartedAt === null || p.startedAt === null || p.startedAt <= contestStartedAt) {
+      prior = value;
+    }
+  }
+  return prior ?? fallback;
+}
+
+async function syncPeerBenchmarks(
+  source: SourceId,
+  o: SyncOptions,
+): Promise<BenchmarkReportEntry[]> {
+  const adapter = o.benchmarkSources?.[source] ?? defaultBenchmarkSource(source, o.http);
+  if (adapter === null) return [];
+
+  const participations = await o.db
+    .selectFrom("participation as p")
+    .innerJoin("contest as c", "c.id", "p.contest_id")
+    .select(["p.id", "p.contest_id", "p.started_at", "p.rating_before", "p.rating_after"])
+    .where("c.site", "=", adapter.site)
+    .where("p.mode", "in", ["live", "virtual"])
+    .orderBy("p.started_at")
+    .orderBy("p.id")
+    .execute();
+
+  if (participations.length === 0) return [];
+
+  const allRated: RatedParticipation[] = participations.map((p) => ({
+    startedAt: p.started_at,
+    ratingBefore: p.rating_before,
+    ratingAfter: p.rating_after,
+  }));
+
+  const byContest = new Map<
+    string,
+    { participationIds: number[]; rows: RatedParticipation[]; startedAt: string | null }
+  >();
+  for (const p of participations) {
+    const entry = byContest.get(p.contest_id) ?? {
+      participationIds: [],
+      rows: [],
+      startedAt: p.started_at,
+    };
+    entry.participationIds.push(p.id);
+    entry.rows.push({
+      startedAt: p.started_at,
+      ratingBefore: p.rating_before,
+      ratingAfter: p.rating_after,
+    });
+    if (entry.startedAt === null && p.started_at !== null) entry.startedAt = p.started_at;
+    byContest.set(p.contest_id, entry);
+  }
+
+  const now = isoNow(o.clock);
+  const results: BenchmarkReportEntry[] = [];
+  const contestIds = [...byContest.keys()].sort();
+
+  for (const contestId of contestIds) {
+    const info = byContest.get(contestId) as {
+      participationIds: number[];
+      rows: RatedParticipation[];
+      startedAt: string | null;
+    };
+    const [directProblems, attemptedProblems] = await Promise.all([
+      o.db.selectFrom("problem").select("id").where("contest_id", "=", contestId).execute(),
+      o.db
+        .selectFrom("attempt")
+        .select("problem_id")
+        .where("participation_id", "in", info.participationIds)
+        .execute(),
+    ]);
+    const problemIds = [
+      ...new Set([
+        ...directProblems.map((p) => p.id),
+        ...attemptedProblems.map((a) => a.problem_id),
+      ]),
+    ].sort();
+    if (problemIds.length === 0) continue;
+
+    const prefix = `${adapter.site}:`;
+    const contestCode = contestId.startsWith(prefix) ? contestId.slice(prefix.length) : contestId;
+    const userRating = resolveUserRating(info.rows, allRated, info.startedAt);
+
+    let fetched;
+    try {
+      fetched = await adapter.fetchContestSamples({
+        contestId,
+        site: adapter.site,
+        contestCode,
+        userRating,
+      });
+    } catch (error) {
+      results.push({
+        contestId,
+        site: adapter.site,
+        status: "unavailable",
+        rowsWritten: 0,
+        reason: (error as Error).message,
+      });
+      continue;
+    }
+
+    if (fetched.status === "unavailable") {
+      results.push({
+        contestId,
+        site: adapter.site,
+        status: "unavailable",
+        rowsWritten: 0,
+        reason: fetched.reason,
+      });
+      continue;
+    }
+
+    if (userRating === null) {
+      results.push({
+        contestId,
+        site: adapter.site,
+        status: "skipped",
+        rowsWritten: 0,
+        reason: "no user rating available to form peer bands",
+      });
+      continue;
+    }
+
+    const rowsToWrite = problemIds.flatMap((problemId) => {
+      const samples = fetched.samplesByProblem.get(problemId);
+      if (samples === undefined || samples.length === 0) return [];
+      return computePeerBenchmarks(samples, userRating, o.benchmarkConfig).map((band) => ({
+        problem_id: problemId,
+        contest_id: contestId,
+        band: band.band,
+        median_minutes: band.medianMinutes,
+        p25_minutes: band.p25Minutes,
+        p75_minutes: band.p75Minutes,
+        sample_size: band.sampleSize,
+        rating_low: band.ratingLow,
+        rating_high: band.ratingHigh,
+        source: fetched.source,
+        fetched_at: now,
+      }));
+    });
+
+    await o.db.transaction().execute(async (trx) => {
+      await trx
+        .deleteFrom("contest_peer_benchmark")
+        .where("contest_id", "=", contestId)
+        .where("problem_id", "in", problemIds)
+        .execute();
+      if (rowsToWrite.length > 0) {
+        await trx.insertInto("contest_peer_benchmark").values(rowsToWrite).execute();
+      }
+    });
+
+    if (rowsToWrite.length === 0) {
+      results.push({
+        contestId,
+        site: adapter.site,
+        status: "skipped",
+        rowsWritten: 0,
+        reason: "insufficient samples in peer/higher rating bands",
+      });
+    } else {
+      results.push({
+        contestId,
+        site: adapter.site,
+        status: "ok",
+        rowsWritten: rowsToWrite.length,
+        reason: null,
+      });
+    }
+  }
+
+  return results;
+}
+
 export async function syncJudges(options: SyncOptions): Promise<SyncReport> {
   const sources: SourceReport[] = [];
   const resolutions: Resolution[] = [];
+  const benchmarks: BenchmarkReportEntry[] = [];
   for (const source of options.sources ?? SOURCES) {
     const report = emptyReport(source);
     const mine: Resolution[] = [];
     try {
       await runSource(source, options, report, mine);
       resolutions.push(...mine);
+      benchmarks.push(...(await syncPeerBenchmarks(source, options)));
     } catch (error) {
       // The transaction rolled back: nothing of this source was written.
       Object.assign(report, {
@@ -1226,5 +1459,6 @@ export async function syncJudges(options: SyncOptions): Promise<SyncReport> {
       problems: Number(l.problems),
       labelled: Number(l.labelled),
     })),
+    benchmarks,
   };
 }

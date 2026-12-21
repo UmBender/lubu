@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixtureFor, fixtureHttp } from "../../tests/fixtures/judges.ts";
-import { atcoderApi, homeContests, SUBMISSIONS_PAGE } from "./atcoder.ts";
+import { atcoderApi, atcoderBenchmarkSource, homeContests, SUBMISSIONS_PAGE } from "./atcoder.ts";
 
 function submission(id: number, second: number) {
   return {
@@ -110,5 +110,25 @@ describe("atcoder client", () => {
     expect(home.get("abc363_a")).toEqual({ contestId: "abc363", index: "A" });
     expect(home.get("abc221_b")).toEqual({ contestId: "abc221", index: "B" });
     expect(home.get("abc020_b")).toEqual({ contestId: "abc020", index: "B" });
+  });
+
+  it("atcoder benchmark source reports explicit unavailability without network calls", async () => {
+    // Arrange
+    const source = atcoderBenchmarkSource();
+
+    // Act
+    const result = await source.fetchContestSamples({
+      contestId: "atcoder:abc363",
+      site: "atcoder",
+      contestCode: "abc363",
+      userRating: 1600,
+    });
+
+    // Assert
+    expect(source.site).toBe("atcoder");
+    expect(result.status).toBe("unavailable");
+    if (result.status === "unavailable") {
+      expect(result.reason).toMatch(/atcoder.*standings/i);
+    }
   });
 });

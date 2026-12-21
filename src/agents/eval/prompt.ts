@@ -1,8 +1,8 @@
 import type { Taxonomy } from "../../taxonomy/types.ts";
-import { formatContestTimingBody, type ContestTiming } from "./input.ts";
+import { formatContestTimingBody, formatPeerBenchmarks, type ContestTiming } from "./input.ts";
 import { describeVerification, type Verification } from "./verify.ts";
 
-// Prompt rendering for `lubu eval` (T07a, ADR-T07a-1, T29).
+// Prompt rendering for `lubu eval` (T07a, ADR-T07a-1, T29, T30).
 
 export interface EvalPromptInput {
   problemId: string;
@@ -34,7 +34,17 @@ export function renderEvalPrompt(input: EvalPromptInput): string {
       ? "No writeup.md provided; set writeup_review to null."
       : `Writeup to review for logical gaps and unclear points (populate writeup_review):\n---\n${input.writeup}\n---`;
   const timingLines =
-    input.contestTiming === null ? [] : [renderContestTimingLine(input.contestTiming)];
+    input.contestTiming === null
+      ? []
+      : [
+          renderContestTimingLine(input.contestTiming),
+          ...(input.contestTiming.peerBenchmarks !== undefined &&
+          input.contestTiming.peerBenchmarks.length > 0
+            ? [
+                `Contest peer benchmarks: ${formatPeerBenchmarks(input.contestTiming.peerBenchmarks)}`,
+              ]
+            : []),
+        ];
   return [
     "You are a competitive programming coach evaluating a student's attempt.",
     "Use a Socratic approach: NEVER provide corrected code, fixed code snippets, or a full rewrite.",

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PeerBenchmarkSource } from "./benchmarks.ts";
 import type { JudgeHttp } from "./http.ts";
 
 // AtCoder Problems (kenkoooo), the unofficial AtCoder API (ADR-T04-1).
@@ -174,4 +175,17 @@ export function homeContests(
     }
   }
   return new Map([...best].map(([id, b]) => [id, { contestId: b.contestId, index: b.index }]));
+}
+
+/** AtCoder peer benchmark adapter (ADR-T30-1). */
+export function atcoderBenchmarkSource(): PeerBenchmarkSource {
+  return {
+    site: "atcoder",
+    fetchContestSamples() {
+      return Promise.resolve({
+        status: "unavailable",
+        reason: "atcoder has no public unauthenticated standings API with ratings",
+      });
+    },
+  };
 }

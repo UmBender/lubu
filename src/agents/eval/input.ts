@@ -1,11 +1,21 @@
 import type { Kysely } from "kysely";
 import { solveTiming } from "../../plan/slow.ts";
 import { problemDifficulty } from "../../skills/difficulty.ts";
-import type { Database } from "../../store/schema.ts";
+import type { Database, PeerBenchmarkBand } from "../../store/schema.ts";
 
-// Contest timing context for `lubu eval` (T29).
+// Contest timing context for `lubu eval` (T29, T30).
 
 const MINUTE_MS = 60_000;
+
+export interface PeerBenchmarkDisplay {
+  band: PeerBenchmarkBand;
+  p25Minutes: number;
+  medianMinutes: number;
+  p75Minutes: number;
+  sampleSize: number;
+  ratingLow: number;
+  ratingHigh: number;
+}
 
 export interface ContestTiming {
   minutes: number;
@@ -14,6 +24,8 @@ export interface ContestTiming {
   thresholdMinutes: number | null;
   /** Whether `minutes` exceeds `thresholdMinutes`; null when no threshold is available. */
   slow: boolean | null;
+  /** Aggregated contest peer benchmarks for this problem+contest (ADR-T30-1), when available. */
+  peerBenchmarks?: readonly PeerBenchmarkDisplay[];
 }
 
 export function formatContestTimingBody(timing: ContestTiming): string {
@@ -27,8 +39,31 @@ export function formatContestTimingBody(timing: ContestTiming): string {
   return `${mins} min (${fromLabel}; ${slowPart}own p75 ${p75} min)`;
 }
 
+function formatPeerBenchmarkBand(b: PeerBenchmarkDisplay): string {
+  const med = Math.round(b.medianMinutes);
+  const p75 = Math.round(b.p75Minutes);
+  if (b.band === "peer") {
+    const center = Math.round((b.ratingLow + b.ratingHigh) / 2);
+    const half = Math.round((b.ratingHigh - b.ratingLow) / 2);
+    const range =
+      center - half === b.ratingLow && center + half === b.ratingHigh
+        ? `${center}±${half}`
+        : `${b.ratingLow}–${b.ratingHigh}`;
+    return `peers (${range}): med ${med}m / p75 ${p75}m (n=${b.sampleSize})`;
+  }
+  return `higher (${b.ratingLow}–${b.ratingHigh}): med ${med}m / p75 ${p75}m (n=${b.sampleSize})`;
+}
+
+export function formatPeerBenchmarks(benchmarks: readonly PeerBenchmarkDisplay[]): string {
+  return benchmarks.map(formatPeerBenchmarkBand).join("; ");
+}
+
 export function formatContestTiming(timing: ContestTiming): string {
-  return `time: ${formatContestTimingBody(timing)}`;
+  const timeLine = `time: ${formatContestTimingBody(timing)}`;
+  if (timing.peerBenchmarks === undefined || timing.peerBenchmarks.length === 0) {
+    return timeLine;
+  }
+  return `${timeLine}\nbenchmarks: ${formatPeerBenchmarks(timing.peerBenchmarks)}`;
 }
 
 async function resolveSlowPace(
@@ -124,7 +159,7 @@ export async function loadContestTiming(
 
   const participation = await db
     .selectFrom("participation")
-    .select(["id", "mode", "started_at"])
+    .select(["id", "contest_id", "mode", "started_at"])
     .where("id", "=", attempt.participation_id)
     .executeTakeFirst();
   if (
@@ -137,13 +172,43 @@ export async function loadContestTiming(
   const startMs = Date.parse(participation.started_at);
   if (Number.isNaN(startMs) || attemptMs < startMs) return null;
 
-  const participationAcs = await db
-    .selectFrom("attempt")
-    .select(["id", "problem_id", "submitted_at", "submitted_at_precision"])
-    .where("participation_id", "=", participation.id)
-    .where("verdict", "=", "AC")
-    .where("submitted_at_precision", "=", "exact")
-    .execute();
+  const [participationAcs, benchmarkRows] = await Promise.all([
+    db
+      .selectFrom("attempt")
+      .select(["id", "problem_id", "submitted_at", "submitted_at_precision"])
+      .where("participation_id", "=", participation.id)
+      .where("verdict", "=", "AC")
+      .where("submitted_at_precision", "=", "exact")
+      .execute(),
+    db
+      .selectFrom("contest_peer_benchmark")
+      .select([
+        "band",
+        "p25_minutes",
+        "median_minutes",
+        "p75_minutes",
+        "sample_size",
+        "rating_low",
+        "rating_high",
+      ])
+      .where("problem_id", "=", attempt.problem_id)
+      .where("contest_id", "=", participation.contest_id)
+      .execute(),
+  ]);
+
+  const bandOrder = (b: string) => (b === "peer" ? 0 : 1);
+  const peerBenchmarks: PeerBenchmarkDisplay[] = benchmarkRows
+    .map((r) => ({
+      band: r.band as PeerBenchmarkBand,
+      p25Minutes: r.p25_minutes,
+      medianMinutes: r.median_minutes,
+      p75Minutes: r.p75_minutes,
+      sampleSize: r.sample_size,
+      ratingLow: r.rating_low,
+      ratingHigh: r.rating_high,
+    }))
+    .sort((a, b) => bandOrder(a.band) - bandOrder(b.band));
+  const benchmarkField = peerBenchmarks.length > 0 ? { peerBenchmarks } : {};
 
   const sortedAcs = participationAcs
     .flatMap((row) => {
@@ -166,7 +231,7 @@ export async function loadContestTiming(
 
   const minutes = (attemptMs - previous) / MINUTE_MS;
   if (attempt.verdict !== "AC") {
-    return { minutes, from, thresholdMinutes: null, slow: null };
+    return { minutes, from, thresholdMinutes: null, slow: null, ...benchmarkField };
   }
   const pace = await resolveSlowPace(db, attempt.problem_id, minutes);
   return {
@@ -174,5 +239,6 @@ export async function loadContestTiming(
     from,
     thresholdMinutes: pace?.thresholdMinutes ?? null,
     slow: pace?.slow ?? null,
+    ...benchmarkField,
   };
 }
