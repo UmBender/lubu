@@ -12,6 +12,7 @@ import {
   type AcProblem,
   type AcSubmission,
 } from "./atcoder.ts";
+import type { BenchmarkConfig, PeerBenchmarkSource } from "./benchmarks.ts";
 import {
   CF_SITE_URL,
   codeforcesApi,
@@ -65,6 +66,10 @@ export interface SyncOptions {
   sources?: readonly SourceId[];
   /** `capture_since` of config.yaml (ADR-T06-2). */
   captureSince?: string | null;
+  /** Rating band widths and minimum sample size for contest peer benchmarks (ADR-T30-1). */
+  benchmarkConfig?: Partial<BenchmarkConfig>;
+  /** Custom peer benchmark adapters by source id (defaults to CF/AtCoder/gempro adapters). */
+  benchmarkSources?: Readonly<Partial<Record<SourceId, PeerBenchmarkSource>>>;
 }
 
 export interface SourceReport {
@@ -104,12 +109,22 @@ export interface SiteLabels {
   labelled: number;
 }
 
+export interface BenchmarkReportEntry {
+  contestId: string;
+  site: string;
+  status: "ok" | "skipped" | "unavailable";
+  rowsWritten: number;
+  reason: string | null;
+}
+
 export interface SyncReport {
   sources: SourceReport[];
   resolutions: Resolution[];
   /** Provisional problems still waiting after the sync, by site and method. */
   pending: PendingCount[];
   labels: SiteLabels[];
+  /** Peer benchmark status per participated contest (ADR-T30-1). */
+  benchmarks?: BenchmarkReportEntry[];
 }
 
 type Trx = Transaction<Database>;

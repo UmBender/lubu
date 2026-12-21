@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Env } from "../store/data-dir.ts";
+import type { PeerBenchmarkSource } from "./benchmarks.ts";
 import { HttpStatusError, type JudgeHttp } from "./http.ts";
 
 // The Gempro Judge, through the JSON API behind its site (ADR-T05-1).
@@ -215,6 +216,16 @@ export function gemproApi(http: JudgeHttp): GemproApi {
         cursor = next;
       }
       return [...byId.values()];
+    },
+  };
+}
+
+/** Gempro peer benchmark adapter (ADR-T30-1). */
+export function gemproBenchmarkSource(): PeerBenchmarkSource {
+  return {
+    site: "gempro",
+    fetchContestSamples() {
+      return Promise.reject(new Error("todo"));
     },
   };
 }

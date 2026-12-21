@@ -26,6 +26,13 @@ export const NotesBlockConfigSchema = z.object({
   auto: z.boolean().optional(),
 });
 
+export const PeerBenchmarkConfigSchema = z.object({
+  peerHalfWidth: z.number().int().min(0).optional(),
+  higherLowOffset: z.number().int().min(0).optional(),
+  higherHighOffset: z.number().int().min(0).optional(),
+  minSampleSize: z.number().int().min(1).optional(),
+});
+
 export interface ResolvedNotesBlockConfig {
   problems: number;
   auto: boolean;
@@ -56,6 +63,8 @@ export const UserConfigSchema = z.object({
     })
     .optional(),
   plan: PlanConfigSchema.optional(),
+  /** Rating band widths and minimum sample size for contest peer benchmarks (ADR-T30-1). */
+  benchmarks: PeerBenchmarkConfigSchema.optional(),
   /** The notes vault folder (ADR-T25-1). */
   notes: z.string().min(1).optional(),
   /** Generated block inside owner notes with `lubu:` (ADR-T28-1). */

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PeerBenchmarkSource } from "./benchmarks.ts";
 import type { JudgeHttp } from "./http.ts";
 
 // The official Codeforces API (ADR-T04-1). Only the fields lubu uses are
@@ -124,5 +125,15 @@ export function codeforcesApi(http: JudgeHttp): CodeforcesApi {
     contests: (gym) => call("contest.list", `?gym=${String(gym)}`, z.array(CfContest)),
     userStatus: (h) => call("user.status", handle(h), z.array(CfSubmission)),
     userRating: (h) => call("user.rating", handle(h), z.array(CfRatingChange)),
+  };
+}
+
+/** Peer benchmark adapter over Codeforces `contest.ratingChanges` + `contest.standings`. */
+export function codeforcesBenchmarkSource(_http: JudgeHttp): PeerBenchmarkSource {
+  return {
+    site: "cf",
+    fetchContestSamples() {
+      return Promise.reject(new Error("todo"));
+    },
   };
 }

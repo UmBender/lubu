@@ -6,6 +6,7 @@ import { catalogProblem } from "./0004-catalog-problem.ts";
 import { difficultyEstimate } from "./0005-difficulty-estimate.ts";
 import { capture } from "./0006-capture.ts";
 import { review } from "./0007-review.ts";
+import { peerBenchmark } from "./0008-peer-benchmark.ts";
 
 /** Every migration, in order. Names never change once released. */
 export const MIGRATIONS: Record<string, Migration> = {
@@ -16,4 +17,5 @@ export const MIGRATIONS: Record<string, Migration> = {
   "0005-difficulty-estimate": difficultyEstimate,
   "0006-capture": capture,
   "0007-review": review,
+  "0008-peer-benchmark": peerBenchmark,
 };

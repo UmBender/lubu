@@ -1,11 +1,21 @@
 import type { Kysely } from "kysely";
 import { solveTiming } from "../../plan/slow.ts";
 import { problemDifficulty } from "../../skills/difficulty.ts";
-import type { Database } from "../../store/schema.ts";
+import type { Database, PeerBenchmarkBand } from "../../store/schema.ts";
 
-// Contest timing context for `lubu eval` (T29).
+// Contest timing context for `lubu eval` (T29, T30).
 
 const MINUTE_MS = 60_000;
+
+export interface PeerBenchmarkDisplay {
+  band: PeerBenchmarkBand;
+  p25Minutes: number;
+  medianMinutes: number;
+  p75Minutes: number;
+  sampleSize: number;
+  ratingLow: number;
+  ratingHigh: number;
+}
 
 export interface ContestTiming {
   minutes: number;
@@ -14,6 +24,8 @@ export interface ContestTiming {
   thresholdMinutes: number | null;
   /** Whether `minutes` exceeds `thresholdMinutes`; null when no threshold is available. */
   slow: boolean | null;
+  /** Aggregated contest peer benchmarks for this problem+contest (ADR-T30-1), when available. */
+  peerBenchmarks?: readonly PeerBenchmarkDisplay[];
 }
 
 export function formatContestTimingBody(timing: ContestTiming): string {
