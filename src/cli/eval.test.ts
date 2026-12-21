@@ -1093,3 +1093,54 @@ describe("lubu eval vault export", () => {
     expect(rows).toHaveLength(1);
   });
 });
+
+describe("lubu eval contest timing", () => {
+  it("eval command prints contest timing in output and dry-run when available", async () => {
+    // Arrange
+    const { home, comp, attemptId } = await setupEnv();
+    const start = Date.parse("2026-10-01T12:00:00.000Z");
+    const db = openDatabase(join(home, "lubu.db"));
+    await db
+      .insertInto("contest")
+      .values({
+        id: "cf:2293",
+        site: "cf",
+        name: "cf:2293",
+        created_at: new Date(start).toISOString(),
+        updated_at: new Date(start).toISOString(),
+      })
+      .execute();
+    const part = await db
+      .insertInto("participation")
+      .values({
+        contest_id: "cf:2293",
+        mode: "live",
+        started_at: new Date(start).toISOString(),
+        source: "test",
+        created_at: new Date(start).toISOString(),
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await db
+      .updateTable("attempt")
+      .set({
+        participation_id: part.id,
+        submitted_at: new Date(start + 48 * 60_000).toISOString(),
+        submitted_at_precision: "exact",
+      })
+      .where("id", "=", attemptId)
+      .execute();
+    await db.destroy();
+    const calls: { agent: string; model: string; effort: string }[] = [];
+
+    // Act
+    const dry = await runEval(home, comp, [String(attemptId), "--dry-run", "--no-verify"], calls);
+    const full = await runEval(home, comp, [String(attemptId), "--no-verify"], calls);
+
+    // Assert
+    expect(dry.code).toBe(0);
+    expect(dry.out).toContain("time: 48 min (from start)");
+    expect(full.code).toBe(0);
+    expect(full.out).toContain("time: 48 min (from start)");
+  });
+});
