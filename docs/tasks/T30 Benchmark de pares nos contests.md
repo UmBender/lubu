@@ -1,7 +1,7 @@
 ---
 id: T30
 title: Benchmark de pares nos contests
-status: review
+status: done
 wave: 0
 branch: task/T30-contest-peer-benchmarks
 depends_on: [T04, T09, T29]
@@ -84,3 +84,4 @@ Motivação: pedido do dono após a avaliação do `atcoder:abc489` (2026-12-20)
 - 2026-12-20 — Test fix commit (`72cd66a`): added `0008-peer-benchmark` to `src/store/db.test.ts` expected migration list and seeded a virtual AtCoder participation in `src/judges/sync.test.ts` (kenkoooo submissions do not create participations on their own).
 - 2026-12-20 — Quality gates green: `pnpm check` (typecheck, lint 0 warnings, prettier, 174 test files / 1441 tests, build) and `pnpm coverage` (all thresholds met, `src/store/**` and `src/cli/**` at 100%, `src/judges/benchmarks.ts` at 100%).
 - 2026-12-20 — Manual checks left for owner: run `lubu sync judges --report` on a real CF contest and check the aggregated `peer`/`higher` benchmark output in `lubu eval` (and `--dry-run`).
+- 2026-12-21 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
