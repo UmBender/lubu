@@ -369,7 +369,7 @@ describe("loadContestTiming", () => {
     expect(timing).toEqual({
       minutes: 12,
       from: "start",
-      thresholdMinutes: 15,
+      thresholdMinutes: 14,
       slow: false,
     });
   });
