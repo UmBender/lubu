@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixtureFor, fixtureHttp } from "../../tests/fixtures/judges.ts";
-import { GEMPRO_PAGE, gemproApi, gemproCredentials } from "./gempro.ts";
+import { GEMPRO_PAGE, gemproApi, gemproBenchmarkSource, gemproCredentials } from "./gempro.ts";
 
 const USER = "owner-handle";
 const PASSWORD = "fixture-secret-pw";
@@ -198,6 +198,26 @@ describe("gempro login", () => {
       expect(message).not.toContain(USER);
       expect(message).not.toContain(PASSWORD);
     }
+  });
+
+  it("gempro benchmark source reports explicit unavailability without network calls", async () => {
+    // Arrange
+    const source = gemproBenchmarkSource();
+
+    // Act
+    const result = await source.fetchContestSamples({
+      contestId: "gempro:pratica-3",
+      site: "gempro",
+      contestCode: "pratica-3",
+      userRating: null,
+    });
+
+    // Assert
+    expect(source.site).toBe("gempro");
+    expect(result).toEqual({
+      status: "unavailable",
+      reason: expect.stringMatching(/gempro.*standings/i),
+    });
   });
 });
 

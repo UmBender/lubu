@@ -373,6 +373,82 @@ describe("loadContestTiming", () => {
       slow: false,
     });
   });
+
+  it("eval context attaches stored peer and higher benchmarks when available", async () => {
+    // Arrange
+    const db = await memoryDb();
+    const pId = await seedContest(db, "cf:2183", "live", new Date(START).toISOString());
+    const attemptId = await seedTimedAttempt(db, {
+      problemId: "cf:2183D2",
+      participationId: pId,
+      verdict: "AC",
+      submittedAt: new Date(START + 35 * MINUTE).toISOString(),
+      precision: "exact",
+      rating: 2000,
+    });
+    await db
+      .insertInto("contest_peer_benchmark")
+      .values([
+        {
+          problem_id: "cf:2183D2",
+          contest_id: "cf:2183",
+          band: "higher",
+          p25_minutes: 8,
+          median_minutes: 11,
+          p75_minutes: 16,
+          sample_size: 65,
+          rating_low: 2100,
+          rating_high: 2300,
+          source: "cf-api",
+          fetched_at: SEED_STAMP,
+        },
+        {
+          problem_id: "cf:2183D2",
+          contest_id: "cf:2183",
+          band: "peer",
+          p25_minutes: 12,
+          median_minutes: 18,
+          p75_minutes: 27,
+          sample_size: 140,
+          rating_low: 1800,
+          rating_high: 2000,
+          source: "cf-api",
+          fetched_at: SEED_STAMP,
+        },
+      ])
+      .execute();
+
+    // Act
+    const timing = await loadContestTiming(db, attemptId);
+
+    // Assert: peer band ordered before higher band
+    expect(timing).toEqual({
+      minutes: 35,
+      from: "start",
+      thresholdMinutes: null,
+      slow: null,
+      peerBenchmarks: [
+        {
+          band: "peer",
+          p25Minutes: 12,
+          medianMinutes: 18,
+          p75Minutes: 27,
+          sampleSize: 140,
+          ratingLow: 1800,
+          ratingHigh: 2000,
+        },
+        {
+          band: "higher",
+          p25Minutes: 8,
+          medianMinutes: 11,
+          p75Minutes: 16,
+          sampleSize: 65,
+          ratingLow: 2100,
+          ratingHigh: 2300,
+        },
+      ],
+    });
+  });
 });
 
 describe("formatContestTiming", () => {
@@ -404,5 +480,39 @@ describe("formatContestTiming", () => {
         slow: true,
       }),
     ).toBe("time: 48 min (from previous AC; slow, own p75 15 min)");
+  });
+
+  it("formatContestTiming appends peer and higher benchmark line when present", () => {
+    expect(
+      formatContestTiming({
+        minutes: 35,
+        from: "previous-ac",
+        thresholdMinutes: 20,
+        slow: true,
+        peerBenchmarks: [
+          {
+            band: "peer",
+            p25Minutes: 12,
+            medianMinutes: 18,
+            p75Minutes: 27,
+            sampleSize: 140,
+            ratingLow: 1800,
+            ratingHigh: 2000,
+          },
+          {
+            band: "higher",
+            p25Minutes: 8,
+            medianMinutes: 11,
+            p75Minutes: 16,
+            sampleSize: 65,
+            ratingLow: 2100,
+            ratingHigh: 2300,
+          },
+        ],
+      }),
+    ).toBe(
+      "time: 35 min (from previous AC; slow, own p75 20 min)\n" +
+        "benchmarks: peers (1900±100): med 18m / p75 27m (n=140); higher (2100–2300): med 11m / p75 16m (n=65)",
+    );
   });
 });

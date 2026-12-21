@@ -608,10 +608,134 @@ describe("database migrations", () => {
     expect(down.error).toBeUndefined();
     expect(without).not.toContain("attempt_cause");
     expect(without).not.toContain("problem_recall");
-    expect(up).toEqual(["0007-review"]);
+    expect(up).toEqual(["0007-review", "0008-peer-benchmark"]);
     expect(await db.selectFrom("attempt").selectAll().execute()).toEqual(before);
     expect(await db.selectFrom("attempt_cause").selectAll().execute()).toEqual([]);
     expect(await db.selectFrom("problem_recall").selectAll().execute()).toEqual([]);
+    const broken = await sql`select * from pragma_foreign_key_check`.execute(db);
+    expect(broken.rows).toEqual([]);
+  });
+
+  it("migration creates contest peer benchmark table with band key", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProblem(db);
+    const row = (fields: Record<string, unknown> = {}) => ({
+      problem_id: "cf:2154B",
+      contest_id: "cf:2154",
+      band: "peer",
+      median_minutes: 18,
+      p25_minutes: 12,
+      p75_minutes: 27,
+      sample_size: 140,
+      rating_low: 1800,
+      rating_high: 2000,
+      source: "cf-api",
+      fetched_at: NOW,
+      ...fields,
+    });
+
+    // Act
+    await db.insertInto("contest_peer_benchmark").values(row()).execute();
+    await db
+      .insertInto("contest_peer_benchmark")
+      .values(
+        row({
+          band: "higher",
+          p25_minutes: 8,
+          median_minutes: 11,
+          p75_minutes: 16,
+          sample_size: 65,
+          rating_low: 2100,
+          rating_high: 2300,
+        }),
+      )
+      .execute();
+
+    // Assert: primary key, domain checks, ordering checks, foreign keys and cascade
+    await expect(db.insertInto("contest_peer_benchmark").values(row()).execute()).rejects.toThrow(
+      /UNIQUE|PRIMARY KEY/,
+    );
+    await expect(
+      db
+        .insertInto("contest_peer_benchmark")
+        .values(row({ band: "other" }))
+        .execute(),
+    ).rejects.toThrow(/CHECK/);
+    await expect(
+      db
+        .insertInto("contest_peer_benchmark")
+        .values(row({ band: "higher", problem_id: "cf:9999Z" }))
+        .execute(),
+    ).rejects.toThrow(/FOREIGN KEY/);
+    await expect(
+      db
+        .insertInto("contest_peer_benchmark")
+        .values(row({ band: "higher", contest_id: "cf:9999" }))
+        .execute(),
+    ).rejects.toThrow(/FOREIGN KEY/);
+    await expect(
+      db
+        .insertInto("contest_peer_benchmark")
+        .values(row({ sample_size: 0 }))
+        .execute(),
+    ).rejects.toThrow(/CHECK/);
+    await expect(
+      db
+        .insertInto("contest_peer_benchmark")
+        .values(row({ p25_minutes: 25, median_minutes: 20, p75_minutes: 30 }))
+        .execute(),
+    ).rejects.toThrow(/CHECK/);
+    await expect(
+      db
+        .insertInto("contest_peer_benchmark")
+        .values(row({ rating_low: 2100, rating_high: 1900 }))
+        .execute(),
+    ).rejects.toThrow(/CHECK/);
+
+    const saved = await db
+      .selectFrom("contest_peer_benchmark")
+      .selectAll()
+      .orderBy("band")
+      .execute();
+    expect(saved).toHaveLength(2);
+
+    // Deleting the problem cascades cleanly.
+    await db.deleteFrom("problem").where("id", "=", "cf:2154B").execute();
+    expect(await db.selectFrom("contest_peer_benchmark").selectAll().execute()).toEqual([]);
+  });
+
+  it("peer benchmark migration goes down and up again keeping the old tables", async () => {
+    // Arrange
+    const db = await freshDb();
+    await seedProblem(db);
+    await db
+      .insertInto("contest_peer_benchmark")
+      .values({
+        problem_id: "cf:2154B",
+        contest_id: "cf:2154",
+        band: "peer",
+        median_minutes: 18,
+        p25_minutes: 12,
+        p75_minutes: 27,
+        sample_size: 20,
+        rating_low: 1800,
+        rating_high: 2000,
+        source: "cf-api",
+        fetched_at: NOW,
+      })
+      .execute();
+
+    // Act
+    const down = await createMigrator(db).migrateTo("0007-review");
+    const without = await tables(db);
+    const up = await migrateToLatest(db);
+
+    // Assert
+    expect(down.error).toBeUndefined();
+    expect(without).not.toContain("contest_peer_benchmark");
+    expect(up).toEqual(["0008-peer-benchmark"]);
+    expect(await db.selectFrom("contest_peer_benchmark").selectAll().execute()).toEqual([]);
     const broken = await sql`select * from pragma_foreign_key_check`.execute(db);
     expect(broken.rows).toEqual([]);
   });

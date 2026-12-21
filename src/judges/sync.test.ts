@@ -1293,4 +1293,105 @@ describe("judge sync gempro", () => {
     expect(report.sources[1]?.error).not.toContain("fixture-secret-pw");
     expect(await problem(db, "gempro:pratica-3-a")).toMatchObject({ metadata_source: "comp" });
   });
+
+  it("sync persists peer benchmarks for participated codeforces contests", async () => {
+    // Arrange
+    const db = await freshDb();
+
+    // Act
+    const first = await sync(db, { sources: ["codeforces"] });
+    const second = await sync(db, { sources: ["codeforces"] });
+
+    // Assert
+    expect(first.sources[0]?.status).toBe("ok");
+    const rows = await db
+      .selectFrom("contest_peer_benchmark")
+      .selectAll()
+      .orderBy("problem_id")
+      .orderBy("band")
+      .execute();
+    expect(rows).toEqual([
+      {
+        problem_id: "cf:2183D2",
+        contest_id: "cf:2183",
+        band: "higher",
+        median_minutes: 10,
+        p25_minutes: 8,
+        p75_minutes: 12,
+        sample_size: 9,
+        rating_low: 1876,
+        rating_high: 2076,
+        source: "cf-api",
+        fetched_at: STAMP,
+      },
+      {
+        problem_id: "cf:2183D2",
+        contest_id: "cf:2183",
+        band: "peer",
+        median_minutes: 20,
+        p25_minutes: 16,
+        p75_minutes: 24,
+        sample_size: 9,
+        rating_low: 1576,
+        rating_high: 1776,
+        source: "cf-api",
+        fetched_at: STAMP,
+      },
+    ]);
+    // Idempotent on re-sync
+    expect(second.benchmarks?.find((b) => b.contestId === "cf:2183")).toEqual({
+      contestId: "cf:2183",
+      site: "cf",
+      status: "ok",
+      rowsWritten: 2,
+      reason: null,
+    });
+  });
+
+  it("sync skips peer benchmark gracefully when judge source has no standings", async () => {
+    // Arrange
+    const db = await freshDb();
+
+    // Act: sync atcoder (no public standings), gempro (no public standings), and CF with a throwing/unavailable contest
+    const report = await syncJudges({
+      db,
+      http: fixtureHttp(),
+      clock: fixedClock(NOW),
+      taxonomy: TAXONOMY,
+      handles: OWNER,
+      gempro: TOKEN,
+      sources: ["codeforces", "atcoder", "gempro"],
+      // Require 20 samples so CF 2183 (9 per band) hits insufficient samples cleanly
+      benchmarkConfig: { minSampleSize: 20 },
+    });
+
+    // Assert: every source succeeds despite skipped/unavailable benchmarks
+    expect(report.sources.map((s) => [s.source, s.status])).toEqual([
+      ["codeforces", "ok"],
+      ["atcoder", "ok"],
+      ["gempro", "ok"],
+    ]);
+    const benchmarks = report.benchmarks ?? [];
+    expect(benchmarks.find((b) => b.contestId === "cf:2183")).toMatchObject({
+      status: "skipped",
+      rowsWritten: 0,
+      reason: expect.stringMatching(/insufficient/i),
+    });
+    expect(benchmarks.find((b) => b.contestId === "cf:106796")).toMatchObject({
+      status: "unavailable",
+      rowsWritten: 0,
+      reason: expect.stringMatching(/gym/i),
+    });
+    expect(benchmarks.find((b) => b.site === "atcoder")).toMatchObject({
+      status: "unavailable",
+      rowsWritten: 0,
+      reason: expect.stringMatching(/atcoder/i),
+    });
+    expect(benchmarks.find((b) => b.site === "gempro")).toMatchObject({
+      status: "unavailable",
+      rowsWritten: 0,
+      reason: expect.stringMatching(/gempro/i),
+    });
+    expect(await db.selectFrom("contest_peer_benchmark").selectAll().execute()).toEqual([]);
+  });
 });

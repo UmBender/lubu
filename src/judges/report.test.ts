@@ -104,4 +104,42 @@ describe("judge sync report", () => {
     expect(full).not.toContain("local:cf-round-1-a (");
     expect(summary).not.toContain("local:cf-good-string");
   });
+
+  it("sync report lists peer benchmark status and unavailability reasons", () => {
+    // Arrange
+    const withBenchmarks: SyncReport = {
+      ...REPORT,
+      benchmarks: [
+        { contestId: "cf:2183", site: "cf", status: "ok", rowsWritten: 2, reason: null },
+        {
+          contestId: "cf:2162",
+          site: "cf",
+          status: "skipped",
+          rowsWritten: 0,
+          reason: "insufficient samples in peer/higher rating bands",
+        },
+        {
+          contestId: "atcoder:abc363",
+          site: "atcoder",
+          status: "unavailable",
+          rowsWritten: 0,
+          reason: "atcoder has no public unauthenticated standings API with ratings",
+        },
+      ],
+    };
+
+    // Act
+    const summary = renderSyncSummary(withBenchmarks);
+    const full = renderSyncReport(withBenchmarks);
+
+    // Assert
+    expect(summary).toContain("peer benchmarks: 1 ok (2 bands), 2 skipped/unavailable");
+    expect(full.startsWith(summary)).toBe(true);
+    expect(full).toContain("peer benchmarks");
+    expect(full).toContain("  cf:2183: ok (2 bands)");
+    expect(full).toContain("  cf:2162: skipped (insufficient samples in peer/higher rating bands)");
+    expect(full).toContain(
+      "  atcoder:abc363: unavailable (atcoder has no public unauthenticated standings API with ratings)",
+    );
+  });
 });

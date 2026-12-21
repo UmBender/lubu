@@ -1,0 +1,40 @@
+{
+ "status": "OK",
+ "result": {
+  "contest": {
+   "id": 2183,
+   "name": "Hello 2026",
+   "startTimeSeconds": 1767796500,
+   "durationSeconds": 10800
+  },
+  "problems": [
+   { "contestId": 2183, "index": "A", "name": "Binary Array Game", "rating": 800, "tags": [] },
+   { "contestId": 2183, "index": "D2", "name": "Tree Coloring (Hard Version)", "rating": 2000, "tags": ["trees"] }
+  ],
+  "rows": [
+   { "party": { "members": [{ "handle": "peer-1" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 501, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 300 }, { "points": 1500, "bestSubmissionTimeSeconds": 1020 }] },
+   { "party": { "members": [{ "handle": "peer-2" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 502, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 300 }, { "points": 1500, "bestSubmissionTimeSeconds": 1140 }] },
+   { "party": { "members": [{ "handle": "peer-3" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 503, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 300 }, { "points": 1500, "bestSubmissionTimeSeconds": 1260 }] },
+   { "party": { "members": [{ "handle": "peer-4" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 504, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 300 }, { "points": 1500, "bestSubmissionTimeSeconds": 1380 }] },
+   { "party": { "members": [{ "handle": "peer-5" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 505, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 300 }, { "points": 1500, "bestSubmissionTimeSeconds": 1500 }] },
+   { "party": { "members": [{ "handle": "peer-6" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 506, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 300 }, { "points": 1500, "bestSubmissionTimeSeconds": 1620 }] },
+   { "party": { "members": [{ "handle": "peer-7" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 507, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 300 }, { "points": 1500, "bestSubmissionTimeSeconds": 1740 }] },
+   { "party": { "members": [{ "handle": "peer-8" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 508, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 300 }, { "points": 1500, "bestSubmissionTimeSeconds": 1860 }] },
+   { "party": { "members": [{ "handle": "peer-9" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 509, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 300 }, { "points": 1500, "bestSubmissionTimeSeconds": 1980 }] },
+   { "party": { "members": [{ "handle": "peer-unsolved" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 900, "points": 500, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 420 }, { "points": 0 }] },
+   { "party": { "members": [{ "handle": "higher-1" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 101, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 180 }, { "points": 1500, "bestSubmissionTimeSeconds": 540 }] },
+   { "party": { "members": [{ "handle": "higher-2" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 102, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 180 }, { "points": 1500, "bestSubmissionTimeSeconds": 600 }] },
+   { "party": { "members": [{ "handle": "higher-3" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 103, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 180 }, { "points": 1500, "bestSubmissionTimeSeconds": 660 }] },
+   { "party": { "members": [{ "handle": "higher-4" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 104, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 180 }, { "points": 1500, "bestSubmissionTimeSeconds": 720 }] },
+   { "party": { "members": [{ "handle": "higher-5" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 105, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 180 }, { "points": 1500, "bestSubmissionTimeSeconds": 780 }] },
+   { "party": { "members": [{ "handle": "higher-6" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 106, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 180 }, { "points": 1500, "bestSubmissionTimeSeconds": 840 }] },
+   { "party": { "members": [{ "handle": "higher-7" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 107, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 180 }, { "points": 1500, "bestSubmissionTimeSeconds": 900 }] },
+   { "party": { "members": [{ "handle": "higher-8" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 108, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 180 }, { "points": 1500, "bestSubmissionTimeSeconds": 960 }] },
+   { "party": { "members": [{ "handle": "higher-9" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 109, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 180 }, { "points": 1500, "bestSubmissionTimeSeconds": 1020 }] },
+   { "party": { "members": [{ "handle": "newcomer-1" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 1200, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 600 }, { "points": 1500, "bestSubmissionTimeSeconds": 3600 }] },
+   { "party": { "members": [{ "handle": "outside-1" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 1500, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 600 }, { "points": 1500, "bestSubmissionTimeSeconds": 4200 }] },
+   { "party": { "members": [{ "handle": "peer-1" }], "participantType": "OUT_OF_COMPETITION", "ghost": false }, "rank": 1600, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 60 }, { "points": 1500, "bestSubmissionTimeSeconds": 120 }] },
+   { "party": { "members": [{ "handle": "peer-1" }, { "handle": "peer-2" }], "participantType": "CONTESTANT", "ghost": false }, "rank": 1700, "points": 2000, "penalty": 0, "problemResults": [{ "points": 500, "bestSubmissionTimeSeconds": 60 }, { "points": 1500, "bestSubmissionTimeSeconds": 120 }] }
+  ]
+ }
+}

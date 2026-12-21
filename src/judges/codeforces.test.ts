@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fixtureFor, fixtureHttp } from "../../tests/fixtures/judges.ts";
-import { codeforcesApi } from "./codeforces.ts";
+import { computePeerBenchmarks } from "./benchmarks.ts";
+import { codeforcesApi, codeforcesBenchmarkSource } from "./codeforces.ts";
 
 describe("codeforces client", () => {
   it("codeforces client parses the recorded problemset", async () => {
@@ -150,5 +151,159 @@ describe("codeforces client", () => {
 
     // Act and Assert
     await expect(codeforcesApi(http).contests(false)).rejects.toThrow(/codeforces/);
+  });
+
+  it("codeforces adapter fetches contest standings and rating changes for peer benchmarks", async () => {
+    // Arrange
+    const http = fixtureHttp();
+    const source = codeforcesBenchmarkSource(http);
+
+    // Act
+    const result = await source.fetchContestSamples({
+      contestId: "cf:2183",
+      site: "cf",
+      contestCode: "2183",
+      userRating: 1676,
+    });
+
+    // Assert
+    expect(http.calls.map(fixtureFor)).toEqual([
+      "codeforces/contest.ratingChanges-2183.json",
+      "codeforces/contest.standings-2183.json",
+    ]);
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    expect(result.source).toBe("cf-api");
+
+    // Verify no handles leak out of the adapter
+    const d2Samples = result.samplesByProblem.get("cf:2183D2") ?? [];
+    for (const s of d2Samples) {
+      expect(Object.keys(s).sort()).toEqual(["rating", "solveMinutes"]);
+    }
+    // 9 peers + 9 higher + 1 outside (newcomer oldRating=0, out-of-competition, team and unsolved excluded)
+    expect(d2Samples).toHaveLength(19);
+
+    const bands = computePeerBenchmarks(d2Samples, 1676);
+    expect(bands).toEqual([
+      {
+        band: "peer",
+        p25Minutes: 16,
+        medianMinutes: 20,
+        p75Minutes: 24,
+        sampleSize: 9,
+        ratingLow: 1576,
+        ratingHigh: 1776,
+      },
+      {
+        band: "higher",
+        p25Minutes: 8,
+        medianMinutes: 10,
+        p75Minutes: 12,
+        sampleSize: 9,
+        ratingLow: 1876,
+        ratingHigh: 2076,
+      },
+    ]);
+  });
+
+  it("codeforces adapter handles gyms, missing ratings, unrated contests and out-of-order solves", async () => {
+    // Arrange
+    const http = fixtureHttp();
+    const source = codeforcesBenchmarkSource(http);
+
+    // Act
+    const gym = await source.fetchContestSamples({
+      contestId: "cf:106796",
+      site: "cf",
+      contestCode: "106796",
+      userRating: 1700,
+    });
+    const noRating = await source.fetchContestSamples({
+      contestId: "cf:2183",
+      site: "cf",
+      contestCode: "2183",
+      userRating: null,
+    });
+    const unrated = await source.fetchContestSamples({
+      contestId: "cf:2162",
+      site: "cf",
+      contestCode: "2162",
+      userRating: 1540,
+    });
+    const emptyRatingsHttp = fixtureHttp({
+      override: (u) =>
+        u.includes("contest.ratingChanges") ? '{"status":"OK","result":[]}' : null,
+    });
+    const emptyRatings = await codeforcesBenchmarkSource(emptyRatingsHttp).fetchContestSamples({
+      contestId: "cf:2183",
+      site: "cf",
+      contestCode: "2183",
+      userRating: 1676,
+    });
+    // Out-of-order solve: solves B at 10m first, then A at 15m -> B=10m, A=5m
+    const outOfOrderHttp = fixtureHttp({
+      override: (u) => {
+        if (u.includes("contest.ratingChanges")) {
+          return JSON.stringify({
+            status: "OK",
+            result: [{ contestId: 2200, handle: "c1", oldRating: 1800, newRating: 1810 }],
+          });
+        }
+        if (u.includes("contest.standings")) {
+          return JSON.stringify({
+            status: "OK",
+            result: {
+              contest: { id: 2200, name: "R" },
+              problems: [
+                { index: "A", name: "A" },
+                { index: "B", name: "B" },
+              ],
+              rows: [
+                {
+                  party: { members: [{ handle: "c1" }], participantType: "CONTESTANT" },
+                  problemResults: [
+                    { points: 500, bestSubmissionTimeSeconds: 900 },
+                    { points: 1000, bestSubmissionTimeSeconds: 600 },
+                  ],
+                },
+              ],
+            },
+          });
+        }
+        return null;
+      },
+    });
+    const outOfOrder = await codeforcesBenchmarkSource(outOfOrderHttp).fetchContestSamples({
+      contestId: "cf:2200",
+      site: "cf",
+      contestCode: "2200",
+      userRating: 1800,
+    });
+
+    // Assert
+    expect(gym).toEqual({
+      status: "unavailable",
+      reason: expect.stringMatching(/gym/i),
+    });
+    expect(noRating).toEqual({
+      status: "unavailable",
+      reason: expect.stringMatching(/rating/i),
+    });
+    expect(unrated.status).toBe("unavailable");
+    expect(emptyRatings).toEqual({
+      status: "unavailable",
+      reason: expect.stringMatching(/rating/i),
+    });
+    // Gym and missing-rating made 0 calls; unrated stopped after ratingChanges (1 call)
+    expect(http.calls).toHaveLength(1);
+    expect(outOfOrder.status).toBe("ok");
+    if (outOfOrder.status === "ok") {
+      expect(outOfOrder.samplesByProblem.get("cf:2200B")).toEqual([
+        { rating: 1800, solveMinutes: 10 },
+      ]);
+      expect(outOfOrder.samplesByProblem.get("cf:2200A")).toEqual([
+        { rating: 1800, solveMinutes: 5 },
+      ]);
+    }
   });
 });

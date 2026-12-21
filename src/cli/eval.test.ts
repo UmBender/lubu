@@ -1143,4 +1143,86 @@ describe("lubu eval contest timing", () => {
     expect(full.code).toBe(0);
     expect(full.out).toContain("time: 48 min (from start)");
   });
+
+  it("eval command prints peer benchmarks in output and dry-run when available", async () => {
+    // Arrange
+    const { home, comp, attemptId } = await setupEnv();
+    const start = Date.parse("2026-10-01T12:00:00.000Z");
+    const db = openDatabase(join(home, "lubu.db"));
+    await db
+      .insertInto("contest")
+      .values({
+        id: "cf:2293",
+        site: "cf",
+        name: "cf:2293",
+        created_at: new Date(start).toISOString(),
+        updated_at: new Date(start).toISOString(),
+      })
+      .execute();
+    const part = await db
+      .insertInto("participation")
+      .values({
+        contest_id: "cf:2293",
+        mode: "live",
+        started_at: new Date(start).toISOString(),
+        source: "test",
+        created_at: new Date(start).toISOString(),
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await db
+      .updateTable("attempt")
+      .set({
+        participation_id: part.id,
+        submitted_at: new Date(start + 35 * 60_000).toISOString(),
+        submitted_at_precision: "exact",
+      })
+      .where("id", "=", attemptId)
+      .execute();
+    await db
+      .insertInto("contest_peer_benchmark")
+      .values([
+        {
+          problem_id: "cf:2293B",
+          contest_id: "cf:2293",
+          band: "peer",
+          p25_minutes: 12,
+          median_minutes: 18,
+          p75_minutes: 27,
+          sample_size: 140,
+          rating_low: 1800,
+          rating_high: 2000,
+          source: "cf-api",
+          fetched_at: new Date(start).toISOString(),
+        },
+        {
+          problem_id: "cf:2293B",
+          contest_id: "cf:2293",
+          band: "higher",
+          p25_minutes: 8,
+          median_minutes: 11,
+          p75_minutes: 16,
+          sample_size: 65,
+          rating_low: 2100,
+          rating_high: 2300,
+          source: "cf-api",
+          fetched_at: new Date(start).toISOString(),
+        },
+      ])
+      .execute();
+    await db.destroy();
+    const calls: { agent: string; model: string; effort: string }[] = [];
+
+    // Act
+    const dry = await runEval(home, comp, [String(attemptId), "--dry-run", "--no-verify"], calls);
+    const full = await runEval(home, comp, [String(attemptId), "--no-verify"], calls);
+
+    // Assert
+    const expectedLine =
+      "benchmarks: peers (1900±100): med 18m / p75 27m (n=140); higher (2100–2300): med 11m / p75 16m (n=65)";
+    expect(dry.code).toBe(0);
+    expect(dry.out).toContain(expectedLine);
+    expect(full.code).toBe(0);
+    expect(full.out).toContain(expectedLine);
+  });
 });
