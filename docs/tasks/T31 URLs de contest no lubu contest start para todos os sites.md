@@ -1,7 +1,7 @@
 ---
 id: T31
 title: URLs de contest no lubu contest start para todos os sites
-status: ready
+status: in-progress
 wave: 0
 branch: task/T31-contest-url-all-sites
 depends_on: [T06]
@@ -30,7 +30,7 @@ Acceptance criteria. Each one names the test(s) that prove it.
   Preserva a URL original em `spec.url`, aceita `www.`, query strings, fragmentos (`#...`) e barras finais, e trata o hostname sem diferenciar maiúsculas/minúsculas. *Test:* `src/ingest/contest-session.test.ts` › "contest argument parses contest URLs for all supported sites"
 - **AC-2** — Rotas que não são contests em sites suportados (ex.: `codechef.com/`, `codechef.com/problems/FOO`, `codechef.com/practice`, `codechef.com/contests`, `codechef.com/users/foo`, `dmoj.ca/problem/aplusb`, `kattis.com/problems/hello`, `vjudge.net/problem/CF-1A`) e hosts desconhecidos são recusados com erro claro (sem criar `contest` nem `local:`). *Test:* `src/ingest/contest-session.test.ts` › "contest argument refuses non-contest URLs on supported sites and unknown hosts"
 - **AC-3** — Invariante de propriedade: para toda URL de contest gerada para qualquer site suportado, `parseContest(url)` produz um `ContestSpec` cujo `id` passa em `ProblemId`, começa com `${spec.site}:`, preserva `spec.url === url`, e satisfaz `parseContest(spec.id).id === spec.id`. *Test:* `src/ingest/contest-session.prop.test.ts` › "any supported site contest URL yields a valid round-trippable contest id"
-- **AC-4** — `lubu contest start <url>` funciona ponta a ponta no CLI para os novos sites (ex.: CodeChef `https://www.codechef.com/DSAMONDAY034` abre `codechef:DSAMONDAY034` e grava `contest.url` no banco), e `lubu help contest start` / `AGENTS.md` documentam os sites com suporte a URL. *Test:* `src/cli/capture.test.ts` › "contest start accepts a codechef contest URL and records its url"; `src/cli/help.test.ts`
+- **AC-4** — `lubu contest start <url>` funciona ponta a ponta no CLI para os novos sites (ex.: CodeChef `https://www.codechef.com/DSAMONDAY034` abre `codechef:DSAMONDAY034` e grava `contest.url` no banco), e `lubu help contest start` / `AGENTS.md` documentam os sites com suporte a URL. *Test:* `src/cli/capture.test.ts` › "contest start accepts a codechef contest URL and records its url"; `src/cli/help.test.ts` › "help contest start lists the sites with contest URL support"
 
 ## Out of scope
 
@@ -45,6 +45,7 @@ Acceptance criteria. Each one names the test(s) that prove it.
 - `src/ingest/contest-session.prop.test.ts`
 - `src/cli/capture.test.ts`
 - `src/cli/help.ts`
+- `src/cli/help.test.ts`
 - `tests/fixtures/capture.ts` (URLs de fixture para os novos sites — nunca URLs literais em arquivos de teste)
 - `AGENTS.md`
 
