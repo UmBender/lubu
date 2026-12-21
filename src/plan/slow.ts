@@ -91,13 +91,9 @@ function measure(input: SlowInput): Measure[] {
   return measures;
 }
 
-export function solveTiming(_input: SlowInput): Map<string, SolvePace> {
-  throw new Error("todo");
-}
-
-export function slowSolves(input: SlowInput): Map<string, SlowSolve> {
+export function solveTiming(input: SlowInput): Map<string, SolvePace> {
   const measures = measure(input);
-  const slow = new Map<string, SlowSolve>();
+  const paces = new Map<string, SolvePace>();
   for (const m of measures) {
     const peers = measures
       .filter((p) => Math.abs(p.rating - m.rating) <= SLOW_PEER_WINDOW)
@@ -106,8 +102,20 @@ export function slowSolves(input: SlowInput): Map<string, SlowSolve> {
     if (peers.length < SLOW_MIN_PEERS) continue;
     // Nearest-rank percentile.
     const threshold = peers[Math.ceil(SLOW_PERCENTILE * peers.length) - 1] as number;
-    if (m.minutes > threshold) {
-      slow.set(m.problemId, { minutes: m.minutes, thresholdMinutes: threshold });
+    paces.set(m.problemId, {
+      minutes: m.minutes,
+      thresholdMinutes: threshold,
+      slow: m.minutes > threshold,
+    });
+  }
+  return paces;
+}
+
+export function slowSolves(input: SlowInput): Map<string, SlowSolve> {
+  const slow = new Map<string, SlowSolve>();
+  for (const [problemId, pace] of solveTiming(input)) {
+    if (pace.slow) {
+      slow.set(problemId, { minutes: pace.minutes, thresholdMinutes: pace.thresholdMinutes });
     }
   }
   return slow;

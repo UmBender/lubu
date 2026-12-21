@@ -6,7 +6,8 @@ import { isoNow, type Clock } from "../../core/clock.ts";
 import type { Database } from "../../store/schema.ts";
 import type { Taxonomy } from "../../taxonomy/types.ts";
 import type { AgentRunner, Effort } from "../runner.ts";
-import type { ContestTiming } from "./input.ts";
+import { loadContestTiming, type ContestTiming } from "./input.ts";
+import { renderEvalPrompt } from "./prompt.ts";
 import type { Sample } from "./samples.ts";
 import {
   EVAL_SCHEMA_ID,
@@ -17,7 +18,6 @@ import {
 import { validateEval } from "./validate.ts";
 import {
   CXX_FLAGS,
-  describeVerification,
   type LocalVerifier,
   type SkippedVerification,
   type Verification,
@@ -73,6 +73,7 @@ function inputHash(parts: {
   writeup: string | null;
   effort: Effort;
   verification: unknown;
+  contestTiming: ContestTiming | null;
 }): string {
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 }
@@ -110,47 +111,6 @@ function verificationKey(plan: VerificationPlan, samples: readonly Sample[]): un
   return plan.run
     ? { compiler: plan.compiler, flags: CXX_FLAGS, samples }
     : { skipped: plan.report.reason };
-}
-
-function renderPrompt(input: {
-  problemId: string;
-  problemName: string | null;
-  verdict: string;
-  language: string | null;
-  code: string;
-  writeup: string | null;
-  verification: Verification;
-  taxonomy: Taxonomy;
-}): string {
-  const pitfalls = [...input.taxonomy.nodes.values()]
-    .filter((n) => n.dimension === "pitfall")
-    .map((n) => `- ${n.id}: ${n.name} — ${n.description}`)
-    .join("\n");
-  const writeupBlock =
-    input.writeup === null
-      ? "No writeup.md provided; set writeup_review to null."
-      : `Writeup to review for logical gaps and unclear points (populate writeup_review):\n---\n${input.writeup}\n---`;
-  return [
-    "You are a competitive programming coach evaluating a student's attempt.",
-    "Use a Socratic approach: NEVER provide corrected code, fixed code snippets, or a full rewrite.",
-    "Point out complexity, pitfalls (using ONLY node_ids from the pitfall list below), logical gaps in any writeup, and ask targeted Socratic questions so the student can discover and build the fix themselves.",
-    "",
-    `Problem: ${input.problemId}${input.problemName ? ` (${input.problemName})` : ""}`,
-    `Verdict: ${input.verdict}`,
-    `Language: ${input.language ?? "unknown"}`,
-    "",
-    "Code:",
-    "```",
-    input.code,
-    "```",
-    "",
-    describeVerification(input.verification),
-    "",
-    writeupBlock,
-    "",
-    "Allowed pitfall node_ids:",
-    pitfalls,
-  ].join("\n");
 }
 
 export type AttemptSource =
@@ -240,6 +200,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
   const code = source.code;
   const samples = options.samples ?? [];
   const plan = await planVerification(options, source.extension);
+  const contestTiming = await loadContestTiming(db, attemptId);
   const hash = inputHash({
     attemptId,
     codeSha: source.codeSha,
@@ -247,6 +208,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
     writeup,
     effort,
     verification: verificationKey(plan, samples),
+    contestTiming,
   });
 
   if (options.force !== true && options.dryRun !== true) {
@@ -272,7 +234,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
         attemptId,
         problemId: attempt.problem_id,
         verification: plan.run ? null : plan.report,
-        contestTiming: null,
+        contestTiming,
         result: parsed,
       };
     }
@@ -281,7 +243,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
   const verification = plan.run
     ? await plan.verifier.verify({ code, samples, compiler: plan.compiler })
     : plan.report;
-  const prompt = renderPrompt({
+  const prompt = renderEvalPrompt({
     problemId: attempt.problem_id,
     problemName: attempt.problem_name,
     verdict: attempt.verdict,
@@ -289,6 +251,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
     code,
     writeup,
     verification,
+    contestTiming,
     taxonomy,
   });
   if (options.dryRun === true) {
@@ -297,7 +260,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
       attemptId,
       problemId: attempt.problem_id,
       verification,
-      contestTiming: null,
+      contestTiming,
       prompt,
     };
   }
@@ -330,15 +293,15 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
         finished_at: finishedAt,
       })
       .execute();
-    return {
-      status: res.status === "quota" ? "quota" : "failed",
-      attemptId,
-      problemId: attempt.problem_id,
-      verification,
-      contestTiming: null,
-      error: res.error,
-    };
-  }
+      return {
+        status: res.status === "quota" ? "quota" : "failed",
+        attemptId,
+        problemId: attempt.problem_id,
+        verification,
+        contestTiming,
+        error: res.error,
+      };
+    }
 
   const checked = validateEval(res.output, taxonomy);
   if (!checked.ok) {
@@ -363,7 +326,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
       attemptId,
       problemId: attempt.problem_id,
       verification,
-      contestTiming: null,
+      contestTiming,
       error: checked.error,
     };
   }
@@ -404,7 +367,7 @@ export async function evaluateAttempt(options: EvaluateOptions): Promise<Evaluat
     attemptId,
     problemId: attempt.problem_id,
     verification,
-    contestTiming: null,
+    contestTiming,
     result: checked.value,
   };
 }
