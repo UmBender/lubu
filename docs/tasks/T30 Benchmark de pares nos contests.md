@@ -1,11 +1,11 @@
 ---
 id: T30
 title: Benchmark de pares nos contests
-status: todo
+status: in-progress
 wave: 0
 branch: task/T30-contest-peer-benchmarks
 depends_on: [T04, T09, T29]
-adrs: []
+adrs: [ADR-T30-1]
 feature: ""
 tutorial: ""
 tags: [task]
@@ -21,11 +21,11 @@ Comparar o tempo de resolução do usuário em cada questão de qualquer contest
 
 Acceptance criteria. Each one names the test(s) that prove it.
 
-- **AC-1** — Existe um modelo/tabela de benchmark agregado por `(problem_id, contest_id, band)` (`peer`, `higher`), guardando `median_minutes`, `p25_minutes`, `p75_minutes`, `sample_size`, `rating_low`, `rating_high`, `source` e `fetched_at` (sem armazenar dados pessoais de terceiros além das estatísticas agregadas). *Test:* `src/store/migrations.test.ts` › "migration creates contest peer benchmark table with band key"
-- **AC-2** — Existe uma função pura para calcular `p25`, mediana e `p75` a partir dos pares `(rating, solveMinutes)` para as faixas `peer` (`userRating ± 100`) e `higher` (`userRating + 200` a `userRating + 400`), configuráveis, ignorando amostras abaixo do mínimo (ex.: `< 8`). *Test:* `src/judges/benchmarks.test.ts` › "peer benchmark computes p25 median p75 for peer and higher rating bands"
-- **AC-3** — A coleta de standings fica atrás de uma interface comum por judge (`PeerBenchmarkSource`), e o `lubu sync judges` a executa para os contests participados pelo usuário (usando cache de HTTP), cobrindo Codeforces (`contest.standings` + `contest.ratingChanges`) e desenhada para receber adaptadores de outros judges (ex.: AtCoder e gempro) sem mudar o schema nem o `lubu eval`. *Test:* `src/judges/codeforces.test.ts` › "codeforces adapter fetches contest standings and rating changes for peer benchmarks"
-- **AC-4** — Quando um judge/contest não fornece standings públicos ou não há amostra suficiente na faixa, o benchmark não falha o `sync` nem o `eval`: registra ausência/motivo no relatório (`--report`) e o `lubu eval` mantém o tempo próprio da T29. *Test:* `src/judges/sync.test.ts` › "sync skips peer benchmark gracefully when judge source has no standings"
-- **AC-5** — O `lubu eval` inclui no prompt e na saída a comparação do tempo da tentativa com as faixas `peer` e `higher` quando disponíveis (ex.: `peers (1900±100): med 18m / p75 27m (n=140); higher (2100–2300): med 11m / p75 16m (n=65)`), e esses valores entram na chave de cache da avaliação. *Test:* `src/agents/eval/evaluate.test.ts` › "evaluate includes peer and higher rating benchmarks in prompt output and cache key"
+- **AC-1** — Existe um modelo/tabela de benchmark agregado por `(problem_id, contest_id, band)` (`peer`, `higher`), guardando `median_minutes`, `p25_minutes`, `p75_minutes`, `sample_size`, `rating_low`, `rating_high`, `source` e `fetched_at` (sem armazenar dados pessoais de terceiros além das estatísticas agregadas). *Test:* `src/store/migrations.test.ts` › "migration creates contest peer benchmark table with band key", "peer benchmark migration goes down and up again keeping the old tables"; `src/store/config.test.ts` › "user config reads benchmarks settings and rejects invalid values"
+- **AC-2** — Existe uma função pura para calcular `p25`, mediana e `p75` a partir dos pares `(rating, solveMinutes)` para as faixas `peer` (`userRating ± 100`) e `higher` (`userRating + 200` a `userRating + 400`), configuráveis, ignorando amostras abaixo do mínimo (ex.: `< 8`). *Test:* `src/judges/benchmarks.test.ts` › "peer benchmark computes p25 median p75 for peer and higher rating bands"; `src/judges/benchmarks.prop.test.ts`
+- **AC-3** — A coleta de standings fica atrás de uma interface comum por judge (`PeerBenchmarkSource`), e o `lubu sync judges` a executa para os contests participados pelo usuário (usando cache de HTTP), cobrindo Codeforces (`contest.standings` + `contest.ratingChanges`) e desenhada para receber adaptadores de outros judges (ex.: AtCoder e gempro) sem mudar o schema nem o `lubu eval`. *Test:* `src/judges/codeforces.test.ts` › "codeforces adapter fetches contest standings and rating changes for peer benchmarks"; `src/judges/atcoder.test.ts` › "atcoder benchmark source reports explicit unavailability without network calls"; `src/judges/gempro.test.ts` › "gempro benchmark source reports explicit unavailability without network calls"; `src/judges/sync.test.ts` › "sync persists peer benchmarks for participated codeforces contests"
+- **AC-4** — Quando um judge/contest não fornece standings públicos ou não há amostra suficiente na faixa, o benchmark não falha o `sync` nem o `eval`: registra ausência/motivo no relatório (`--report`) e o `lubu eval` mantém o tempo próprio da T29. *Test:* `src/judges/sync.test.ts` › "sync skips peer benchmark gracefully when judge source has no standings"; `src/judges/report.test.ts` › "sync report lists peer benchmark status and unavailability reasons"
+- **AC-5** — O `lubu eval` inclui no prompt e na saída a comparação do tempo da tentativa com as faixas `peer` e `higher` quando disponíveis (ex.: `peers (1900±100): med 18m / p75 27m (n=140); higher (2100–2300): med 11m / p75 16m (n=65)`), e esses valores entram na chave de cache da avaliação. *Test:* `src/agents/eval/input.test.ts` › "eval context attaches stored peer and higher benchmarks when available"; `src/agents/eval/evaluate.test.ts` › "evaluate includes peer and higher rating benchmarks in prompt output and cache key"; `src/cli/eval.test.ts` › "eval command prints peer benchmarks in output and dry-run when available"
 
 ## Out of scope
 
@@ -35,19 +35,31 @@ Acceptance criteria. Each one names the test(s) that prove it.
 
 ## Files owned
 
-- `src/store/` (nova migração e tipos de tabela)
+- `src/store/` (`migrations/0008-peer-benchmark.ts`, `migrations/index.ts`, `schema.ts`, `config.ts`, `migrations.test.ts`, `config.test.ts`)
 - `src/judges/benchmarks.ts`
 - `src/judges/benchmarks.test.ts`
+- `src/judges/benchmarks.prop.test.ts`
 - `src/judges/codeforces.ts`
 - `src/judges/codeforces.test.ts`
-- `src/judges/atcoder.ts` (suporte ou retorno explícito de indisponibilidade, se não houver endpoint público)
-- `src/judges/gempro.ts` (idem)
+- `src/judges/atcoder.ts`
+- `src/judges/atcoder.test.ts`
+- `src/judges/gempro.ts`
+- `src/judges/gempro.test.ts`
 - `src/judges/sync.ts`
 - `src/judges/sync.test.ts`
+- `src/judges/report.ts`
+- `src/judges/report.test.ts`
 - `src/agents/eval/input.ts`
+- `src/agents/eval/input.test.ts`
 - `src/agents/eval/prompt.ts`
 - `src/agents/eval/evaluate.ts`
 - `src/agents/eval/evaluate.test.ts`
+- `src/cli/program.ts` (passa `config.benchmarks` para `syncJudges`)
+- `src/cli/program.test.ts` (atualiza contagem de requisições de `sync judges` com os endpoints de benchmark)
+- `src/cli/eval.test.ts` (verifica saída CLI e `--dry-run` com benchmarks)
+- `tests/fixtures/judges.ts` e `tests/fixtures/judges/codeforces/contest.{standings,ratingChanges}-2183.json`
+- `vitest.config.ts` (ratchet de cobertura se subir)
+- `AGENTS.md` (documentação de benchmarks no `sync judges` e `eval`)
 
 ## Subtasks (one commit each)
 
@@ -67,3 +79,5 @@ Acceptance criteria. Each one names the test(s) that prove it.
 ## Log
 
 Motivação: pedido do dono após a avaliação do `atcoder:abc489` (2026-12-20) — comparar a velocidade de implementação em **todos os contests** (não só CF) com pares de mesmo rating e de rating maior (para evolução), pois a consistência varia entre judges.
+
+- 2026-12-20 — UNATTENDED CHOICE: recorded ADR-T30-1 (incremental solve-time definition matching T29/T10, R-7 linear-interpolation quantiles, explicit unavailability for AtCoder and gempro adapters without authenticated scraping or anti-bot bypass, configurable `benchmarks:` block in `config.yaml`). Widened *Files owned* with `src/judges/report.{ts,test.ts}`, `src/judges/benchmarks.prop.test.ts`, `src/judges/{atcoder,gempro}.test.ts`, `src/agents/eval/input.test.ts`, `src/cli/{program.ts,program.test.ts,eval.test.ts}`, `tests/fixtures/judges*`, `vitest.config.ts`, and `AGENTS.md` to cover `--report`, property invariants, CLI integration, fixtures, coverage ratchet, and documentation.
