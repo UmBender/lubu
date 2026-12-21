@@ -1392,26 +1392,97 @@ describe("judge sync gempro", () => {
       ["gempro", "ok"],
     ]);
     const benchmarks = report.benchmarks ?? [];
-    expect(benchmarks.find((b) => b.contestId === "cf:2183")).toMatchObject({
-      status: "skipped",
-      rowsWritten: 0,
-      reason: expect.stringMatching(/insufficient/i),
-    });
-    expect(benchmarks.find((b) => b.contestId === "cf:106796")).toMatchObject({
-      status: "unavailable",
-      rowsWritten: 0,
-      reason: expect.stringMatching(/gym/i),
-    });
-    expect(benchmarks.find((b) => b.site === "atcoder")).toMatchObject({
-      status: "unavailable",
-      rowsWritten: 0,
-      reason: expect.stringMatching(/atcoder/i),
-    });
-    expect(benchmarks.find((b) => b.site === "gempro")).toMatchObject({
-      status: "unavailable",
-      rowsWritten: 0,
-      reason: expect.stringMatching(/gempro/i),
-    });
+    const cf2183 = benchmarks.find((b) => b.contestId === "cf:2183");
+    const cfGym = benchmarks.find((b) => b.contestId === "cf:106796");
+    const ac = benchmarks.find((b) => b.site === "atcoder");
+    const gp = benchmarks.find((b) => b.site === "gempro");
+    expect(cf2183).toMatchObject({ status: "skipped", rowsWritten: 0 });
+    expect(cf2183?.reason).toMatch(/insufficient/i);
+    expect(cfGym).toMatchObject({ status: "unavailable", rowsWritten: 0 });
+    expect(cfGym?.reason).toMatch(/gym/i);
+    expect(ac).toMatchObject({ status: "unavailable", rowsWritten: 0 });
+    expect(ac?.reason).toMatch(/atcoder/i);
+    expect(gp).toMatchObject({ status: "unavailable", rowsWritten: 0 });
+    expect(gp?.reason).toMatch(/gempro/i);
     expect(await db.selectFrom("contest_peer_benchmark").selectAll().execute()).toEqual([]);
+  });
+
+  it("sync handles custom benchmark adapter errors and missing user rating without failing", async () => {
+    // Arrange: seed an AtCoder participation and problem with no rating
+    const db = await freshDb();
+    await db
+      .insertInto("contest")
+      .values({
+        id: "atcoder:abc363",
+        site: "atcoder",
+        name: "ABC 363",
+        created_at: STAMP,
+        updated_at: STAMP,
+      })
+      .execute();
+    await db
+      .insertInto("participation")
+      .values({
+        contest_id: "atcoder:abc363",
+        mode: "virtual",
+        started_at: STAMP,
+        source: "cli",
+        created_at: STAMP,
+      })
+      .execute();
+
+    // Act 1: throwing custom adapter is recorded as unavailable
+    const throwing = await syncJudges({
+      db,
+      http: fixtureHttp(),
+      clock: fixedClock(NOW),
+      taxonomy: TAXONOMY,
+      handles: OWNER,
+      sources: ["atcoder"],
+      benchmarkSources: {
+        atcoder: {
+          site: "atcoder",
+          fetchContestSamples: () => Promise.reject(new Error("standings offline")),
+        },
+      },
+    });
+    // Act 2: ok adapter with null userRating is skipped cleanly
+    const noRating = await syncJudges({
+      db,
+      http: fixtureHttp(),
+      clock: fixedClock(NOW),
+      taxonomy: TAXONOMY,
+      handles: OWNER,
+      sources: ["atcoder"],
+      benchmarkSources: {
+        atcoder: {
+          site: "atcoder",
+          fetchContestSamples: () =>
+            Promise.resolve({ status: "ok", source: "custom", samplesByProblem: new Map() }),
+        },
+      },
+    });
+
+    // Assert
+    expect(throwing.sources[0]?.status).toBe("ok");
+    expect(throwing.benchmarks).toEqual([
+      {
+        contestId: "atcoder:abc363",
+        site: "atcoder",
+        status: "unavailable",
+        rowsWritten: 0,
+        reason: "standings offline",
+      },
+    ]);
+    expect(noRating.sources[0]?.status).toBe("ok");
+    expect(noRating.benchmarks).toEqual([
+      {
+        contestId: "atcoder:abc363",
+        site: "atcoder",
+        status: "skipped",
+        rowsWritten: 0,
+        reason: "no user rating available to form peer bands",
+      },
+    ]);
   });
 });

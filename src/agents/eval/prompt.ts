@@ -40,7 +40,9 @@ export function renderEvalPrompt(input: EvalPromptInput): string {
           renderContestTimingLine(input.contestTiming),
           ...(input.contestTiming.peerBenchmarks !== undefined &&
           input.contestTiming.peerBenchmarks.length > 0
-            ? [`Contest peer benchmarks: ${formatPeerBenchmarks(input.contestTiming.peerBenchmarks)}`]
+            ? [
+                `Contest peer benchmarks: ${formatPeerBenchmarks(input.contestTiming.peerBenchmarks)}`,
+              ]
             : []),
         ];
   return [

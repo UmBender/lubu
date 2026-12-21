@@ -214,10 +214,10 @@ describe("gempro login", () => {
 
     // Assert
     expect(source.site).toBe("gempro");
-    expect(result).toEqual({
-      status: "unavailable",
-      reason: expect.stringMatching(/gempro.*standings/i),
-    });
+    expect(result.status).toBe("unavailable");
+    if (result.status === "unavailable") {
+      expect(result.reason).toMatch(/gempro.*standings/i);
+    }
   });
 });
 

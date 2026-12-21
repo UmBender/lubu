@@ -514,5 +514,24 @@ describe("formatContestTiming", () => {
       "time: 35 min (from previous AC; slow, own p75 20 min)\n" +
         "benchmarks: peers (1900±100): med 18m / p75 27m (n=140); higher (2100–2300): med 11m / p75 16m (n=65)",
     );
+    expect(
+      formatContestTiming({
+        minutes: 20,
+        from: "start",
+        thresholdMinutes: null,
+        slow: null,
+        peerBenchmarks: [
+          {
+            band: "peer",
+            p25Minutes: 10,
+            medianMinutes: 15,
+            p75Minutes: 22,
+            sampleSize: 12,
+            ratingLow: 1800,
+            ratingHigh: 1999,
+          },
+        ],
+      }),
+    ).toBe("time: 20 min (from start)\nbenchmarks: peers (1800–1999): med 15m / p75 22m (n=12)");
   });
 });

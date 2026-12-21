@@ -126,9 +126,9 @@ describe("atcoder client", () => {
 
     // Assert
     expect(source.site).toBe("atcoder");
-    expect(result).toEqual({
-      status: "unavailable",
-      reason: expect.stringMatching(/atcoder.*standings/i),
-    });
+    expect(result.status).toBe("unavailable");
+    if (result.status === "unavailable") {
+      expect(result.reason).toMatch(/atcoder.*standings/i);
+    }
   });
 });

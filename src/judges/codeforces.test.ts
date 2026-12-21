@@ -231,8 +231,7 @@ describe("codeforces client", () => {
       userRating: 1540,
     });
     const emptyRatingsHttp = fixtureHttp({
-      override: (u) =>
-        u.includes("contest.ratingChanges") ? '{"status":"OK","result":[]}' : null,
+      override: (u) => (u.includes("contest.ratingChanges") ? '{"status":"OK","result":[]}' : null),
     });
     const emptyRatings = await codeforcesBenchmarkSource(emptyRatingsHttp).fetchContestSamples({
       contestId: "cf:2183",
@@ -279,21 +278,37 @@ describe("codeforces client", () => {
       contestCode: "2200",
       userRating: 1800,
     });
+    const invalidId = await source.fetchContestSamples({
+      contestId: "cf:not-a-number",
+      site: "cf",
+      contestCode: "not-a-number",
+      userRating: 1676,
+    });
+    const failedStandingsHttp = fixtureHttp({
+      fail: (u) => u.includes("contest.standings"),
+    });
+    const failedStandings = await codeforcesBenchmarkSource(
+      failedStandingsHttp,
+    ).fetchContestSamples({
+      contestId: "cf:2183",
+      site: "cf",
+      contestCode: "2183",
+      userRating: 1676,
+    });
 
     // Assert
-    expect(gym).toEqual({
-      status: "unavailable",
-      reason: expect.stringMatching(/gym/i),
-    });
-    expect(noRating).toEqual({
-      status: "unavailable",
-      reason: expect.stringMatching(/rating/i),
-    });
+    expect(gym.status).toBe("unavailable");
+    if (gym.status === "unavailable") expect(gym.reason).toMatch(/gym/i);
+    expect(noRating.status).toBe("unavailable");
+    if (noRating.status === "unavailable") expect(noRating.reason).toMatch(/rating/i);
     expect(unrated.status).toBe("unavailable");
-    expect(emptyRatings).toEqual({
-      status: "unavailable",
-      reason: expect.stringMatching(/rating/i),
-    });
+    expect(emptyRatings.status).toBe("unavailable");
+    if (emptyRatings.status === "unavailable") expect(emptyRatings.reason).toMatch(/rating/i);
+    expect(invalidId.status).toBe("unavailable");
+    if (invalidId.status === "unavailable") expect(invalidId.reason).toMatch(/invalid/i);
+    expect(failedStandings.status).toBe("unavailable");
+    if (failedStandings.status === "unavailable")
+      expect(failedStandings.reason).toMatch(/fixture failure/i);
     // Gym and missing-rating made 0 calls; unrated stopped after ratingChanges (1 call)
     expect(http.calls).toHaveLength(1);
     expect(outOfOrder.status).toBe("ok");

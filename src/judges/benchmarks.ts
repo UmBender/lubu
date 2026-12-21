@@ -76,9 +76,7 @@ export interface BenchmarkConfigOverrides {
   minSampleSize?: number | undefined;
 }
 
-export function resolveBenchmarkConfig(
-  overrides: BenchmarkConfigOverrides = {},
-): BenchmarkConfig {
+export function resolveBenchmarkConfig(overrides: BenchmarkConfigOverrides = {}): BenchmarkConfig {
   return {
     peerHalfWidth: overrides.peerHalfWidth ?? DEFAULT_BENCHMARK_CONFIG.peerHalfWidth,
     higherLowOffset: overrides.higherLowOffset ?? DEFAULT_BENCHMARK_CONFIG.higherLowOffset,

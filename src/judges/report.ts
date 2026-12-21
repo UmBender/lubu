@@ -44,9 +44,7 @@ export function renderSyncSummary(report: SyncReport): string {
     const ok = benchmarks.filter((b) => b.status === "ok");
     const bands = ok.reduce((sum, b) => sum + b.rowsWritten, 0);
     const skipped = benchmarks.length - ok.length;
-    lines.push(
-      `peer benchmarks: ${ok.length} ok (${bands} bands), ${skipped} skipped/unavailable`,
-    );
+    lines.push(`peer benchmarks: ${ok.length} ok (${bands} bands), ${skipped} skipped/unavailable`);
   }
   return `${lines.join("\n")}\n`;
 }
