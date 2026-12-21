@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { slowSolves, type SlowAttemptFact, type SlowParticipationFact } from "./slow.ts";
+import {
+  slowSolves,
+  solveTiming,
+  type SlowAttemptFact,
+  type SlowParticipationFact,
+} from "./slow.ts";
 
 const MINUTE = 60_000;
 const START = Date.parse("2026-10-01T12:00:00.000Z");
@@ -93,5 +98,20 @@ describe("slow solves", () => {
     expect(slowSolves(practice).size).toBe(0);
     expect(slowSolves(inexact).size).toBe(0);
     expect(slowSolves(earlier).has("cf:9A")).toBe(false);
+  });
+
+  it("solveTiming exposes the p75 threshold for both fast and slow solves", () => {
+    // Arrange
+    const input = contests([10, 11, 12, 13, 14, 15, 50, 60]);
+
+    // Act
+    const timing = solveTiming(input);
+
+    // Assert
+    expect(timing.size).toBe(8);
+    expect(timing.get("cf:1A")).toEqual({ minutes: 10, thresholdMinutes: 15, slow: false });
+    expect(timing.get("cf:6A")).toEqual({ minutes: 15, thresholdMinutes: 15, slow: false });
+    expect(timing.get("cf:7A")).toEqual({ minutes: 50, thresholdMinutes: 15, slow: true });
+    expect(timing.get("cf:8A")).toEqual({ minutes: 60, thresholdMinutes: 15, slow: true });
   });
 });

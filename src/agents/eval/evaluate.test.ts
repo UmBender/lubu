@@ -377,3 +377,167 @@ describe("evaluateAttempt with local verification", () => {
     await db.destroy();
   });
 });
+
+describe("evaluateAttempt with contest timing", () => {
+  const START = Date.parse("2026-10-01T12:00:00.000Z");
+  const MINUTE = 60_000;
+
+  async function seedContestParticipation(
+    db: Awaited<ReturnType<typeof setup>>["db"],
+    contestId: string,
+    mode: "live" | "virtual" | "practice",
+  ): Promise<number> {
+    await db
+      .insertInto("contest")
+      .values({
+        id: contestId,
+        site: contestId.slice(0, contestId.indexOf(":")),
+        name: contestId,
+        created_at: new Date(START).toISOString(),
+        updated_at: new Date(START).toISOString(),
+      })
+      .onConflict((oc) => oc.doNothing())
+      .execute();
+    const row = await db
+      .insertInto("participation")
+      .values({
+        contest_id: contestId,
+        mode,
+        started_at: new Date(START).toISOString(),
+        source: "test",
+        created_at: new Date(START).toISOString(),
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    return row.id;
+  }
+
+  it("evaluate prints contest timing context when present", async () => {
+    // Arrange
+    const { db, dataDir, attemptId } = await setup();
+    const pId = await seedContestParticipation(db, "cf:2293", "live");
+    await db
+      .updateTable("attempt")
+      .set({
+        participation_id: pId,
+        submitted_at: new Date(START + 48 * MINUTE).toISOString(),
+        submitted_at_precision: "exact",
+      })
+      .where("id", "=", attemptId)
+      .execute();
+    const prompts: string[] = [];
+
+    // Act
+    const dry = await evaluateAttempt({
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: fakeRunner(SAMPLE_ANSWER, prompts),
+      clock: CLOCK,
+      attemptId,
+      model: "opus",
+      effort: "high",
+      writeup: null,
+      dryRun: true,
+    });
+    const evaluated = await evaluateAttempt({
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: fakeRunner(SAMPLE_ANSWER, prompts),
+      clock: CLOCK,
+      attemptId,
+      model: "opus",
+      effort: "high",
+      writeup: null,
+    });
+
+    // Assert
+    expect(dry.contestTiming).toEqual({
+      minutes: 48,
+      from: "start",
+      thresholdMinutes: null,
+      slow: null,
+    });
+    expect(evaluated.contestTiming).toEqual({
+      minutes: 48,
+      from: "start",
+      thresholdMinutes: null,
+      slow: null,
+    });
+    expect(prompts[0]).toContain("Contest timing: 48 min (from start)");
+    await db.destroy();
+  });
+
+  it("evaluate omits contest timing from prompt when absent", async () => {
+    // Arrange
+    const { db, dataDir, attemptId } = await setup();
+    const prompts: string[] = [];
+
+    // Act
+    const outcome = await evaluateAttempt({
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: fakeRunner(SAMPLE_ANSWER, prompts),
+      clock: CLOCK,
+      attemptId,
+      model: "opus",
+      effort: "high",
+      writeup: null,
+    });
+
+    // Assert
+    expect(outcome.contestTiming).toBeNull();
+    expect(prompts[0]).not.toContain("Contest timing:");
+    await db.destroy();
+  });
+
+  it("evaluate cache key includes contest timing context", async () => {
+    // Arrange
+    const { db, dataDir, attemptId } = await setup();
+    const pId = await seedContestParticipation(db, "cf:2293", "live");
+    await db
+      .updateTable("attempt")
+      .set({
+        participation_id: pId,
+        submitted_at: new Date(START + 20 * MINUTE).toISOString(),
+        submitted_at_precision: "exact",
+      })
+      .where("id", "=", attemptId)
+      .execute();
+    const prompts: string[] = [];
+    const options = {
+      db,
+      dataDir,
+      taxonomy: TAXONOMY,
+      runner: fakeRunner(SAMPLE_ANSWER, prompts),
+      clock: CLOCK,
+      attemptId,
+      model: "opus",
+      effort: "high" as const,
+      writeup: null,
+    };
+
+    // Act: first run evaluated, identical run cached, changed timing invalidates cache
+    const first = await evaluateAttempt(options);
+    const second = await evaluateAttempt(options);
+    await db
+      .updateTable("attempt")
+      .set({ submitted_at: new Date(START + 48 * MINUTE).toISOString() })
+      .where("id", "=", attemptId)
+      .execute();
+    const third = await evaluateAttempt(options);
+
+    // Assert
+    expect([first.status, second.status, third.status]).toEqual([
+      "evaluated",
+      "cached",
+      "evaluated",
+    ]);
+    expect(prompts).toHaveLength(2);
+    expect(prompts[0]).toContain("Contest timing: 20 min (from start)");
+    expect(prompts[1]).toContain("Contest timing: 48 min (from start)");
+    await db.destroy();
+  });
+});

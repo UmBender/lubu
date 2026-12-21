@@ -197,6 +197,11 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   + `agent_run` com cache. Suporta `agy` (`gemini-4-neon-high`) e `claude`
   (`opus`, esforço `high`, executável em `LUBU_CLAUDE_BIN`, padrão `claude`),
   configuráveis em `config.yaml` (`agents: {eval: {agent, model, effort}}`).
+  Para tentativas de participações `live` ou `virtual` com horário exato, o
+  prompt, a saída (inclusive `--dry-run`) e a chave de cache incluem o tempo
+  desde o AC anterior (ou início da participação) e, quando houver ≥ 8 pares
+  próprios na faixa de rating ±100 (`solveTiming` em `src/plan/slow.ts`), o
+  limiar p75 pessoal (T29).
   Antes de chamar o agente, compila o C++ guardado com warnings e sanitizers
   e roda nos `samples/<problema>/` da unidade (ADR-T07b-1), e o resultado
   (`PASS`/`WA`/`RE`/`TLE`, diff curto, diagnóstico) entra no prompt. Tudo roda

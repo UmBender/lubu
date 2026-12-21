@@ -9,6 +9,7 @@ import {
 } from "../agents/eval/evaluate.ts";
 import { hintAttempt, type HintPrevious } from "../agents/eval/hint.ts";
 import type { HintLevel, HintResult } from "../agents/eval/hint-schema.ts";
+import { formatContestTiming, type ContestTiming } from "../agents/eval/input.ts";
 import { readSamples } from "../agents/eval/samples.ts";
 import type { EvalAnswer } from "../agents/eval/schema.ts";
 import { stressAttempt, type StressOptions } from "../agents/eval/stress.ts";
@@ -52,9 +53,11 @@ function renderEvaluation(
   attemptId: number,
   status: "evaluated" | "cached",
   result: EvalAnswer,
+  contestTiming: ContestTiming | null,
 ): string {
   const lines: string[] = [
     `${problemId} (attempt #${attemptId}, ${status})`,
+    ...(contestTiming === null ? [] : [formatContestTiming(contestTiming)]),
     `Summary: ${result.summary}`,
     `Complexity: time ${result.time_complexity}, space ${result.space_complexity}`,
   ];
@@ -444,13 +447,24 @@ export async function evalCommand(
       io.out(
         `dry run: ${outcome.problemId} (attempt #${outcome.attemptId}, ${agentName}/${model}/${effort})\n`,
       );
+      if (outcome.contestTiming !== null) {
+        io.out(`${formatContestTiming(outcome.contestTiming)}\n`);
+      }
       return;
     }
     reportVerification(io, outcome.verification);
     if ("error" in outcome) {
       throw new Error(outcome.error);
     }
-    io.out(renderEvaluation(outcome.problemId, outcome.attemptId, outcome.status, outcome.result));
+    io.out(
+      renderEvaluation(
+        outcome.problemId,
+        outcome.attemptId,
+        outcome.status,
+        outcome.result,
+        outcome.contestTiming,
+      ),
+    );
     await tryExportAnalysis(io, deps, db, dataDir, config, outcome.problemId);
   } finally {
     await db.destroy();
