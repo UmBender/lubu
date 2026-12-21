@@ -6,6 +6,7 @@ import {
   attemptRows,
   CF_PROBLEMSET_URL,
   cleanup,
+  CODECHEF_CONTEST_URL,
   seedAttempt,
   SEED_STAMP,
   tempDir,
@@ -310,6 +311,30 @@ describe("lubu contest and log", () => {
 
     expect(stopped.out).toContain("stopped: 0 attempts");
     expect(again.out).toContain("reopened");
+  });
+
+  it("contest start accepts a codechef contest URL and records its url", async () => {
+    const at = box();
+
+    const started = await lubu(at, ["contest", "start", CODECHEF_CONTEST_URL]);
+
+    expect(started.code).toBe(0);
+    expect(started.err).toBe("");
+    expect(started.out).toContain("contest codechef:DSAMONDAY034 (live) started");
+    const db = openDatabase(join(at.home, "lubu.db"));
+    await migrateToLatest(db);
+    const contest = await db
+      .selectFrom("contest")
+      .selectAll()
+      .where("id", "=", "codechef:DSAMONDAY034")
+      .executeTakeFirstOrThrow();
+    await db.destroy();
+    expect(contest).toMatchObject({
+      id: "codechef:DSAMONDAY034",
+      site: "codechef",
+      name: "DSAMONDAY034",
+      url: CODECHEF_CONTEST_URL,
+    });
   });
 
   it("log lists the attempts and the open contest", async () => {

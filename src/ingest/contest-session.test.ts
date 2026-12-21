@@ -3,13 +3,27 @@ import {
   ATCODER_CONTEST_URL,
   CF_CONTEST_URL,
   CF_GYM_URL,
+  CF_UPPER_HOST_URL,
   cleanup,
+  CODECHEF_CONTEST_URL,
+  CODECHEF_LOWER_CONTEST_URL,
+  CODECHEF_PROBLEM_IN_CONTEST_URL,
+  DMOJ_CONTEST_URL,
+  DMOJ_WWW_CONTEST_URL,
   GEMPRO_CONTEST_URL,
+  KATTIS_OPEN_CONTEST_URL,
+  KATTIS_ROOT_CONTEST_URL,
+  KATTIS_SUBDOMAIN_CONTEST_URL,
   memoryDb,
+  NON_CONTEST_URLS,
   OTHER_URL,
+  QOJ_CONTEST_URL,
+  QOJ_UPPER_HOST_URL,
   seedAttempt,
   seedProblem,
   SEED_STAMP,
+  VJUDGE_CONTEST_URL,
+  VJUDGE_HASH_CONTEST_URL,
 } from "../../tests/fixtures/capture.ts";
 import { manualClock } from "../core/clock.ts";
 import {
@@ -58,6 +72,45 @@ describe("contest argument", () => {
 
   it.each(["", "  ", "!!!", OTHER_URL])("contest %o is refused", (text) => {
     expect(() => parseContest(text)).toThrow("contest");
+  });
+
+  it("contest argument parses contest URLs for all supported sites", () => {
+    const cases: readonly (readonly [url: string, site: string, code: string])[] = [
+      [CF_CONTEST_URL, "cf", "2154"],
+      [CF_GYM_URL, "cf", "106796"],
+      [CF_UPPER_HOST_URL, "cf", "2154"],
+      [ATCODER_CONTEST_URL, "atcoder", "abc485"],
+      [GEMPRO_CONTEST_URL, "gempro", "pratica-3"],
+      [CODECHEF_CONTEST_URL, "codechef", "DSAMONDAY034"],
+      [CODECHEF_LOWER_CONTEST_URL, "codechef", "START268B"],
+      [CODECHEF_PROBLEM_IN_CONTEST_URL, "codechef", "START268B"],
+      [DMOJ_CONTEST_URL, "dmoj", "ccc25s"],
+      [DMOJ_WWW_CONTEST_URL, "dmoj", "dmopc24c1"],
+      [VJUDGE_CONTEST_URL, "vjudge", "654321"],
+      [VJUDGE_HASH_CONTEST_URL, "vjudge", "654321"],
+      [QOJ_CONTEST_URL, "qoj", "1842"],
+      [QOJ_UPPER_HOST_URL, "qoj", "1842"],
+      [KATTIS_OPEN_CONTEST_URL, "kattis", "naq24"],
+      [KATTIS_ROOT_CONTEST_URL, "kattis", "wf2024"],
+      [KATTIS_SUBDOMAIN_CONTEST_URL, "kattis", "nac25"],
+    ];
+
+    for (const [url, site, code] of cases) {
+      const spec = parseContest(url);
+
+      expect(spec, url).toEqual({
+        id: `${site}:${code}`,
+        site,
+        name: code,
+        url,
+      });
+    }
+  });
+
+  it("contest argument refuses non-contest URLs on supported sites and unknown hosts", () => {
+    for (const url of NON_CONTEST_URLS) {
+      expect(() => parseContest(url), url).toThrow("contest");
+    }
   });
 });
 
