@@ -1,7 +1,7 @@
 ---
 id: T29
 title: Tempos do contest no avaliador
-status: review
+status: done
 wave: 0
 branch: task/T29-contest-timing-in-eval
 depends_on: [T07a, T10]
@@ -68,3 +68,4 @@ Motivação: avaliação do `atcoder:abc489` (2026-12-20), onde `abc489_c` levou
 - 2026-12-20 — Fixed test expectation in `src/agents/eval/input.test.ts` (commit `f8008c9`): nearest-rank p75 of `[10, 11, 12, 12, 13, 14, 15, 16]` is `14`, not `15`.
 - 2026-12-20 — Quality gates green: `pnpm check` passed (typecheck, lint 0 warnings, prettier, 172 test files / 1418 tests, build) and `pnpm coverage` exited 0 with all thresholds met (`src/cli/**` 100%, `src/plan/**` 97.36% stmts / 89.16% branches / 100% funcs / 99.08% lines).
 - 2026-12-20 — Manual check left for owner: run `node bin/lubu.js eval atcoder:abc489_c --dry-run` (or `--force`) and confirm the 48 min elapsed time appears in the output.
+- 2026-12-21 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
