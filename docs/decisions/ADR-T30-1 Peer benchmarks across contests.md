@@ -1,7 +1,7 @@
 ---
 id: ADR-T30-1
 title: Peer benchmarks across contests
-status: proposed
+status: accepted
 kind: decision
 date: 2026-12-20
 task: T30
