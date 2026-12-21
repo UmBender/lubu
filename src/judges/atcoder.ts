@@ -182,7 +182,10 @@ export function atcoderBenchmarkSource(): PeerBenchmarkSource {
   return {
     site: "atcoder",
     fetchContestSamples() {
-      return Promise.reject(new Error("todo"));
+      return Promise.resolve({
+        status: "unavailable",
+        reason: "atcoder has no public unauthenticated standings API with ratings",
+      });
     },
   };
 }

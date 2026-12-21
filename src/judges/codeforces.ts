@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { PeerBenchmarkSource } from "./benchmarks.ts";
+import type { PeerBenchmarkSource, SolveSample } from "./benchmarks.ts";
 import type { JudgeHttp } from "./http.ts";
 
 // The official Codeforces API (ADR-T04-1). Only the fields lubu uses are
@@ -128,12 +128,143 @@ export function codeforcesApi(http: JudgeHttp): CodeforcesApi {
   };
 }
 
+const CfContestRatingChange = z.object({
+  handle: z.string(),
+  oldRating: z.number().int(),
+});
+
+const CfStandings = z.object({
+  contest: z.object({ id: z.number().int() }),
+  problems: z.array(
+    z.object({
+      contestId: z.number().int().optional(),
+      index: z.string(),
+    }),
+  ),
+  rows: z.array(
+    z.object({
+      party: z.object({
+        participantType: z.string(),
+        members: z.array(z.object({ handle: z.string() })),
+        ghost: z.boolean().optional(),
+      }),
+      problemResults: z.array(
+        z.object({
+          points: z.number(),
+          bestSubmissionTimeSeconds: z.number().int().optional(),
+        }),
+      ),
+    }),
+  ),
+});
+
 /** Peer benchmark adapter over Codeforces `contest.ratingChanges` + `contest.standings`. */
-export function codeforcesBenchmarkSource(_http: JudgeHttp): PeerBenchmarkSource {
+export function codeforcesBenchmarkSource(http: JudgeHttp): PeerBenchmarkSource {
+  const call = async <T>(method: string, query: string, schema: z.ZodType<T>): Promise<T> =>
+    parseAnswer(await http.getText(`${CF_API}/${method}${query}`), schema, method);
+
   return {
     site: "cf",
-    fetchContestSamples() {
-      return Promise.reject(new Error("todo"));
+    async fetchContestSamples(request) {
+      const contestId = Number(request.contestCode);
+      if (!Number.isInteger(contestId) || contestId <= 0) {
+        return {
+          status: "unavailable",
+          reason: `invalid Codeforces contest id "${request.contestCode}"`,
+        };
+      }
+      if (contestId >= 100_000) {
+        return {
+          status: "unavailable",
+          reason: "gym contests have no official rating changes",
+        };
+      }
+      if (request.userRating === null) {
+        return {
+          status: "unavailable",
+          reason: "no user rating available to form peer bands",
+        };
+      }
+
+      let ratingChanges: z.infer<typeof CfContestRatingChange>[];
+      try {
+        ratingChanges = await call(
+          "contest.ratingChanges",
+          `?contestId=${contestId}`,
+          z.array(CfContestRatingChange),
+        );
+      } catch (error) {
+        return { status: "unavailable", reason: (error as Error).message };
+      }
+
+      const ratingByHandle = new Map<string, number>();
+      for (const entry of ratingChanges) {
+        if (entry.oldRating > 0) ratingByHandle.set(entry.handle, entry.oldRating);
+      }
+      if (ratingByHandle.size === 0) {
+        return {
+          status: "unavailable",
+          reason: "no official rating changes for this contest",
+        };
+      }
+
+      let standings: z.infer<typeof CfStandings>;
+      try {
+        standings = await call(
+          "contest.standings",
+          `?contestId=${contestId}&showUnofficial=false`,
+          CfStandings,
+        );
+      } catch (error) {
+        return { status: "unavailable", reason: (error as Error).message };
+      }
+
+      const problemIds = standings.problems.map(
+        (p) => `cf:${p.contestId ?? standings.contest.id}${p.index}`,
+      );
+      const samplesByProblem = new Map<string, SolveSample[]>();
+      for (const id of problemIds) samplesByProblem.set(id, []);
+
+      for (const row of standings.rows) {
+        if (
+          row.party.participantType !== "CONTESTANT" ||
+          row.party.ghost === true ||
+          row.party.members.length !== 1
+        ) {
+          continue;
+        }
+        const member = row.party.members[0];
+        if (member === undefined) continue;
+        const rating = ratingByHandle.get(member.handle);
+        if (rating === undefined) continue;
+
+        const solved: { problemId: string; seconds: number }[] = [];
+        for (let i = 0; i < row.problemResults.length; i++) {
+          const result = row.problemResults[i];
+          const problemId = problemIds[i];
+          if (
+            result === undefined ||
+            problemId === undefined ||
+            result.points <= 0 ||
+            result.bestSubmissionTimeSeconds === undefined ||
+            result.bestSubmissionTimeSeconds < 0
+          ) {
+            continue;
+          }
+          solved.push({ problemId, seconds: result.bestSubmissionTimeSeconds });
+        }
+        solved.sort((a, b) => a.seconds - b.seconds || (a.problemId < b.problemId ? -1 : 1));
+
+        let previousSeconds = 0;
+        for (const s of solved) {
+          const deltaSeconds = Math.max(0, s.seconds - previousSeconds);
+          previousSeconds = Math.max(previousSeconds, s.seconds);
+          const list = samplesByProblem.get(s.problemId);
+          if (list !== undefined) list.push({ rating, solveMinutes: deltaSeconds / 60 });
+        }
+      }
+
+      return { status: "ok", source: "cf-api", samplesByProblem };
     },
   };
 }

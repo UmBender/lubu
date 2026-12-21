@@ -39,6 +39,15 @@ export function renderSyncSummary(report: SyncReport): string {
     lines.push(`  ${l.site}: ${l.labelled} / ${l.problems}, ${need} need the classifier`);
   }
   lines.push(`need the classifier: ${missing} problems`);
+  const benchmarks = report.benchmarks ?? [];
+  if (benchmarks.length > 0) {
+    const ok = benchmarks.filter((b) => b.status === "ok");
+    const bands = ok.reduce((sum, b) => sum + b.rowsWritten, 0);
+    const skipped = benchmarks.length - ok.length;
+    lines.push(
+      `peer benchmarks: ${ok.length} ok (${bands} bands), ${skipped} skipped/unavailable`,
+    );
+  }
   return `${lines.join("\n")}\n`;
 }
 
@@ -47,6 +56,17 @@ export function renderSyncReport(report: SyncReport): string {
   const lines = ["", "unresolved provisional problems"];
   for (const r of report.resolutions) {
     if (r.target === null) lines.push(`  ${r.problemId} (${r.method}): ${r.reason ?? ""}`);
+  }
+  const benchmarks = report.benchmarks ?? [];
+  if (benchmarks.length > 0) {
+    lines.push("", "peer benchmarks");
+    for (const b of benchmarks) {
+      lines.push(
+        b.status === "ok"
+          ? `  ${b.contestId}: ok (${b.rowsWritten} bands)`
+          : `  ${b.contestId}: ${b.status} (${b.reason ?? ""})`,
+      );
+    }
   }
   return `${renderSyncSummary(report)}${lines.join("\n")}\n`;
 }

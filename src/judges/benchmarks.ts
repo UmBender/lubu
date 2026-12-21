@@ -69,8 +69,15 @@ export interface PeerBenchmarkSource {
   fetchContestSamples(request: ContestBenchmarkRequest): Promise<ContestSolveSamplesResult>;
 }
 
+export interface BenchmarkConfigOverrides {
+  peerHalfWidth?: number | undefined;
+  higherLowOffset?: number | undefined;
+  higherHighOffset?: number | undefined;
+  minSampleSize?: number | undefined;
+}
+
 export function resolveBenchmarkConfig(
-  overrides: Partial<BenchmarkConfig> = {},
+  overrides: BenchmarkConfigOverrides = {},
 ): BenchmarkConfig {
   return {
     peerHalfWidth: overrides.peerHalfWidth ?? DEFAULT_BENCHMARK_CONFIG.peerHalfWidth,
@@ -98,7 +105,7 @@ function quantile(sorted: readonly number[], p: number): number {
 export function computePeerBenchmarks(
   samples: readonly SolveSample[],
   userRating: number,
-  overrides: Partial<BenchmarkConfig> = {},
+  overrides: BenchmarkConfigOverrides = {},
 ): BandSummary[] {
   if (!Number.isFinite(userRating)) return [];
   const cfg = resolveBenchmarkConfig(overrides);

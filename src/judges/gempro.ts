@@ -225,7 +225,10 @@ export function gemproBenchmarkSource(): PeerBenchmarkSource {
   return {
     site: "gempro",
     fetchContestSamples() {
-      return Promise.reject(new Error("todo"));
+      return Promise.resolve({
+        status: "unavailable",
+        reason: "gempro has no public rated standings API",
+      });
     },
   };
 }
