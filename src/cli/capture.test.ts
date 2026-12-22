@@ -320,7 +320,7 @@ describe("lubu contest and log", () => {
 
     expect(started.code).toBe(0);
     expect(started.err).toBe("");
-    expect(started.out).toContain("contest codechef:DSAMONDAY034 (live) started");
+    expect(started.out).toContain("contest codechef:DSAMONDAY034 started");
     const db = openDatabase(join(at.home, "lubu.db"));
     await migrateToLatest(db);
     const contest = await db
