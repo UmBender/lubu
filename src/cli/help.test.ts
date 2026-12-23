@@ -337,6 +337,24 @@ describe("lubu help", () => {
     expect(res.out).toContain("lubu fix label");
   });
 
+  it("help contest start lists the sites with contest URL support", () => {
+    const res = run(["help", "contest", "start"]);
+
+    expect(res.code).toBe(0);
+    for (const word of [
+      "Codeforces",
+      "AtCoder",
+      "Gempro",
+      "CodeChef",
+      "DMOJ",
+      "VJudge",
+      "QOJ",
+      "Kattis",
+    ]) {
+      expect(res.out).toContain(word);
+    }
+  });
+
   it("help contest explains live and virtual contest workflows", () => {
     // Act
     const result = run(["help", "contest"]);

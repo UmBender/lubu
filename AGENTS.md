@@ -192,9 +192,12 @@ better-sqlite3 + Kysely, zod, cheerio, Vitest e fast-check.
   ele pergunta (ou falha sem terminal). O primeiro `submit` grava
   `capture_since` no `config.yaml`.
 - `lubu contest start <contest> [--virtual] [--site <site>]` abre a
-  participação (id como `cf:2154`, número do CF, URL do CF, AtCoder ou
-  gempro, ou um nome livre) e `lubu contest stop` a fecha e resume; os
-  `submit` do intervalo entram nela. Só há um contest aberto por vez.
+  participação (id como `cf:2154`, número do CF, URL de contest do
+  Codeforces, AtCoder, gempro, CodeChef, DMOJ, VJudge, QOJ ou Kattis, ou
+  um nome livre; o CodeChef sai em maiúsculas, `codechef:DSAMONDAY034`, e
+  página de problema solto, perfil ou prática é recusada) e
+  `lubu contest stop` a fecha e resume; os `submit` do intervalo entram
+  nela. Só há um contest aberto por vez.
 - `lubu eval <alvo> [--writeup <arquivo>] [--agent agy|claude] [--model <id>]
   [--effort low|medium|high] [-p <dir>] [--dry-run] [--force] [--no-verify]
   [--hint 1|2|3] [--stress]` avalia uma tentativa salva (`attempt_id`, `<site>:<code>` ou caminho

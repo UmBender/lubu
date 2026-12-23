@@ -184,7 +184,20 @@ Examples:
   lubu contest start cf:2154 --virtual
   lubu contest start atcoder:abc380
   lubu contest start https://atcoder.jp/contests/abc380
+  lubu contest start https://www.codechef.com/DSAMONDAY034
   lubu contest start "regional warmup" --site gempro
+
+Contest URLs (www., query and #fragment are ignored):
+  Codeforces  codeforces.com/contest/<id>, codeforces.com/gym/<id>   -> cf:<id>
+  AtCoder     atcoder.jp/contests/<code>                            -> atcoder:<code>
+  Gempro      judge.gempro.group/contests/<code>                    -> gempro:<code>
+  CodeChef    codechef.com/<CODE> (or /<CODE>/problems/<P>)         -> codechef:<CODE>
+  DMOJ        dmoj.ca/contest/<code>                                -> dmoj:<code>
+  VJudge      vjudge.net/contest/<id>                               -> vjudge:<id>
+  QOJ         qoj.ac/contest/<id>                                   -> qoj:<id>
+  Kattis      <sub>.kattis.com/contests/<code>                      -> kattis:<code>
+  Other sites (cses, uva, usaco, spoj, ...): use <site>:<code> or a name with --site.
+  A problem, profile or practice page is refused.
 
 Notes:
   - Only one contest can be open at a time.

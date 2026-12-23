@@ -30,10 +30,64 @@ export interface ContestAttempt {
 /** How long a contest of unknown duration is taken to last. */
 const DEFAULT_DURATION_S = 6 * 3600;
 
-const CONTEST_URLS: readonly (readonly [host: string, site: string, path: RegExp])[] = [
-  ["codeforces.com", "cf", /^\/(?:contest|gym)\/(\d+)(?:\/|$)/],
-  ["atcoder.jp", "atcoder", /^\/contests\/([\w-]+)(?:\/|$)/],
-  ["judge.gempro.group", "gempro", /^\/contests\/([\w-]+)(?:\/|$)/],
+interface ContestUrl {
+  site: string;
+  /** Whether the hostname (lowercase, without `www.`) belongs to the site. */
+  host: (host: string) => boolean;
+  /** The pathname; its first group is the contest code. */
+  path: RegExp;
+  /** The code as the site writes it in the L8 layout (`lubu listen`). */
+  normalize?: (code: string) => string;
+}
+
+/** First path segments of codechef.com that are pages, not contest codes. */
+const CODECHEF_RESERVED = new Set([
+  "problems",
+  "practice",
+  "contests",
+  "users",
+  "rankings",
+  "ide",
+  "courses",
+  "learn",
+  "roadmap",
+  "submit",
+  "status",
+  "login",
+  "signup",
+]);
+
+const exactHost =
+  (known: string) =>
+  (host: string): boolean =>
+    host === known;
+
+const CONTEST_URLS: readonly ContestUrl[] = [
+  { site: "cf", host: exactHost("codeforces.com"), path: /^\/(?:contest|gym)\/(\d+)(?:\/|$)/ },
+  {
+    site: "atcoder",
+    host: exactHost("atcoder.jp"),
+    path: /^\/contests\/([A-Za-z0-9][\w-]*)(?:\/|$)/,
+  },
+  {
+    site: "gempro",
+    host: exactHost("judge.gempro.group"),
+    path: /^\/contests\/([A-Za-z0-9][\w-]*)(?:\/|$)/,
+  },
+  {
+    site: "codechef",
+    host: exactHost("codechef.com"),
+    path: /^\/([A-Za-z0-9][\w-]*)(?:\/problems\/[\w-]+)?\/?$/,
+    normalize: (code) => code.toUpperCase(),
+  },
+  { site: "dmoj", host: exactHost("dmoj.ca"), path: /^\/contest\/([A-Za-z0-9][\w-]*)(?:\/|$)/ },
+  { site: "vjudge", host: exactHost("vjudge.net"), path: /^\/contest\/(\d+)(?:\/|$)/ },
+  { site: "qoj", host: exactHost("qoj.ac"), path: /^\/contest\/(\d+)(?:\/|$)/ },
+  {
+    site: "kattis",
+    host: (host) => host === "kattis.com" || host.endsWith(".kattis.com"),
+    path: /^\/contests\/([A-Za-z0-9][\w-]*)(?:\/|$)/,
+  },
 ];
 
 function byCode(site: string, code: string, url: string | null = null): ContestSpec {
@@ -47,10 +101,13 @@ function fromUrl(text: string): ContestSpec | null {
   } catch {
     return null;
   }
-  const host = url.hostname.replace(/^www\./, "");
-  for (const [known, site, path] of CONTEST_URLS) {
-    const code = known === host ? path.exec(url.pathname)?.[1] : undefined;
-    if (code !== undefined) return byCode(site, code, text);
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  for (const known of CONTEST_URLS) {
+    if (!known.host(host)) continue;
+    const code = known.path.exec(url.pathname)?.[1];
+    if (code === undefined) continue;
+    if (known.site === "codechef" && CODECHEF_RESERVED.has(code.toLowerCase())) continue;
+    return byCode(known.site, known.normalize?.(code) ?? code, text);
   }
   return null;
 }

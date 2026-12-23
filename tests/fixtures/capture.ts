@@ -21,7 +21,81 @@ export const ATCODER_SUBMISSION_URL = "https://atcoder.jp/contests/abc485/submis
 export const GEMPRO_CONTEST_URL = "https://judge.gempro.group/contests/pratica-3";
 export const GEMPRO_SUBMISSION_URL =
   "https://judge.gempro.group/submissions/b93a943b-4e29-418a-a679-e39f6b368259";
+export const CODECHEF_CONTEST_URL = "https://www.codechef.com/DSAMONDAY034";
+export const CODECHEF_LOWER_CONTEST_URL = "https://codechef.com/start268b/";
+export const CODECHEF_PROBLEM_IN_CONTEST_URL =
+  "https://www.codechef.com/START268B/problems/INCMEX?tab=statement#top";
+export const DMOJ_CONTEST_URL = "https://dmoj.ca/contest/ccc25s";
+export const DMOJ_WWW_CONTEST_URL = "https://www.dmoj.ca/contest/dmopc24c1/?foo=1#standings";
+export const VJUDGE_CONTEST_URL = "https://vjudge.net/contest/654321";
+export const VJUDGE_HASH_CONTEST_URL = "https://www.vjudge.net/contest/654321#problem/A";
+export const QOJ_CONTEST_URL = "https://qoj.ac/contest/1842";
+export const QOJ_UPPER_HOST_URL = "https://QOJ.AC/contest/1842/?tab=problems";
+export const KATTIS_OPEN_CONTEST_URL = "https://open.kattis.com/contests/naq24";
+export const KATTIS_ROOT_CONTEST_URL = "https://kattis.com/contests/wf2024/";
+export const KATTIS_SUBDOMAIN_CONTEST_URL =
+  "https://icpc.kattis.com/contests/nac25?lang=en#problems";
+export const CF_UPPER_HOST_URL = "https://WWW.CODEFORCES.COM/contest/2154/?locale=en#standings";
 export const OTHER_URL = "https://example.org/problem/1";
+
+export const NON_CONTEST_URLS: readonly string[] = [
+  "https://www.codechef.com/",
+  "https://www.codechef.com/problems/INCMEX",
+  "https://www.codechef.com/practice",
+  "https://www.codechef.com/contests",
+  "https://www.codechef.com/users/foo",
+  "https://www.codechef.com/rankings/START268B",
+  "https://www.codechef.com/ide",
+  "https://www.codechef.com/courses",
+  "https://www.codechef.com/learn",
+  "https://www.codechef.com/roadmap",
+  "https://www.codechef.com/submit/INCMEX",
+  "https://www.codechef.com/status/INCMEX",
+  "https://www.codechef.com/login",
+  "https://www.codechef.com/signup",
+  "https://dmoj.ca/problem/aplusb",
+  "https://open.kattis.com/problems/hello",
+  "https://kattis.com/problems/hello",
+  "https://vjudge.net/problem/CF-1A",
+  "https://vjudge.net/contest",
+  "https://qoj.ac/problem/100",
+  "https://codeforces.com/problemset/problem/4/A",
+  "https://atcoder.jp/contests",
+  "https://judge.gempro.group/problems/two-sum",
+  OTHER_URL,
+];
+
+export interface ContestUrlFixture {
+  site: string;
+  build: (code: string, suffix: string) => string;
+  numericOnly?: boolean;
+}
+
+export const CONTEST_URL_FIXTURES: readonly ContestUrlFixture[] = [
+  {
+    site: "cf",
+    build: (code, s) => `https://codeforces.com/contest/${code}${s}`,
+    numericOnly: true,
+  },
+  {
+    site: "cf",
+    build: (code, s) => `https://www.codeforces.com/gym/${code}${s}`,
+    numericOnly: true,
+  },
+  { site: "atcoder", build: (code, s) => `https://atcoder.jp/contests/${code}${s}` },
+  { site: "gempro", build: (code, s) => `https://judge.gempro.group/contests/${code}${s}` },
+  { site: "codechef", build: (code, s) => `https://www.codechef.com/${code}${s}` },
+  { site: "dmoj", build: (code, s) => `https://dmoj.ca/contest/${code}${s}` },
+  {
+    site: "vjudge",
+    build: (code, s) => `https://vjudge.net/contest/${code}${s}`,
+    numericOnly: true,
+  },
+  { site: "qoj", build: (code, s) => `https://qoj.ac/contest/${code}${s}`, numericOnly: true },
+  { site: "kattis", build: (code, s) => `https://open.kattis.com/contests/${code}${s}` },
+  { site: "kattis", build: (code, s) => `https://kattis.com/contests/${code}${s}` },
+  { site: "kattis", build: (code, s) => `https://icpc.kattis.com/contests/${code}${s}` },
+];
 
 export interface Sandbox {
   db: Kysely<Database>;
