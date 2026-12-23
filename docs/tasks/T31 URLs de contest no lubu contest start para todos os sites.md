@@ -1,7 +1,7 @@
 ---
 id: T31
 title: URLs de contest no lubu contest start para todos os sites
-status: review
+status: done
 wave: 0
 branch: task/T31-contest-url-all-sites
 depends_on: [T06]
@@ -95,3 +95,4 @@ Motivação: ao tentar iniciar um contest do CodeChef com `lubu contest start ht
   `AGENTS.md` descreve os sites aceitos. A descrição do argumento em
   `src/cli/program.ts` ("a URL") ficou como estava, por não estar em
   *Files owned*.
+- 2026-12-22 — Integrada na `main` com `git merge --no-ff` e marcada como `done`.
